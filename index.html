@@ -3,7 +3,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:#101827;color:#eef3ff}
 header{padding:12px 16px;background:linear-gradient(90deg,#243b6b,#5b2a72);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
-h1{font-size:20px;margin:0}.sub{opacity:.85;font-size:13px}main{display:grid;grid-template-columns:minmax(320px,1.4fr) minmax(300px,1fr);gap:12px;padding:12px;max-width:1400px;margin:auto}
+h1{font-size:20px;margin:0}.sub{opacity:.85;font-size:13px}main{display:grid;grid-template-columns:minmax(min(320px,100%),1.4fr) minmax(min(300px,100%),1fr);gap:12px;padding:12px;max-width:1400px;margin:auto}
 @media(max-width:850px){main{grid-template-columns:1fr}}
 .card{background:#1a2438;border:1px solid #344766;border-radius:14px;padding:12px;margin-bottom:12px}
 button{background:#3b82f6;color:white;border:0;border-radius:9px;padding:8px 11px;margin:3px;cursor:pointer}button:disabled{background:#52617a}
@@ -58,13 +58,13 @@ corruption:25,prosperity:35,buildings:{wall:0,farm:0,temple:0},bossLadder:0,boss
 rep:0,inWorld:false,creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞。先打怪，商人與市場之後才長出來。"],chronicle:[]}}
 function sign(o){let s=JSON.stringify(o)+o.personal,h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(16)}
 function save(){if(!S)return;S.last=Date.now();localStorage.setItem("zhutian-save",JSON.stringify({data:S,sig:sign(S)}));render()}
-function load(){try{let x=JSON.parse(localStorage.getItem("zhutian-save"));if(x&&x.sig===sign(x.data)){S=x.data;return true}}catch(e){}return false}
+function load(){try{let x=JSON.parse(localStorage.getItem("zhutian-save"));if(x&&x.sig===sign(x.data)){S=Object.assign(fresh(false),x.data);S.equip=Object.assign({weapon:0,armor:0,shield:0,acc:0},x.data.equip);S.elem=Object.assign({fire:0,ice:0,poison:0,thunder:0},x.data.elem);return true}}catch(e){}return false}
 function choose(bl){S=fresh(bl);$("start").classList.add("hidden");log(bl?"盲盒揭曉："+STATS.map((n,i)=>n+S.stats[i]).join("、")+"（總60）":"明牌人物：六項全10，共60點");offline();spawn();save()}
 function log(m){S.log.unshift(new Date().toLocaleTimeString()+" "+m);S.log=S.log.slice(0,40)}
 function atk(){return 8+S.stats[0]*1.2+S.equip.weapon*2+Object.values(S.elem).reduce((a,b)=>a+b,0)*.15+(S.graduated?0:6)}
 function def(){return 2+S.stats[1]*.5+S.equip.armor*1.5}
 function worldline(){if(S.corruption>=85)return"裂隙";if(S.corruption>=65)return"災厄";if(S.corruption>=45)return"混沌";if(S.prosperity<20)return"廢墟";if(S.corruption<=15&&S.prosperity>=55)return"光";return"重生"}
-function setMap(i){S.map=i;S.mapElem=MAPS[i].elem;log("前往"+MAPS[i].name+"（主屬性 "+ELEMS[S.mapElem]+"）");monsters=[];spawn();save()}
+function setMap(i){if(!S)return;S.map=i;S.mapElem=MAPS[i].elem;log("前往"+MAPS[i].name+"（主屬性 "+ELEMS[S.mapElem]+"）");monsters=[];spawn();save()}
 function spawn(){while(monsters.length<6){let m=MAPS[S.map];monsters.push({x:rnd(-5,5),y:rnd(-4,4),tx:rnd(-5,5),ty:rnd(-4,4),hp:30+m.lv*18+S.corruption*.4,max:30+m.lv*18,elem:S.mapElem,lv:m.lv+ri(0,2),name:m.mon,elite:Math.random()<.18,debuff:Math.random()<.25})}
 shadows=[{x:-3,y:2,name:"影子商人·阿衡"},{x:3,y:-2,name:"影子隊友·小滿"},{x:4,y:3,name:"影子旅人"}]}
 function gainExp(n){S.exp+=n;while(S.exp>=S.lv*80){S.exp-=S.lv*80;S.lv++;S.free+=2;S.maxhp+=12;S.hp=S.maxhp;log("升級！Lv"+S.lv+"，自由點+2（行為成長為主、自由點為輔）");
@@ -88,10 +88,10 @@ let m=monsters[0];if(!m){spawn();return}
 let counter=S.skills["重擊"]>40?"怪物反演化：防禦升高、速度下降":"";
 let dmg=Math.max(1,atk()*rnd(.8,1.25)-(m.elite?4:0));m.hp-=dmg;
 if(m.debuff&&Math.random()<.25){log(m.name+"施放降攻／降抗 debuff；輔助技能自動淨化（精神影響判斷）")}
-else if(Math.random()<.3){let hurt=Math.max(0,(m.lv*2+S.corruption*.05)-def()*.4);S.hp-=hurt;if(S.hp<35){S.hp=Math.min(S.maxhp,S.hp+25);log("輔助技能自動補血／護盾（無藥水、無卷軸）")}}
+else if(Math.random()<.3){let hurt=Math.max(0,(m.lv*2+S.corruption*.05)-def()*.4);S.hp=Math.max(1,S.hp-hurt);if(S.hp<35){S.hp=Math.min(S.maxhp,S.hp+25);log("輔助技能自動補血／護盾（無藥水、無卷軸）")}}
 if(m.hp<=0){kill(m);monsters.shift();spawn()}
 if(tickN%10===0){S.corruption=clamp(S.corruption+(Math.random()<.5?.4:-.2),0,100);S.prosperity=clamp(S.prosperity+S.buildings.farm*.2-.1,0,100);if(counter)log(counter);save()}else render()}
-function fightBoss(){let day=new Date().toDateString();if(S.lastBossDay===day){log("今日日王已挑戰；明天再來，王記得你。");render();return}
+function fightBoss(){if(!S)return;let day=new Date().toDateString();if(S.lastBossDay===day){log("今日日王已挑戰；明天再來，王記得你。");render();return}
 S.lastBossDay=day;let power=atk()*8+S.lv*20,bossHp=power*(1.75+S.bossLadder*.12+S.corruption/250),win=power*rnd(.75,1.3)>bossHp*.55;
 log("日王登場（主屬性"+ELEMS[S.mapElem]+"，副屬性 ?）：「又是你們來打我。」");
 if(win){S.bossLadder=clamp(S.bossLadder+1,-5,20);S.bossWins++;S.week.wins++;S.week.maxLadder=Math.max(S.week.maxLadder,S.bossLadder);S.monthAcc++;S.yearAcc++;S.corruption=clamp(S.corruption-6,0,100);S.prosperity=clamp(S.prosperity+4,0,100);S.coins+=120+S.bossLadder*20;log("打贏日王！王說：「今天你打贏，我明天強一點」階梯升至"+S.bossLadder+"，勝敗累積進週／月／年王。")}
@@ -99,25 +99,25 @@ else{S.bossLadder=clamp(S.bossLadder-1,-5,20);S.bossLosses++;S.week.losses++;S.m
 S.chronicle.push(day+" 日王"+(win?"勝":"敗"));save()}
 function offline(){let hrs=clamp((Date.now()-S.last)/3600000,0,12);if(hrs<.05)return;let k=Math.floor(hrs*60),coins=k*4;S.coins+=coins;S.kills+=k;S.elem[S.mapElem]+=k*.2;S.corruption=clamp(S.corruption+Math.min(5,hrs),0,100);
 log("離線結算（上限12小時）：約"+hrs.toFixed(1)+"小時、擊殺"+k+"、遊戲幣+"+coins+"、屬性累積。生態報告：世界演化不分日夜，腐敗上升有上限。");gainExp(k*3)}
-function build(k){if(k==="wall"&&S.bag["木材"]>=5){S.bag["木材"]-=5;S.buildings.wall++;S.prosperity+=5;log("城牆建成：襲村時擋在前面，光之線村莊不會太快滅村")}
+function build(k){if(!S)return;if(k==="wall"&&S.bag["木材"]>=5){S.bag["木材"]-=5;S.buildings.wall++;S.prosperity+=5;log("城牆建成：襲村時擋在前面，光之線村莊不會太快滅村")}
 else if(k==="farm"&&S.bag["木材"]>=3){S.bag["木材"]-=3;S.buildings.farm++;S.prosperity+=4;log("農田建成，村民開始收成")}
 else if(k==="temple"&&(S.lv>=10||S.prosperity>=40)){S.buildings.temple++;S.corruption=clamp(S.corruption-8,0,100);log("淨化神殿建成，腐敗下降")}
 else log("條件不足：村莊逐步開放，先打怪累積。");save()}
 function price(mat){let base={"木材":5,"火晶":18,"冰晶":20,"毒囊":22,"雷核":30}[mat]||10;let seed=new Date().getDate()+mat.length*7;return Math.round(base*(0.8+((seed*37)%50)/100))}
-function trade(mat,buy){if(!S.graduated){log("市場尚未開放：先打後商，10級新手畢業後開放。");render();return}
+function trade(mat,buy){if(!S)return;if(!S.graduated){log("市場尚未開放：先打後商，10級新手畢業後開放。");render();return}
 let p=price(mat);if(buy){if(S.coins<p)return log("遊戲幣不足");S.coins-=p;S.bag[mat]++}else{if(!S.bag[mat])return log("沒有可賣材料");S.bag[mat]--;S.coins+=p}
 log((buy?"買入":"賣出")+mat+"，影子交易所成交 "+p+" 幣（系統補貨錨定，商人無法囤貨壟斷）");save()}
-function enterWorld(){S.inWorld=!S.inWorld;log(S.inWorld?"傳送進範例玩家世界「星砂玄幻界」：打怪可得特產，聲望獨立計算。":"帶著白名單特產回到諸天中樞。");save()}
-function helpWorld(){S.rep+=10;S.stats[5]+=0.1;log("幫助居民，世界聲望+10"+(S.rep>=30?"，解鎖該世界商店與勢力任務":""));save()}
+function enterWorld(){if(!S)return;S.inWorld=!S.inWorld;log(S.inWorld?"傳送進範例玩家世界「星砂玄幻界」：打怪可得特產，聲望獨立計算。":"帶著白名單特產回到諸天中樞。");save()}
+function helpWorld(){if(!S)return;S.rep+=10;S.stats[5]+=0.1;log("幫助居民，世界聲望+10"+(S.rep>=30?"，解鎖該世界商店與勢力任務":""));save()}
 let grid=Array(36).fill(0);const GT=["地形","建築","傳送門","怪物區"];
 function drawGrid(){$("editorGrid").innerHTML='<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px">'+grid.map((g,i)=>`<button class="alt" onclick="grid[${i}]=(grid[${i}]+1)%4;drawGrid()">${GT[g]}</button>`).join("")+"</div>"}
-function genTemplate(){grid=grid.map(()=>Math.random()<.15?3:Math.random()<.1?2:Math.random()<.2?1:0);drawGrid();log("模板生成完成（"+$("wtheme").value+"），可再格子微調。生成權限階級："+S.genTier)}
-function certify(){let r=+$("wreward").value||1,mon=grid.filter(g=>g===3).length;let ok=r<=2&&mon<=14;
+function genTemplate(){if(!S)return;grid=grid.map(()=>Math.random()<.15?3:Math.random()<.1?2:Math.random()<.2?1:0);drawGrid();log("模板生成完成（"+$("wtheme").value+"），可再格子微調。生成權限階級："+S.genTier)}
+function certify(){if(!S)return;let r=+$("wreward").value||1,mon=grid.filter(g=>g===3).length;let ok=r<=2&&mon<=14;
 $("cert").innerHTML=ok?`<span class="good">平衡認證通過</span>：難度 ${mon>8?"中":"低"}、每小時獎勵上限 ${120+mon*15} 幣、可帶回特產上限 5。創作者收益欄位已預留（依真實遊玩/評分、上限防刷）。`
 :`<span class="warn">平衡認證未通過</span>：獎勵倍率或怪物區超額。只能生成平衡的一切，離譜名稱不能換超額強度。`;log($("cert").textContent)}
 function exportWorld(){let w={name:$("wname").value,theme:$("wtheme").value,tendency:$("wtend").value,grid,rules:"managed-by-evolution-system",creatorRevenue:0,taskPvpShadow:{enabled:false}};$("saveBox").value=JSON.stringify(w,null,2);log("世界 JSON 已匯出到下方文字框")}
-function exportSave(){$("saveBox").value=btoa(unescape(encodeURIComponent(JSON.stringify({data:S,sig:sign(S)}))));log("存檔已匯出（個人碼簽章）")}
-function importSave(){try{let x=JSON.parse(decodeURIComponent(escape(atob($("saveBox").value.trim()))));if(x.sig!==sign(x.data))throw 0;let mine=S.personal;S=x.data;if(S.personal!==mine)log("個人碼不符：只能查看，裝備不可穿戴／上架／帶回（V0.1 示意）");else log("存檔還原成功");spawn();save()}catch(e){log("匯入失敗：簽章不符或格式錯誤，篡改存檔被擋下。");render()}}
+function exportSave(){if(!S)return;$("saveBox").value=btoa(unescape(encodeURIComponent(JSON.stringify({data:S,sig:sign(S)}))));log("存檔已匯出（個人碼簽章）")}
+function importSave(){try{let x=JSON.parse(decodeURIComponent(escape(atob($("saveBox").value.trim()))));if(x.sig!==sign(x.data))throw 0;if(S&&x.data.personal!==S.personal){log("個人碼不符：此存檔綁定其他個人碼，只能查看、不能匯入遊玩。");render();return}S=x.data;log("存檔還原成功");spawn();save()}catch(e){log("匯入失敗：簽章不符或格式錯誤，篡改存檔被擋下。");render()}}
 function resetGame(){localStorage.removeItem("zhutian-save");location.reload()}
 function togglePause(){paused=!paused;$("pauseBtn").textContent=paused?"繼續放置":"暫停放置"}
 function iso(x,y){return [450+(x-y)*42,205+(x+y)*21]}
@@ -151,7 +151,7 @@ $("map").onclick=e=>{let r=e.target.getBoundingClientRect(),mx=(e.clientX-r.left
 function render(){if(!S)return;draw();let wl=worldline();
 $("top").innerHTML=`Lv${S.lv}｜遊戲幣 ${S.coins}｜擊殺 ${S.kills}｜世界線 <b>${wl}</b>`;
 $("announce").textContent=S.announced?`世界公告：明天地圖開始演化，主屬性可能翻轉為${ELEMS[S.tomorrowElem]}（王的修飾屬性不劇透）`:"世界公告：演化不分日夜，快慢都會影響。";
-$("hero").innerHTML=`生命 <div class="bar"><i style="width:${clamp(S.hp/S.maxhp*100,0,100)}%"></i></div>${Math.ceil(S.hp)}/${S.maxhp}　攻擊 ${atk().toFixed(1)}　防禦 ${def().toFixed(1)}　經驗 ${S.exp}/${S.lv*50}<br>
+$("hero").innerHTML=`生命 <div class="bar"><i style="width:${clamp(S.hp/S.maxhp*100,0,100)}%"></i></div>${Math.ceil(S.hp)}/${S.maxhp}　攻擊 ${atk().toFixed(1)}　防禦 ${def().toFixed(1)}　經驗 ${S.exp}/${S.lv*80}<br>
 裝備成長 武器+${S.equip.weapon} 防具+${S.equip.armor} 盾+${S.equip.shield} 飾品+${S.equip.acc}（擊殺進度 ${S.equipProg.toFixed(1)}）<br>
 元素累積 ${Object.entries(S.elem).map(([k,v])=>ELEMS[k]+v.toFixed(1)).join("、")}${S.fusion?"｜融合："+S.fusion:""}${S.graduated?"｜種子屬性已保留一半":"｜新手試用裝生效中，10級畢業保留一半"}`;
 $("stats").innerHTML='<div class="grid">'+STATS.map((n,i)=>`<div class="tile">${n} ${S.stats[i].toFixed(1)} ${S.free?`<button onclick="S.stats[${i}]++;S.free--;save()">+自由點</button>`:""}</div>`).join("")+"</div>"+(S.free?`自由點 ${S.free}`:"");

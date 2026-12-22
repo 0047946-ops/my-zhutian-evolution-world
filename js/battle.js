@@ -2,14 +2,21 @@
 function openWorldMap(){if(!S)return;renderWorldMap();$("worldMap").classList.remove("hidden");beep(620,.07,"triangle",.03)}
 function closeWorldMap(){$("worldMap").classList.add("hidden")}
 function renderWorldMap(){let c=$("wmCanvas");c.querySelectorAll(".wmRow").forEach(e=>e.remove());
+{let vrow=document.createElement("div");vrow.className="wmRow";
+let vband=document.createElement("div");vband.className="wmBand";vband.textContent="主世界";vrow.appendChild(vband);
+let vbtn=document.createElement("button");let inVillage=currentPlace()==="village";
+vbtn.className="wmNode field"+(inVillage?" current":"");
+vbtn.innerHTML=`🏠 諸天中樞村莊<small>房屋 · 村民 · 廣場 · 傳送門${inVillage?"<br>📍 目前地點":"<br>回村休息／用傳送門去星砂玄幻界"}</small>`;
+vbtn.title="回諸天中樞村莊";vbtn.onclick=()=>{closeWorldMap();goVillage()};vrow.appendChild(vbtn);c.appendChild(vrow)}
 MAP_BANDS.forEach((b,bi)=>{let lo=MAPS[bi*3].lvMin,hi=MAPS[bi*3].lvMax,row=document.createElement("div");row.className="wmRow";
 let band=document.createElement("div");band.className="wmBand";band.textContent=lo+"–"+hi+"級";row.appendChild(band);
 ["field","cave","tower"].forEach((type,ti)=>{let m=MAPS[bi*3+ti],locked=S.lv<m.lvMin,btn=document.createElement("button");
-btn.className="wmNode "+type+(S.map===m.id?" current":"")+(locked?" locked":"");
-btn.innerHTML=`${locked?"🔒":MAP_TYPE[type].icon} ${m.name}<small>${MAP_TYPE[type].label} · ${ELEMS[m.elem]}屬性<br>傷害×${m.dmgMul} · 獎勵×${m.rewardMul}${locked?"<br>🔒 Lv"+m.lvMin+" 解鎖":(S.map===m.id?"<br>📍 目前地點":"")}</small>`;
+btn.className="wmNode "+type+((currentPlace()==="training"&&S.map===m.id)?" current":"")+(locked?" locked":"");
+btn.innerHTML=`${locked?"🔒":MAP_TYPE[type].icon} ${m.name}<small>${MAP_TYPE[type].label} · ${ELEMS[m.elem]}屬性<br>傷害×${m.dmgMul} · 獎勵×${m.rewardMul}${locked?"<br>🔒 Lv"+m.lvMin+" 解鎖":((currentPlace()==="training"&&S.map===m.id)?"<br>📍 目前地點":"")}</small>`;
 btn.title=locked?("需要 Lv"+m.lvMin+" 解鎖"):("前往"+m.name);btn.onclick=()=>{if(locked){toast("🔒 需要 Lv"+m.lvMin+" 才能前往"+m.name);beep(180,.12,"square",.04);return}closeWorldMap();setMap(m.id)};row.appendChild(btn)});c.appendChild(row)})}
-function setMap(i){if(!S||!MAPS[i])return;if(S.lv<MAPS[i].lvMin){toast("🔒 需要 Lv"+MAPS[i].lvMin+" 才能前往"+MAPS[i].name);return}let wasWorld=S.inWorld;S.inWorld=false;S.map=i;S.mapElem=MAPS[i].elem;if(wasWorld)log("🌀 已離開星砂玄幻界，回到諸天中樞練功地圖");log("前往"+MAPS[i].name+"（"+MAPS[i].lvMin+"–"+MAPS[i].lvMax+"級"+MAP_TYPE[MAPS[i].type].label+"，主屬性 "+ELEMS[S.mapElem]+"，怪傷害×"+MAPS[i].dmgMul+"、獎勵×"+MAPS[i].rewardMul+"）");monsters=[];spawn();save()}
+function setMap(i){if(!S||!MAPS[i])return;if(S.lv<MAPS[i].lvMin){toast("🔒 需要 Lv"+MAPS[i].lvMin+" 才能前往"+MAPS[i].name);return}let wasPlace=currentPlace();S.inWorld=false;S.atVillage=false;S.map=i;S.mapElem=MAPS[i].elem;if(wasPlace==="world")log("🌀 已離開星砂玄幻界，前往練功地圖");else if(wasPlace==="village")log("🏠 離開諸天中樞村莊，前往練功地圖");monsters=[];dying=[];log("前往"+MAPS[i].name+"（"+MAPS[i].lvMin+"–"+MAPS[i].lvMax+"級"+MAP_TYPE[MAPS[i].type].label+"，主屬性 "+ELEMS[S.mapElem]+"，怪傷害×"+MAPS[i].dmgMul+"、獎勵×"+MAPS[i].rewardMul+"）");monsters=[];spawn();save()}
 function spawn(){let mp=MAPS[S.map]||MAPS[0];let pool;
+if(currentPlace()==="village"){monsters=[];shadows=[{x:-4.7,y:2.6,name:"村民·阿婆",style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:"影子商人·阿衡",style:2},{x:-1.6,y:3.2,name:"村民·阿木",style:1},{x:1.8,y:-2.6,name:"村莊守衛",style:2},{x:-3.4,y:-.6,name:"影子旅人",style:0}];return}
 if(S.inWorld){/* 星砂玄幻界專屬怪池：光/混沌星砂系，與諸天中樞練功圖明顯不同 */
 pool=MONSTERS.filter(m=>["星砂小精靈","裂隙跳跳獸","混沌幼龍","星塔龍裔","諸天守門龍","虛空凝視者","奧術守衛","光羽天馬影","晨光史萊姆","聖光騎士影"].includes(m.name)||m.elem==="light"||m.elem==="chaos")}else{
 pool=MONSTERS.filter(m=>(m.habitat===mp.type||m.habitat==="all")&&(m.elem===mp.elem||m.sub===mp.elem||Math.random()<.35));
@@ -48,7 +55,11 @@ S.hp=Math.min(S.maxhp,S.hp+amt);amt=Math.round(S.hp-before);
 addFloat(heroPos.x,heroPos.y,"+"+amt+" 補血","#4ade80");
 fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:"#4ade80"});
 if(tickN-lastHealLogTick>=20){lastHealLogTick=tickN;log("輔助技能自動補血／護盾 +"+amt+"（門檻 "+Math.round(pct*100)+"%，無藥水、無卷軸）")}}
-function battleTick(){if(paused||!S){if(typeof tickBoosts==="function")tickBoosts();return}tickBoosts();tickN++;if(S.auto&&S.auto.autoBoss&&S.lastBossDay!==new Date().toDateString())fightBoss();
+function battleTick(){if(paused||!S){if(typeof tickBoosts==="function")tickBoosts();return}tickBoosts();tickN++;
+if(currentPlace()==="village"){/* 村莊休息：無怪、緩慢回血回魔，演化照常推進；要打怪去地圖選單選練功圖 */
+heroPos.x+=(patrol.x-heroPos.x)*.05;heroPos.y+=(patrol.y-heroPos.y)*.05;
+if(S.hp<S.maxhp)S.hp=Math.min(S.maxhp,S.hp+Math.max(1,S.maxhp*.01));
+updateWorldline(.015);if(tickN%10===0)save();else render();return}if(S.auto&&S.auto.autoBoss&&S.lastBossDay!==new Date().toDateString())fightBoss();
 if(S.announced&&S.announceDay&&S.announceDay!==new Date().toDateString()){S.mapElem=S.tomorrowElem;S.announced=false;S.announceDay="";monsters=[];spawn();log("地圖演化完成：主屬性翻轉為"+ELEMS[S.mapElem]+"，新怪物遷入。公告說中了方向，王的修飾屬性仍不劇透。")}
 monsters.forEach(m=>{let dx=m.tx-m.x,dy=m.ty-m.y;if(Math.hypot(dx,dy)<.2){m.tx=rnd(-5,5);m.ty=rnd(-4,4)}else{m.x+=dx*.03;m.y+=dy*.03}});
 heroPos.x+=(patrol.x-heroPos.x)*.05;heroPos.y+=(patrol.y-heroPos.y)*.05;
@@ -64,19 +75,23 @@ if(m.hp<=0){kill(m);monsters.shift();spawn()}
 updateWorldline(.015); /* 每 tick 0.9 秒 = 0.015 分鐘，累積世界線慣性 */
 if(tickN%100===0){S.corruption=clamp(S.corruption+(Math.random()<.5?.02:-.01),0,100);S.prosperity=clamp(S.prosperity+clamp(S.buildings.farm*.01-.005,-.01,.0125),0,100)}
 if(tickN%10===0){if(counter)log(counter);save()}else render()}
-function fightBoss(){if(!S)return;let day=new Date().toDateString();if(S.lastBossDay===day){log("今日日王已挑戰；明天再來，王記得你。");render();return}
+function fightBoss(){if(!S)return;if(currentPlace()==="village"){toast("🏠 村莊裡沒有日王，先去地圖選單選練功地圖");log("日王在練功地圖等你：先離開村莊前往野外／洞穴／塔再挑戰");render();return}let day=new Date().toDateString();if(S.lastBossDay===day){log("今日日王已挑戰；明天再來，王記得你。");render();return}
 S.lastBossDay=day;let power=atk()*8+S.lv*20,bossHp=power*(1.75+S.bossLadder*.12+S.corruption/250),win=power*rnd(.75,1.3)>bossHp*.55;
 bossBubble("👑 日王：又是你們來打我。",2800);shakeUntil=Date.now()+450;beep(98,.5,"sawtooth",.09);burst(4.6,-3.4,"#ef4444",36);log("日王登場（主屬性"+ELEMS[S.mapElem]+"，副屬性 ?）：「又是你們來打我。」");
 if(win){S.bossLadder=clamp(S.bossLadder+1,-5,20);S.bossWins++;S.week.wins++;S.week.maxLadder=Math.max(S.week.maxLadder,S.bossLadder);S.monthAcc++;S.yearAcc++;S.corruption=clamp(S.corruption-1,0,100);S.prosperity=clamp(S.prosperity+.5,0,100);S.coins+=120+S.bossLadder*20;bossBubble("👑 今天你打贏，我明天強一點！",3000);heroAnim.victoryAt=Date.now();celebrate("🏆 擊敗日王！");log("打贏日王！王說：「今天你打贏，我明天強一點」階梯升至"+S.bossLadder+"，勝敗累積進週／月／年王。")}
 else{S.bossLadder=clamp(S.bossLadder-1,-5,20);S.bossLosses++;S.week.losses++;S.monthAcc--;S.yearAcc--;S.corruption=clamp(S.corruption+1,0,100);bossBubble("👑 今天你打輸，我明天弱一點。",3000);log("打輸日王。王說：「今天你打輸，我明天弱一點」階梯降至"+S.bossLadder+"；我有"+ELEMS[S.mapElem]+"啊，只是帶毒。")}
 S.chronicle.push(day+" 日王"+(win?"勝":"敗"));save()}
 function offline(){let hrs=clamp((Date.now()-S.last)/3600000,0,12);if(hrs<.05)return;
+if(currentPlace()==="village"){S.hp=S.maxhp;S.prosperity=clamp(S.prosperity+Math.min(2,hrs*.2),0,100);updateWorldline(hrs*60);
+log("離線結算：你在諸天中樞村莊休息約"+hrs.toFixed(1)+"小時，生命全滿、繁榮微升；村莊不打怪，要掛機收益先去練功地圖。");
+$("offlineBody").innerHTML=`你不在的 <b>${hrs.toFixed(1)} 小時</b>，角色在諸天中樞村莊休息：生命全滿、村民守著村莊、世界照樣演化。<br>🌍 生態報告：世界線「${worldline()}」、腐敗 ${S.corruption.toFixed(0)}、繁榮 ${S.prosperity.toFixed(0)}。<br><span class="small">村莊是休息與傳送的地方；要離線掛機收益，離開前先去地圖選單選一張練功地圖。</span>`;
+$("offlineModal").classList.remove("hidden");return}
 let mins=Math.floor(hrs*60),m=MAPS[S.map],mobHp=(22+m.lv*12)*m.hpMul,kpm=clamp(atk()/mobHp,.3,2);
 let hp=S.hp,k=0,coins=0,exp=0,retreat=false,danger=Math.max(0,((m.lv*1.7+S.corruption*.05)*m.dmgMul)-def()*.4);
 for(let i=0;i<mins;i++){let kk=kpm*(0.85+Math.random()*.3);k+=kk;coins+=kk*rnd(3,8)*m.lv*m.rewardMul;exp+=kk*3*m.lv*m.rewardMul*expGainMul(S.lv);
 hp-=danger*2;if(hp<S.maxhp*((S.auto&&S.auto.healPct)||35)/100)hp=Math.min(S.maxhp,hp+Math.max(18,S.maxhp*.20));
 if(hp<=1){retreat=true;mins=i+1;break}}
-k=Math.floor(k);coins=Math.round(coins);exp=Math.round(exp);S.hp=retreat?Math.round(S.maxhp*.3):Math.max(1,Math.round(hp));
+k=Math.floor(k);coins=Math.round(coins);exp=Math.round(exp);S.hp=retreat?Math.round(S.maxhp*.3):Math.max(1,Math.round(hp));if(retreat){S.inWorld=false;S.atVillage=true;monsters=[];dying=[];spawn()}
 S.coins+=coins;S.kills+=k;S.elem[S.mapElem]+=k*.2;S.corruption=clamp(S.corruption+Math.min(1.2,hrs*.1),0,100);updateWorldline(hrs*60);
 let eff10=mins>0?Math.round(exp/mins*10):0,coin10=mins>0?Math.round(coins/mins*10):0;
 if(!S.offHist)S.offHist=[];S.offHist.unshift({t:new Date().toLocaleString(),hrs:+hrs.toFixed(1),kills:k,coins,exp,retreat});S.offHist=S.offHist.slice(0,5);
@@ -92,22 +107,33 @@ function trade(mat,buy){if(!S)return;if(!S.graduated){log("市場尚未開放：
 let p=price(mat);if(buy){if(S.coins<p)return log("遊戲幣不足");S.coins-=p;S.bag[mat]++}else{if(!S.bag[mat])return log("沒有可賣材料");S.bag[mat]--;S.coins+=p}
 log((buy?"買入":"賣出")+mat+"，影子交易所成交 "+p+" 幣（系統補貨錨定，商人無法囤貨壟斷）");save()}
 let teleportFlashUntil=0,teleportBanner="";
-function enterWorld(){if(!S)return;S.inWorld=!S.inWorld;
-monsters=[];dying=[];spawn();document.body.dataset.world=S.inWorld?"star-sand":"zhutian"; /* 換世界就換怪：清掉舊圖怪物，依新世界怪池重刷 */
+function teleportFx(banner,color){teleportFlashUntil=Date.now()+900;teleportBanner=banner;
 heroPos.x=PORTAL.x+1.2;heroPos.y=PORTAL.y+1.2;patrol.x=heroPos.x;patrol.y=heroPos.y;
-teleportFlashUntil=Date.now()+900;teleportBanner=S.inWorld?"🌀 星砂玄幻界":"🏠 諸天中樞";
-burst(PORTAL.x,PORTAL.y,S.inWorld?"#facc15":"#7dd3fc",40);burst(heroPos.x,heroPos.y,"#c084fc",30);
-fx.push({kind:"ring",x:PORTAL.x,y:PORTAL.y,t0:Date.now(),color:S.inWorld?"#facc15":"#7dd3fc"});
-fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now()+150,color:"#c084fc"});
-celebrate(S.inWorld?"🌀 傳送完成：星砂玄幻界":"🏠 傳送完成：回到諸天中樞");
-let msg=S.inWorld?"🌀 已傳送進範例玩家世界「星砂玄幻界」：星砂荒原、星砂系怪物、特產星砂、聲望獨立計算。再點傳送門回諸天中樞。":"🌀 已帶著白名單特產回到諸天中樞練功地圖。再點傳送門可前往星砂玄幻界。";
+burst(PORTAL.x,PORTAL.y,color,40);burst(heroPos.x,heroPos.y,"#c084fc",30);
+fx.push({kind:"ring",x:PORTAL.x,y:PORTAL.y,t0:Date.now(),color});
+fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now()+150,color:"#c084fc"})}
+/* 回諸天中樞村莊：房屋、村民、廣場、傳送門；不是練功地圖（Zhang 定案） */
+function goVillage(){if(!S)return;
+if(currentPlace()==="village"){toast("🏠 已在諸天中樞村莊");return}
+let fromWorld=S.inWorld;S.inWorld=false;S.atVillage=true;monsters=[];dying=[];spawn();
+document.body.dataset.world="village";teleportFx("🏠 諸天中樞村莊","#7dd3fc");
+celebrate("🏠 回到諸天中樞村莊");
+let msg=fromWorld?"🌀 已帶著白名單特產回到諸天中樞村莊：房屋、村民、廣場都在這裡。點傳送門可再前往星砂玄幻界，點地圖選單去練功地圖。":"🏠 已回到諸天中樞村莊休息。點傳送門前往星砂玄幻界，點地圖選單去練功地圖打怪。";
+log(msg);toast(msg);save();render();draw()}
+/* 傳送門只連村莊↔星砂玄幻界；練功地圖沒有傳送門，先回村莊 */
+function enterWorld(){if(!S)return;
+if(currentPlace()==="training"){toast("🌀 傳送門在諸天中樞村莊，先回村莊");goVillage();return}
+if(currentPlace()==="world"){goVillage();return}
+S.inWorld=true;S.atVillage=false;monsters=[];dying=[];spawn();
+document.body.dataset.world="star-sand";teleportFx("🌀 星砂玄幻界","#facc15");
+celebrate("🌀 傳送完成：星砂玄幻界");
+let msg="🌀 已從諸天中樞村莊傳送進範例玩家世界「星砂玄幻界」：星砂荒原、星砂系怪物、特產星砂、聲望獨立計算。再點傳送門回諸天中樞村莊。";
 log(msg);toast(msg);save();render();draw()}
 function usePortal(){if(!S){toast("先建立人物，再使用諸天中樞傳送門");return}
-heroPos.x=PORTAL.x+1.1;heroPos.y=PORTAL.y+1.1;patrol.x=heroPos.x;patrol.y=heroPos.y;
 burst(PORTAL.x,PORTAL.y,"#c084fc",26);burst(heroPos.x,heroPos.y,"#7dd3fc",18);
 fx.push({kind:"ring",x:PORTAL.x,y:PORTAL.y,t0:Date.now(),color:"#c084fc"});
 beep(523,.12,"sine",.05);setTimeout(()=>beep(784,.14,"sine",.05),110);setTimeout(()=>beep(1047,.2,"triangle",.06),230);
-enterWorld()}
+if(currentPlace()==="training")goVillage();else enterWorld()}
 /* 居民委託制聲望（Zhang：點幫助居民直接給聲望可刷，改任務制）：
    交材料／擊殺指定屬性怪／花遊戲幣修繕，完成才給聲望；
    完成後冷卻 30 分鐘、每日上限（聲望解鎖提高），放棄冷卻 10 分鐘防刷委託。 */

@@ -33,7 +33,7 @@ function assetImage(path){
   img=new Image();ASSET_IMAGES[path]=img;
   img.onload=()=>{if(typeof draw==="function")draw()};
   img.onerror=()=>{ASSET_FAILED.add(path);delete ASSET_IMAGES[path];if(typeof draw==="function")draw()};
-  img.decoding="async";img.src=path+"?v=20261222h";
+  img.decoding="async";img.src=path+"?v=20261222i";
  }
  return img.complete&&img.naturalWidth>0?img:null;
 }

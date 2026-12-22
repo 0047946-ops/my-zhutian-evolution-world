@@ -14,7 +14,7 @@ g.fillStyle="#e7cfab";g.beginPath();g.moveTo(a,b-2*s);g.lineTo(a+26*s,b-12*s);g.
 g.fillStyle=roof;g.beginPath();g.moveTo(a-32*s,b-10*s);g.lineTo(a,b-34*s);g.lineTo(a+32*s,b-10*s);g.lineTo(a,b+2*s);g.closePath();g.fill();
 g.fillStyle="rgba(255,255,255,.25)";g.beginPath();g.moveTo(a-32*s,b-10*s);g.lineTo(a,b-34*s);g.lineTo(a,b+2*s);g.closePath();g.fill();
 g.fillStyle="#7c4a21";g.fillRect(a-5*s,b+2*s,10*s,18*s);g.fillStyle=lit?"#fde68a":"#334155";g.fillRect(a-19*s,b-4*s,8*s,8*s);g.fillRect(a+11*s,b-4*s,8*s,8*s)}
-function portalLabel(g,a,b,t){let label=S&&S.inWorld?"👆 回諸天中樞":"👆 傳送門";
+function portalLabel(g,a,b,t){let label=S&&S.inWorld?"👆 回諸天中樞村莊":"👆 傳送：星砂玄幻界";
 g.font="bold 13px sans-serif";let tw=g.measureText(label).width,bobY=Math.sin(t/300)*3;
 g.fillStyle="rgba(76,29,149,.92)";g.beginPath();g.roundRect(a-tw/2-10,b+26+bobY,tw+20,24,12);g.fill();
 g.strokeStyle="#d8b4fe";g.lineWidth=2;g.stroke();g.fillStyle="#fff";g.textAlign="center";g.fillText(label,a,b+43+bobY)}
@@ -23,7 +23,7 @@ for(let i=3;i>=0;i--){g.strokeStyle=["#7c3aed","#a78bfa","#38bdf8","#e0f2fe"][i]
 g.fillStyle="rgba(167,139,250,.35)";g.beginPath();g.ellipse(a,b-24,15,28,0,0,7);g.fill();
 for(let i=0;i<6;i++){let ang=t/420+i*1.05;g.fillStyle="#e0f2fe";g.beginPath();g.arc(a+Math.cos(ang)*22,b-24+Math.sin(ang)*34,2.2,0,7);g.fill()}
 let pulse=1+Math.sin(t/280)*.12;g.strokeStyle="rgba(216,180,254,.9)";g.lineWidth=3;g.beginPath();g.ellipse(a,b+18,38*pulse,12*pulse,0,0,7);g.stroke();
-let label=S&&S.inWorld?"👆 回諸天中樞":"👆 傳送門";
+let label=S&&S.inWorld?"👆 回諸天中樞村莊":"👆 傳送：星砂玄幻界";
 g.font="bold 13px sans-serif";let tw=g.measureText(label).width,bobY=Math.sin(t/300)*3;
 g.fillStyle="rgba(76,29,149,.92)";g.beginPath();g.roundRect(a-tw/2-10,b+26+bobY,tw+20,24,12);g.fill();
 g.strokeStyle="#d8b4fe";g.lineWidth=2;g.stroke();
@@ -226,14 +226,14 @@ particles=particles.filter(p=>t-p.t0<800);particles.forEach(p=>{let age=(t-p.t0)
 function draw(){let t=Date.now(),c=$("map");if(!c||!c.clientWidth)return;let dpr=Math.min(devicePixelRatio||1,c.clientWidth<640?1.25:1.5);
 if(c.width!==Math.round(c.clientWidth*dpr)||c.height!==Math.round(c.clientHeight*dpr)){c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr}
 let g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);let W=c.clientWidth,H=c.clientHeight;
-let wl=S?worldline():"重生",cor=S?S.corruption:25,mp=S?MAPS[S.map]:MAPS[0],scene=(S&&S.inWorld)?"star":mp.type;
+let wl=S?worldline():"重生",cor=S?S.corruption:25,mp=S?MAPS[S.map]:MAPS[0],scene=(S&&S.inWorld)?"star":(S&&S.atVillage)?"village":mp.type;
 let sky=g.createLinearGradient(0,0,0,H);let skies={"光":["#7dd3fc","#fef9c3"],"重生":["#8fd3ff","#e0f2fe"],"混沌":["#a78bfa","#fbcfe8"],"災厄":["#7f1d1d","#f59e0b"],"裂隙":["#1e1b4b","#7c3aed"],"廢墟":["#64748b","#cbd5e1"]};
 if(scene==="star"){sky.addColorStop(0,"#1e1b4b");sky.addColorStop(.5,"#6d28d9");sky.addColorStop(.58,"#b45309");sky.addColorStop(1,"#451a03")}
 else if(scene==="cave"){sky.addColorStop(0,"#09090b");sky.addColorStop(.55,"#292524");sky.addColorStop(1,"#171412")}
 else if(scene==="tower"){sky.addColorStop(0,"#312e81");sky.addColorStop(.48,"#7c6aae");sky.addColorStop(.56,"#57534e");sky.addColorStop(1,"#292524")}
 else{sky.addColorStop(0,skies[wl][0]);sky.addColorStop(.55,skies[wl][1]);sky.addColorStop(.56,"#5d8a4e");sky.addColorStop(1,"#3d6634")}
 g.fillStyle=sky;g.fillRect(0,0,W,H);
-if(scene!=="star")drawAsset(g,scene==="cave"?ASSET_PATHS.maps.backgroundCave:scene==="tower"?ASSET_PATHS.maps.backgroundTower:ASSET_PATHS.maps.backgroundField,0,0,W,H,.52);
+if(scene!=="star")drawAsset(g,scene==="cave"?ASSET_PATHS.maps.backgroundCave:scene==="tower"?ASSET_PATHS.maps.backgroundTower:ASSET_PATHS.maps.backgroundField,0,0,W,H,scene==="village"?.38:.52);
 if(scene==="star"){g.fillStyle="rgba(76,29,149,.45)";g.fillRect(0,0,W,H);for(let i=0;i<36;i++){let sx=hash(i,7)*W,sy=hash(i,13)*H*.55,tw=.4+.6*Math.abs(Math.sin(t/500+i));g.fillStyle=`rgba(253,224,71,${tw})`;g.beginPath();g.arc(sx,sy,i%9?1.4:2.6,0,7);g.fill()}g.fillStyle="rgba(253,224,71,.9)";g.beginPath();g.arc(W*.82,H*.14,26,0,7);g.fill();g.fillStyle="rgba(30,27,75,.85)";g.beginPath();g.arc(W*.82+12,H*.12,22,0,7);g.fill()}
 /* 寫實感場景氛圍（參考寫實戰鬥影片的組織與光影，不抄素材）：
    遠景剪影＋大氣透視霧＋暖色夕照邊光＋地面碎屑質感＋色調分級 */
@@ -252,7 +252,7 @@ if(scene==="star"){g.fillStyle="rgba(76,29,149,.45)";g.fillRect(0,0,W,H);for(let
  let grade=g.createLinearGradient(0,0,0,H);
  grade.addColorStop(0,"rgba(251,191,36,.07)");grade.addColorStop(.55,"rgba(0,0,0,0)");grade.addColorStop(1,"rgba(15,23,42,.20)");
  g.fillStyle=grade;g.fillRect(0,0,W,H)}
-if(scene==="field"){g.fillStyle="rgba(255,255,255,.85)";for(let i=0;i<5;i++){let cx=((i*230+t/90)%(W+220))-110,cy=26+i*17;g.beginPath();g.ellipse(cx,cy,42,13,0,0,7);g.ellipse(cx+30,cy+4,32,10,0,0,7);g.fill()}
+if(scene==="field"||scene==="village"){g.fillStyle="rgba(255,255,255,.85)";for(let i=0;i<5;i++){let cx=((i*230+t/90)%(W+220))-110,cy=26+i*17;g.beginPath();g.ellipse(cx,cy,42,13,0,0,7);g.ellipse(cx+30,cy+4,32,10,0,0,7);g.fill()}
 g.fillStyle=wl==="裂隙"||wl==="災厄"?"rgba(30,20,50,.75)":"rgba(71,105,140,.55)";
 g.beginPath();g.moveTo(0,H*.56);for(let i=0;i<=8;i++)g.lineTo(W*i/8,H*.56-34-Math.abs(Math.sin(i*2.3))*64);g.lineTo(W,H*.56);g.fill()}
 else if(scene==="cave"){g.fillStyle="#1c1917";for(let i=0;i<12;i++){let x=W*i/11;g.beginPath();g.moveTo(x-28,0);g.lineTo(x+24,0);g.lineTo(x,H*(.13+((i*37)%20)/100));g.closePath();g.fill()}
@@ -269,20 +269,20 @@ let[a,b]=tile(g,x,y,base);
 /* 地面質感：確定性噪點、草簇、石縫；野外加土路與石板廣場（往影片場景密度靠，原創繪製） */
 {let h2=hash(x*3+9,y*7-4);g.save();g.beginPath();g.moveTo(a,b-22);g.lineTo(a+44,b);g.lineTo(a,b+22);g.lineTo(a-44,b);g.closePath();g.clip();
 for(let i=0;i<3;i++){let px=a-36+hash(x+i*13,y-i*7)*72,py=b-16+hash(x-i*5,y+i*11)*32;
- if(scene==="field"){g.strokeStyle=i%2?"rgba(38,80,34,.55)":"rgba(160,200,110,.5)";g.lineWidth=1.4;g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(px+2,py-5,px+4,py-7);g.moveTo(px+3,py);g.quadraticCurveTo(px+3,py-6,px+6,py-8);g.stroke()}
+ if(scene==="field"||scene==="village"){g.strokeStyle=i%2?"rgba(38,80,34,.55)":"rgba(160,200,110,.5)";g.lineWidth=1.4;g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(px+2,py-5,px+4,py-7);g.moveTo(px+3,py);g.quadraticCurveTo(px+3,py-6,px+6,py-8);g.stroke()}
  else{g.fillStyle=i%2?"rgba(0,0,0,.20)":"rgba(255,255,255,.10)";g.beginPath();g.ellipse(px,py,3.2,1.6,0,0,7);g.fill()}}
-if(scene==="field"){let pathD=Math.abs((x-y)*.62+Math.sin((x+y)*.55)*1.1); /* 蜿蜒土路 */
+if(scene==="field"||scene==="village"){let pathD=Math.abs((x-y)*.62+Math.sin((x+y)*.55)*1.1); /* 蜿蜒土路 */
  if(pathD<1.05){g.fillStyle="rgba(176,148,104,.88)";g.fillRect(a-46,b-23,92,46);
   for(let i=0;i<6;i++){let px=a-34+hash(x+i*17,y+i*3)*68,py=b-13+hash(x-i*3,y+i*19)*26;g.fillStyle=i%2?"rgba(120,96,64,.5)":"rgba(214,192,150,.55)";g.beginPath();g.ellipse(px,py,4.5,2.2,0,0,7);g.fill()}}
- let plazaD=Math.hypot(x+4.6,y+.4); /* 村莊石板廣場 */
- if(plazaD<2.3){g.fillStyle=(x+y)%2?"rgba(168,160,146,.92)":"rgba(150,142,128,.92)";g.fillRect(a-46,b-23,92,46);
+ let plazaD=scene==="village"?Math.hypot(x+.4,y-.2):99; /* 諸天中樞村莊中央石板廣場（練功野外沒有） */
+ if(plazaD<3.1){g.fillStyle=(x+y)%2?"rgba(168,160,146,.92)":"rgba(150,142,128,.92)";g.fillRect(a-46,b-23,92,46);
   g.strokeStyle="rgba(90,84,72,.55)";g.lineWidth=1.2;g.beginPath();g.moveTo(a-44,b);g.lineTo(a+44,b);g.moveTo(a,b-22);g.lineTo(a,b+22);g.stroke()}}
 g.restore()}
-if(scene==="field"&&h<.06&&Math.abs(x)>1){if(!drawAsset(g,ASSET_PATHS.maps.pond,a-38,b-20,76,40)){g.fillStyle="rgba(56,189,248,.75)";g.beginPath();g.ellipse(a,b,30,14,0,0,7);g.fill();g.strokeStyle="rgba(255,255,255,.7)";g.beginPath();g.ellipse(a,b,18+Math.sin(t/400+x)*3,8,0,0,7);g.stroke()}}
-else if(h<.07)deco.push({k:scene==="field"?"tree":(scene==="cave"||scene==="star")?"crystal":"pillar",a,b,s:.75+h});else if(h<.12)deco.push({k:scene==="star"?"crystal":scene==="tower"?"banner":"rock",a,b,s:.65+h});
-else if(scene==="field"&&h>=.42&&h<.50)deco.push({k:["lamp","fence","barrel","bush","sign"][Math.floor(h*997)%5],a,b,s:.85+h*.4});
-else if(scene==="field"&&h<.42){if(!drawAsset(g,ASSET_PATHS.maps.flowers,a-30,b-24,60,35)){g.fillStyle=["#fda4af","#fde68a","#fff","#c4b5fd"][Math.floor(h*97)%4];for(let i=0;i<3;i++){g.beginPath();g.arc(a-14+i*13,b-4+((i*7)%9),2.4,0,7);g.fill()}}}}
-if(S&&scene==="field"){let lit=wl==="光"||S.prosperity>45;
+if((scene==="field"||scene==="village")&&h<.06&&Math.abs(x)>1){if(!drawAsset(g,ASSET_PATHS.maps.pond,a-38,b-20,76,40)){g.fillStyle="rgba(56,189,248,.75)";g.beginPath();g.ellipse(a,b,30,14,0,0,7);g.fill();g.strokeStyle="rgba(255,255,255,.7)";g.beginPath();g.ellipse(a,b,18+Math.sin(t/400+x)*3,8,0,0,7);g.stroke()}}
+else if(h<.07)deco.push({k:(scene==="field"||scene==="village")?"tree":(scene==="cave"||scene==="star")?"crystal":"pillar",a,b,s:.75+h});else if(h<.12)deco.push({k:scene==="star"?"crystal":scene==="tower"?"banner":scene==="village"?"bush":"rock",a,b,s:.65+h});
+else if((scene==="field"||scene==="village")&&h>=.42&&h<.50)deco.push({k:["lamp","fence","barrel","bush","sign"][Math.floor(h*997)%5],a,b,s:.85+h*.4});
+else if((scene==="field"||scene==="village")&&h<.42){if(!drawAsset(g,ASSET_PATHS.maps.flowers,a-30,b-24,60,35)){g.fillStyle=["#fda4af","#fde68a","#fff","#c4b5fd"][Math.floor(h*97)%4];for(let i=0;i<3;i++){g.beginPath();g.arc(a-14+i*13,b-4+((i*7)%9),2.4,0,7);g.fill()}}}}
+if(S&&scene==="village"){let lit=wl==="光"||S.prosperity>45;
 deco.push({k:"house",a:iso(-5.4,-1.6)[0],b:iso(-5.4,-1.6)[1],s:1,roof:"#b45309",lit});
 deco.push({k:"house",a:iso(-4.2,-2.8)[0],b:iso(-4.2,-2.8)[1],s:.85,roof:"#7c3aed",lit});
 if(S.prosperity>30)deco.push({k:"house",a:iso(-5.8,.2)[0],b:iso(-5.8,.2)[1],s:.8,roof:"#0369a1",lit});
@@ -295,7 +295,7 @@ deco.push({k:"well",a:iso(-4.4,.9)[0],b:iso(-4.4,.9)[1],s:1});
 deco.push({k:"lamp",a:iso(-3.4,-.6)[0],b:iso(-3.4,-.6)[1],s:1});
 deco.push({k:"lamp",a:iso(-5.6,1.8)[0],b:iso(-5.6,1.8)[1],s:1});
 let[pa,pb]=iso(PORTAL.x,PORTAL.y);deco.push({k:"portal",a:pa,b:pb,s:1})}
-if(S&&scene!=="field"){let[pa,pb]=iso(PORTAL.x,PORTAL.y);deco.push({k:"portal",a:pa,b:pb,s:1})}
+if(S&&scene==="star"){let[pa,pb]=iso(PORTAL.x,PORTAL.y);deco.push({k:"portal",a:pa,b:pb,s:1})} /* 傳送門只在村莊與星砂玄幻界，練功圖沒有 */
 function lamp(g,a,b,s,t){g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(a,b+3,10*s,4*s,0,0,7);g.fill();
 let gr=g.createRadialGradient(a,b-42*s,2,a,b-42*s,34*s);gr.addColorStop(0,"rgba(253,224,130,.75)");gr.addColorStop(1,"rgba(253,224,130,0)");g.fillStyle=gr;g.beginPath();g.arc(a,b-42*s,34*s,0,7);g.fill();
 g.fillStyle="#2b2620";g.fillRect(a-2*s,b-40*s,4*s,42*s);g.fillRect(a-7*s,b+1*s,14*s,4*s);
@@ -345,10 +345,10 @@ if(S){let ents=[];
 shadows.forEach((s,i)=>{s.x+=Math.sin(t/2400+i*2)*.0016;s.y+=Math.cos(t/2900+i)*.0012;ents.push({y:s.x+s.y,f:()=>person(g,s.x,s.y,["#d97706","#059669","#64748b"][i%3],s.name,.88,t,false,s.style)})});
 let dayBoss={x:4.6,y:-3.4,name:"日王",shape:"dragon",asset:bossAsset(),color:"#b91c1c",belly:"#fecaca",scale:1.15,elem:S.mapElem,sub:"chaos",lv:S.lv,elite:true,hp:100,max:100,labelDy:0};
 dying=dying.filter(m=>t-m.deathAt<600);dying.forEach(m=>ents.push({y:m.x+m.y-.01,f:()=>monster(g,m,t)}));
-layoutMonsters(S.inWorld?[...monsters]:[...monsters,dayBoss]).forEach(m=>ents.push({y:m.x+m.y,f:()=>monster(g,m,t)}));
+layoutMonsters(currentPlace()==="training"?[...monsters,dayBoss]:[...monsters]).forEach(m=>ents.push({y:m.x+m.y,f:()=>monster(g,m,t)}));
 ents.push({y:heroPos.x+heroPos.y,f:()=>person(g,heroPos.x,heroPos.y,"#2563eb",heroLabel(),1.05,t,true)});
 ents.sort((p,q)=>p.y-q.y).forEach(e=>e.f());
-if(scene==="field"){g.save();g.globalAlpha=.92;tree(g,iso(-6.4,4.6)[0],iso(-6.4,4.6)[1],1.7,t);tree(g,iso(5.2,5.6)[0],iso(5.2,5.6)[1],1.9,t);bush(g,iso(-1.5,6.2)[0],iso(-1.5,6.2)[1],1.6,t);g.restore()}
+if(scene==="field"||scene==="village"){g.save();g.globalAlpha=.92;tree(g,iso(-6.4,4.6)[0],iso(-6.4,4.6)[1],1.7,t);tree(g,iso(5.2,5.6)[0],iso(5.2,5.6)[1],1.9,t);bush(g,iso(-1.5,6.2)[0],iso(-1.5,6.2)[1],1.6,t);g.restore()}
 drawFx(g,t);
 floats=floats.filter(f=>t-f.t0<1400);floats.forEach(f=>{let[a,b]=iso(f.x,f.y),age=(t-f.t0)/1400;g.save();g.globalAlpha=1-age;g.font="bold 16px sans-serif";g.textAlign="center";g.strokeStyle="rgba(0,0,0,.65)";g.lineWidth=4;g.strokeText(f.text,a,b-62-age*40);g.fillStyle=f.color;g.fillText(f.text,a,b-62-age*40);g.restore()})}
 g.restore();
@@ -356,15 +356,15 @@ if(cor>35){let fog=g.createLinearGradient(0,H*.35,0,H);fog.addColorStop(0,"rgba(
 g.fillStyle="rgba(216,180,254,.16)";for(let i=0;i<6;i++){let fx2=((i*260+t/55)%(W+300))-150;g.beginPath();g.ellipse(fx2,H*.68+i*22,130,24,0,0,7);g.fill()}}
 /* 小地圖：綠點主角、紅點怪、金點傳送門、白點影子 */
 {let mm=$("minimap");if(mm&&S){let mg=mm.getContext("2d"),mw=mm.width,mh=mm.height;
-mg.fillStyle=scene==="star"?"#3b2a5e":scene==="cave"?"#241d18":scene==="tower"?"#2c2740":"#33512e";mg.fillRect(0,0,mw,mh);
+mg.fillStyle=scene==="star"?"#3b2a5e":scene==="cave"?"#241d18":scene==="tower"?"#2c2740":scene==="village"?"#4a6b35":"#33512e";mg.fillRect(0,0,mw,mh);
 mg.strokeStyle="rgba(255,255,255,.14)";for(let i=1;i<4;i++){mg.beginPath();mg.moveTo(mw*i/4,0);mg.lineTo(mw*i/4,mh);mg.moveTo(0,mh*i/4);mg.lineTo(mw,mh*i/4);mg.stroke()}
 let dot=(x,y,c,r)=>{mg.fillStyle=c;mg.beginPath();mg.arc(clamp((x+7)/14,0,1)*mw,clamp((y+6)/12,0,1)*mh,r,0,7);mg.fill()};
-dot(PORTAL.x,PORTAL.y,"#f3d98b",3.4);shadows.forEach(sh=>dot(sh.x,sh.y,"#e8e2d4",2.2));
+if(scene==="village"||scene==="star")dot(PORTAL.x,PORTAL.y,"#f3d98b",3.4);shadows.forEach(sh=>dot(sh.x,sh.y,"#e8e2d4",2.2));
 monsters.forEach(m=>dot(m.x,m.y,scene==="star"?"#facc15":m.elite?"#ff7043":"#ef5350",m.elite?3:2.4));
 dot(heroPos.x,heroPos.y,"#69f0ae",3.6);mg.strokeStyle="#fff";mg.lineWidth=1.2;mg.beginPath();mg.arc(clamp((heroPos.x+7)/14,0,1)*mw,clamp((heroPos.y+6)/12,0,1)*mh,5,0,7);mg.stroke()}}
 if(typeof teleportFlashUntil!=="undefined"&&t<teleportFlashUntil){let a=(teleportFlashUntil-t)/900;g.fillStyle=`rgba(216,180,254,${a*.55})`;g.fillRect(0,0,W,H);g.save();g.globalAlpha=Math.min(1,a*1.6);g.font="bold 34px sans-serif";g.textAlign="center";g.strokeStyle="rgba(0,0,0,.7)";g.lineWidth=6;g.strokeText(teleportBanner,W/2,H*.42);g.fillStyle="#fde68a";g.fillText(teleportBanner,W/2,H*.42);g.restore()}
 let vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.78);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.34)");g.fillStyle=vg;g.fillRect(0,0,W,H)}
 $("map").onclick=e=>{if(!S)return;let r=e.target.getBoundingClientRect(),mx=(e.clientX-r.left-view.ox)/view.scale,my=(e.clientY-r.top-view.oy)/view.scale;
 let[pa,pb]=iso(PORTAL.x,PORTAL.y);
-if(((mx-pa)/95)**2+((my-(pb+4))/78)**2<=1){usePortal();return}
+if(currentPlace()!=="training"&&((mx-pa)/95)**2+((my-(pb+4))/78)**2<=1){usePortal();return}
 patrol.x=clamp(((mx-450)/44+(my-215)/22)/2,-5.5,5.5);patrol.y=clamp(((my-215)/22-(mx-450)/44)/2,-4.5,4.5);burst(patrol.x,patrol.y,"#7dd3fc",8);beep(660,.06,"triangle",.03);log("巡邏點已改變")};

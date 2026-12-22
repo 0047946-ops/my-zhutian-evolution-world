@@ -14,7 +14,7 @@ button.alt{background:#334155}button.gold{background:#b7791f}input,select,textar
 .tile{background:#111c2e;border-radius:10px;padding:9px}.small{font-size:12px;opacity:.85}.warn{color:#fbbf24}.good{color:#4ade80}
 #start{position:fixed;inset:0;background:rgba(5,10,20,.88);display:flex;align-items:center;justify-content:center;z-index:5;padding:16px}
 .choice{background:#1e293b;border:2px solid #64748b;border-radius:16px;padding:18px;max-width:760px;width:100%}.choice .grid div{background:#0f172a;padding:14px;border-radius:12px}
-.spark{font-size:24px}canvas text{font-family:sans-serif}.hidden{display:none!important}
+.spark{font-size:24px}.equipGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.equip{background:linear-gradient(160deg,#243b6b,#1a2438);border:1px solid #7c3aed;border-radius:12px;padding:10px}.equip b{font-size:16px}.equipIcon{font-size:34px;line-height:1.2}canvas text{font-family:sans-serif}.hidden{display:none!important}
 </style></head><body>
 <div id="start" class="hidden"><div class="choice"><h2>選擇人物</h2><p>什麼都能應付，但什麼都應付不完。沒人知道結局是什麼。</p>
 <div class="grid"><div><h3>明牌人物</h3><p>力量／體質／敏捷／精神／智力／魅力<br><b>六項全 10，共 60 點</b></p><button onclick="choose(false)">選明牌</button></div>
@@ -29,6 +29,7 @@ button.alt{background:#334155}button.gold{background:#b7791f}input,select,textar
 <div class="card"><h3>村莊與村民生活</h3><div id="village"></div><button onclick="build('wall')">建城牆（木材×5）</button><button onclick="build('farm')">建農田（木材×3）</button><button onclick="build('temple')">淨化神殿（10級/繁榮40）</button></div>
 </section><section>
 <div class="card"><h3>人物</h3><div id="hero"></div><div id="stats"></div><div id="skills"></div></div>
+<div class="card" id="equipCard"><h3>⚔️ 裝備（武器／防具／盾牌／飾品）</h3><div id="equip"></div><div class="small">裝備靠擊殺成長 +1～3，不用武防卷、不失敗不爆裝；屬性累積疊加、融合與銘刻都在這裡看。</div></div>
 <div class="card tabs"><h3>背包</h3><div id="bagTabs"></div><div id="bag"></div></div>
 <div class="card"><h3>影子交易所</h3><div id="market"></div></div>
 <div class="card"><h3>範例玩家世界</h3><div id="world"></div><button onclick="enterWorld()">隨機傳送／進入範例世界</button><button onclick="helpWorld()">幫助居民（聲望+）</button></div>
@@ -120,14 +121,31 @@ function importSave(){try{let x=JSON.parse(decodeURIComponent(escape(atob($("sav
 function resetGame(){localStorage.removeItem("zhutian-save");location.reload()}
 function togglePause(){paused=!paused;$("pauseBtn").textContent=paused?"繼續放置":"暫停放置"}
 function iso(x,y){return [450+(x-y)*42,205+(x+y)*21]}
-function draw(){let c=$("map"),g=c.getContext("2d");g.clearRect(0,0,900,430);
+
+function monster(g,m,t){let[a,b]=iso(m.x,m.y),sc=m.elite?1.25:1,bob=Math.sin(t/180+m.x)*3;g.save();g.translate(a,b+bob);g.scale(sc,sc);
+g.fillStyle="rgba(0,0,0,.28)";g.beginPath();g.ellipse(0,20,24,8,0,0,7);g.fill();
+let kind=m.name.includes("狐")?"fox":m.name.includes("狼")?"wolf":m.name.includes("獸")?"beast":"boss";
+let body={fox:"#f97316",wolf:"#475569",beast:"#7c3aed",boss:"#b91c1c"}[kind],belly={fox:"#ffedd5",wolf:"#cbd5e1",beast:"#ddd6fe",boss:"#fecaca"}[kind];
+if(kind==="fox"){g.fillStyle="#ea580c";g.beginPath();g.moveTo(18,8);g.quadraticCurveTo(48,-18,34,14);g.quadraticCurveTo(28,24,16,16);g.fill();g.fillStyle="#fbbf24";g.beginPath();g.arc(38,-6,7+Math.sin(t/90)*2,0,7);g.fill()}
+if(kind==="wolf"){g.fillStyle="rgba(74,222,128,.35)";for(let i=0;i<5;i++){g.beginPath();g.arc(-24+i*12,-24+Math.sin(t/200+i)*4,9,0,7);g.fill()}}
+if(kind==="beast"||kind==="boss"){g.strokeStyle="#facc15";g.lineWidth=3;g.beginPath();g.moveTo(-28,-28);g.lineTo(-16,-10);g.lineTo(-24,-8);g.lineTo(-8,8);g.moveTo(28,-30);g.lineTo(16,-12);g.lineTo(24,-10);g.lineTo(10,6);g.stroke()}
+g.fillStyle=body;g.beginPath();g.ellipse(0,4,24,19,0,0,7);g.fill();g.fillStyle=belly;g.beginPath();g.ellipse(0,10,14,11,0,0,7);g.fill();
+g.fillStyle=body;g.beginPath();g.moveTo(-16,-14);g.lineTo(-22,-34);g.lineTo(-4,-22);g.moveTo(16,-14);g.lineTo(22,-34);g.lineTo(4,-22);g.fill();
+g.fillStyle=kind==="fox"?"#fff7ed":belly;g.beginPath();g.ellipse(0,-8,17,14,0,0,7);g.fill();
+g.fillStyle="#111827";g.beginPath();g.arc(-6,-10,2.4,0,7);g.arc(6,-10,2.4,0,7);g.fill();g.fillStyle="#dc2626";g.beginPath();g.ellipse(0,-3,4,3,0,0,7);g.fill();
+g.strokeStyle="#111827";g.lineWidth=2;g.beginPath();g.arc(0,1,7,.15*Math.PI,.85*Math.PI);g.stroke();
+g.fillStyle="#fff";g.beginPath();g.moveTo(-7,4);g.lineTo(-4,10);g.lineTo(-1,4);g.moveTo(7,4);g.lineTo(4,10);g.lineTo(1,4);g.fill();
+if(m.elite||kind==="boss"){g.fillStyle="#facc15";g.font="18px sans-serif";g.textAlign="center";g.fillText("♛",0,-38)}
+g.restore();g.fillStyle="#fff";g.font="12px sans-serif";g.textAlign="center";g.fillText((m.elite?"精英 ":"")+m.name+" "+ELEMS[m.elem]+" ?",a,b-52*sc);
+g.fillStyle="#334155";g.fillRect(a-24,b-48*sc,48,5);g.fillStyle="#ef4444";g.fillRect(a-24,b-48*sc,48*clamp(m.hp/m.max,0,1),5)}
+function draw(){let t=Date.now();let c=$("map"),g=c.getContext("2d");g.clearRect(0,0,900,430);
 for(let x=-6;x<6;x++)for(let y=-5;y<5;y++){let[a,b]=iso(x,y);g.beginPath();g.moveTo(a,b-21);g.lineTo(a+42,b);g.lineTo(a,b+21);g.lineTo(a-42,b);g.closePath();g.fillStyle=(x+y)%2?"#86c06c":"#77ad61";if(S&&S.corruption>60)g.fillStyle=(x+y)%2?"#6b5b73":"#594d63";g.fill();g.strokeStyle="rgba(255,255,255,.25)";g.stroke()}
 function person(x,y,color,label,scale){let[a,b]=iso(x,y);g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(a,b+18*scale,18*scale,7*scale,0,0,7);g.fill();
 g.fillStyle=color;g.beginPath();g.arc(a,b-18*scale,15*scale,0,7);g.fill();g.fillStyle="#ffe0bd";g.beginPath();g.arc(a,b-30*scale,11*scale,0,7);g.fill();
 g.fillStyle="#222";g.beginPath();g.arc(a-4*scale,b-31*scale,1.6,0,7);g.arc(a+4*scale,b-31*scale,1.6,0,7);g.fill();
 g.fillStyle="#fff";g.font="12px sans-serif";g.textAlign="center";g.fillText(label,a,b-48*scale)}
 if(S){person(-4.5,-3,"#f59e0b","諸天中樞傳送門",1.2);shadows.forEach(s=>person(s.x,s.y,"#64748b",s.name,.85));
-monsters.forEach(m=>person(m.x,m.y,m.elite?"#dc2626":"#7c3aed",(m.elite?"精英 ":"")+m.name+" "+ELEMS[m.elem]+" ?",m.elite?1.15:.9));
+monsters.forEach(m=>monster(g,m,t));monster(g,{x:4.6,y:-3.4,name:"日王",elem:S.mapElem,elite:true,hp:100,max:100},t);
 person(heroPos.x,heroPos.y,"#2563eb","你 Lv"+S.lv,1)}}
 $("map").onclick=e=>{let r=e.target.getBoundingClientRect(),mx=(e.clientX-r.left)*900/r.width,my=(e.clientY-r.top)*430/r.height;patrol.x=clamp(((mx-450)/42+(my-205)/21)/2,-5,5);patrol.y=clamp(((my-205)/21-(mx-450)/42)/2,-4,4);log("巡邏點已改變")};
 function render(){if(!S)return;draw();let wl=worldline();
@@ -138,6 +156,10 @@ $("hero").innerHTML=`生命 <div class="bar"><i style="width:${clamp(S.hp/S.maxh
 元素累積 ${Object.entries(S.elem).map(([k,v])=>ELEMS[k]+v.toFixed(1)).join("、")}${S.fusion?"｜融合："+S.fusion:""}${S.graduated?"｜種子屬性已保留一半":"｜新手試用裝生效中，10級畢業保留一半"}`;
 $("stats").innerHTML='<div class="grid">'+STATS.map((n,i)=>`<div class="tile">${n} ${S.stats[i].toFixed(1)} ${S.free?`<button onclick="S.stats[${i}]++;S.free--;save()">+自由點</button>`:""}</div>`).join("")+"</div>"+(S.free?`自由點 ${S.free}`:"");
 $("skills").innerHTML="<b>技能</b>（開局三招全給、盾也可重擊、打怪學技能、輔助自動放）<br>"+Object.entries(S.skills).map(([k,v])=>k+"×"+v).join("、");
+
+let eqNeed=12+Math.max(...Object.values(S.equip))*4,eqPct=clamp(S.equipProg/eqNeed*100,0,100);
+let eqItems=[["🗡️","武器","起始武器·諸天劍",S.equip.weapon,"攻擊 +"+(S.equip.weapon*2)],["🛡️","防具","新手防具·守村甲",S.equip.armor,"防禦 +"+(S.equip.armor*1.5).toFixed(1)],["🔰","盾牌","重擊盾·鎮門盾",S.equip.shield,"盾擊／格擋成長"],["💎","飾品","星砂飾品",S.equip.acc,"屬性共鳴成長"]];
+$("equip").innerHTML='<div class="equipGrid">'+eqItems.map(e=>`<div class="equip"><div class="equipIcon">${e[0]}</div><b>${e[1]} +${e[3]}</b><br>${e[2]}<br><span class="small">${e[4]}<br>屬性累積：${Object.entries(S.elem).map(([k,v])=>ELEMS[k]+v.toFixed(1)).join("、")}<br>融合：${S.fusion||"尚未融合（火15＋冰10→極寒之焰）"}<br>銘刻：本人養成（個人碼 ${S.personal}）<br>成長進度 ${S.equipProg.toFixed(1)}/${eqNeed}</span><div class="bar"><i style="width:${eqPct}%"></i></div></div>`).join("")+"</div>";
 let tabs=["材料","特產","收集裝備","外觀"];$("bagTabs").innerHTML=tabs.map(t=>`<button class="${bagTab===t?"active":""}" onclick="bagTab='${t}';render()">${t}</button>`).join("");
 $("bag").innerHTML=bagTab==="材料"?Object.entries(S.bag).map(([k,v])=>`<div>${k} ×${v} <span class="small">行情 ${price(k)} 幣</span></div>`).join(""):
 bagTab==="特產"?Object.entries(S.special).map(([k,v])=>k+" ×"+v).join("<br>"):

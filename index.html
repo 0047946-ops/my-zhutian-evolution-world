@@ -19,7 +19,9 @@ main{flex:1;position:relative;min-height:0}
 #page-battle{padding:0;overflow:hidden;display:none;flex-direction:column}
 #page-battle.active{display:flex}
 #mapwrap{flex:1;position:relative;min-height:0}
-#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;cursor:pointer}
+#portalBtn{background:linear-gradient(180deg,#a855f7,#6d28d9);border-color:#d8b4fe88;border-bottom-color:#4c1d95;animation:portalPulse 1.6s ease-in-out infinite}
+@keyframes portalPulse{0%,100%{box-shadow:0 0 0 0 rgba(168,85,247,.55)}50%{box-shadow:0 0 0 7px rgba(168,85,247,0)}}
 #mapControls{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;gap:2px;padding:6px;background:linear-gradient(transparent,rgba(5,8,18,.88) 45%)}
 #battleLog{flex:none;max-height:78px;overflow-y:auto;background:rgba(8,12,24,.96);border-top:1px solid #334766;padding:6px 12px;font-size:12.5px;line-height:1.5}
 #bossBubble{position:absolute;top:10%;left:50%;transform:translateX(-50%) scale(.9);background:#fff;color:#7f1d1d;font-weight:900;font-size:clamp(15px,4vw,24px);padding:12px 20px;border-radius:18px;border:3px solid #b91c1c;box-shadow:0 10px 34px #000a;opacity:0;pointer-events:none;transition:.25s;z-index:3;text-align:center;max-width:92%}
@@ -144,7 +146,7 @@ input[type=range]{vertical-align:middle}
 <section class="page active" id="page-battle">
 <div id="mapBar"><span id="mapTitle">🗺️ 諸天中樞</span><span class="small" id="mapEff"></span></div>
 <div id="mapwrap"><canvas id="map"></canvas><div id="hud"><div id="targetBar">尚未選擇人物</div><div id="statusIcons"></div></div><div id="bossBubble"></div>
-<div id="mapControls"><button onclick="openWorldMap()">🗺️ 地圖選單</button><button class="gold" onclick="fightBoss()">👑 挑戰日王</button><button class="alt" onclick="togglePause()" id="pauseBtn">⏸ 暫停</button></div></div>
+<div id="mapControls"><button onclick="openWorldMap()">🗺️ 地圖選單</button><button id="portalBtn" onclick="usePortal()" title="點地圖上的諸天中樞傳送門也可以傳送">🌀 傳送門</button><button class="gold" onclick="fightBoss()">👑 挑戰日王</button><button class="alt" onclick="togglePause()" id="pauseBtn">⏸ 暫停</button></div></div>
 <div id="battleLog"><span class="logfilter"><button id="lf-all" class="active" onclick="setLogFilter('all')">全部</button><button id="lf-drop" onclick="setLogFilter('drop')">掉落</button><button id="lf-boss" onclick="setLogFilter('boss')">王怪</button></span> <span class="logtabs"><button id="logtab-combat" class="active" onclick="showLog('combat')">⚔️ 戰鬥</button><button id="logtab-sys" onclick="showLog('sys')">📜 系統／生態</button></span><div id="skillbar"></div><div id="log"></div></div>
 </section>
 <div id="rightcol">
@@ -273,6 +275,7 @@ const MAPS=[];MAP_BANDS.forEach((b,bi)=>{let lo=b[0],hi=b[1],names=[b[2],b[3],b[
 ["field","cave","tower"].forEach((type,ti)=>MAPS.push({id:bi*3+ti,band:bi,lvMin:lo,lvMax:hi,lv:lo,type,name:names[ti],elem,dmgMul:MAP_TYPE[type].dmg,rewardMul:MAP_TYPE[type].reward,hpMul:MAP_TYPE[type].hp}))});
 let S=null,paused=false,monsters=[],shadows=[],heroPos={x:0,y:0},patrol={x:0,y:0},bagTab="材料",marketOpen=false,tickN=0;
 let session={start:Date.now(),exp:0,coins:0,kills:0,mats:{}},floats=[],fx=[],particles=[],view={scale:1,ox:0,oy:0},heroAnim={atkAt:0,skill:"重擊",hurtAt:0},bossShowUntil=0,shakeUntil=0;
+const PORTAL={x:-4.5,y:-3.6};
 let logTab="combat",logFilter="all",toastUntil=0,resetArmed=0;
 let muted=false;try{muted=localStorage.getItem("zhutian-muted")==="1"}catch(e){}
 let AC=null;function beep(f,d,type,vol){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();let o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(vol||.05,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.12));o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.12))}catch(e){}}
@@ -406,7 +409,13 @@ function price(mat){let base={"木材":5,"火晶":18,"冰晶":20,"毒囊":22,"�
 function trade(mat,buy){if(!S)return;if(!S.graduated){log("市場尚未開放：先打後商，10級新手畢業後開放。");render();return}
 let p=price(mat);if(buy){if(S.coins<p)return log("遊戲幣不足");S.coins-=p;S.bag[mat]++}else{if(!S.bag[mat])return log("沒有可賣材料");S.bag[mat]--;S.coins+=p}
 log((buy?"買入":"賣出")+mat+"，影子交易所成交 "+p+" 幣（系統補貨錨定，商人無法囤貨壟斷）");save()}
-function enterWorld(){if(!S)return;S.inWorld=!S.inWorld;log(S.inWorld?"傳送進範例玩家世界「星砂玄幻界」：打怪可得特產，聲望獨立計算。":"帶著白名單特產回到諸天中樞。");save()}
+function enterWorld(){if(!S)return;S.inWorld=!S.inWorld;let msg=S.inWorld?"🌀 已傳送進範例玩家世界「星砂玄幻界」：打怪可得特產，聲望獨立計算。再點傳送門回諸天中樞。":"🌀 已帶著白名單特產回到諸天中樞。再點傳送門可前往範例玩家世界。";log(msg);toast(msg);save();render()}
+function usePortal(){if(!S){toast("先建立人物，再使用諸天中樞傳送門");return}
+heroPos.x=PORTAL.x+1.1;heroPos.y=PORTAL.y+1.1;patrol.x=heroPos.x;patrol.y=heroPos.y;
+burst(PORTAL.x,PORTAL.y,"#c084fc",26);burst(heroPos.x,heroPos.y,"#7dd3fc",18);
+fx.push({kind:"ring",x:PORTAL.x,y:PORTAL.y,t0:Date.now(),color:"#c084fc"});
+beep(523,.12,"sine",.05);setTimeout(()=>beep(784,.14,"sine",.05),110);setTimeout(()=>beep(1047,.2,"triangle",.06),230);
+enterWorld()}
 function helpWorld(){if(!S)return;S.rep+=10;S.stats[5]+=0.1;log("幫助居民，世界聲望+10"+(S.rep>=30?"，解鎖該世界商店與勢力任務":""));save()}
 let grid=Array(36).fill(0),editorStep=1,brush=0,painting=false;
 const GT=["草原","建築","傳送門","怪物區","森林","水域"],GICON=["🌿","🏠","🌀","👹","🌲","💧"];
@@ -458,7 +467,12 @@ function portal(g,a,b,t){g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(a
 for(let i=3;i>=0;i--){g.strokeStyle=["#7c3aed","#a78bfa","#38bdf8","#e0f2fe"][i];g.lineWidth=5-i;g.beginPath();g.ellipse(a,b-24,20-i*4,34-i*5,Math.sin(t/500)*.08,0,7);g.stroke()}
 g.fillStyle="rgba(167,139,250,.35)";g.beginPath();g.ellipse(a,b-24,15,28,0,0,7);g.fill();
 for(let i=0;i<6;i++){let ang=t/420+i*1.05;g.fillStyle="#e0f2fe";g.beginPath();g.arc(a+Math.cos(ang)*22,b-24+Math.sin(ang)*34,2.2,0,7);g.fill()}
-g.fillStyle="#fff";g.font="bold 12px sans-serif";g.textAlign="center";g.fillText("諸天中樞傳送門",a,b+34)}
+let pulse=1+Math.sin(t/280)*.12;g.strokeStyle="rgba(216,180,254,.9)";g.lineWidth=3;g.beginPath();g.ellipse(a,b+18,38*pulse,12*pulse,0,0,7);g.stroke();
+let label=S&&S.inWorld?"👆 回諸天中樞 · 點我":"👆 諸天中樞傳送門 · 點我傳送";
+g.font="bold 13px sans-serif";let tw=g.measureText(label).width,bobY=Math.sin(t/300)*3;
+g.fillStyle="rgba(76,29,149,.92)";g.beginPath();g.roundRect(a-tw/2-10,b+26+bobY,tw+20,24,12);g.fill();
+g.strokeStyle="#d8b4fe";g.lineWidth=2;g.stroke();
+g.fillStyle="#fff";g.textAlign="center";g.fillText(label,a,b+43+bobY)}
 function monster(g,m,t){let[a,b]=iso(m.x,m.y),sc=(m.scale||1)*(m.elite?1.22:1)*(m.name==="日王"?1.65:1);
 let moving=Math.hypot((m.tx||m.x)-m.x,(m.ty||m.y)-m.y)>.25,phase=t/115+(m.x+m.y)*2.4,bob=moving?Math.abs(Math.sin(phase))*4:Math.sin(t/340+m.x)*1.8;
 let hit=m.hitAt&&t-m.hitAt<180,kind=m.shape||(m.name.includes("狐")?"fox":m.name.includes("狼")?"wolf":"beast");
@@ -598,8 +612,8 @@ if(S.prosperity>30)deco.push({k:"house",a:iso(-5.8,.2)[0],b:iso(-5.8,.2)[1],s:.8
 if(S.buildings.farm>0)for(let i=0;i<Math.min(3,S.buildings.farm);i++){let[a,b]=iso(-3.4+i*.9,3.4);deco.push({k:"farm",a,b,s:1})}
 if(S.buildings.temple>0){let[a,b]=iso(-2.6,-4);deco.push({k:"temple",a,b,s:1.15})}
 if(S.buildings.wall>0)for(let i=0;i<Math.min(6,2+S.buildings.wall);i++){let[a,b]=iso(-4.6+i*.75,2.2-i*.12);deco.push({k:"wall",a,b,s:1})}
-let[pa,pb]=iso(-4.5,-3.6);deco.push({k:"portal",a:pa,b:pb,s:1})}
-if(S&&scene!=="field"){let[pa,pb]=iso(-4.5,-3.6);deco.push({k:"portal",a:pa,b:pb,s:1})}
+let[pa,pb]=iso(PORTAL.x,PORTAL.y);deco.push({k:"portal",a:pa,b:pb,s:1})}
+if(S&&scene!=="field"){let[pa,pb]=iso(PORTAL.x,PORTAL.y);deco.push({k:"portal",a:pa,b:pb,s:1})}
 deco.sort((p,q)=>p.b-q.b).forEach(d=>{
 if(d.k==="tree")tree(g,d.a,d.b,d.s,t);else if(d.k==="rock")rock(g,d.a,d.b,d.s);else if(d.k==="house")house(g,d.a,d.b,d.s,d.roof,d.lit);else if(d.k==="portal")portal(g,d.a,d.b,t);
 else if(d.k==="crystal"){g.fillStyle="rgba(0,0,0,.3)";g.beginPath();g.ellipse(d.a,d.b+8,24,7,0,0,7);g.fill();g.fillStyle=ELEM_COLOR[mp.elem];g.globalAlpha=.88;[[-14,28],[0,44],[14,32]].forEach(c=>{g.beginPath();g.moveTo(d.a+c[0]-8,d.b+8);g.lineTo(d.a+c[0],d.b-c[1]);g.lineTo(d.a+c[0]+9,d.b+8);g.closePath();g.fill()});g.globalAlpha=1;g.fillStyle="rgba(255,255,255,.75)";g.beginPath();g.arc(d.a,d.b-28,3,0,7);g.fill()}
@@ -620,6 +634,8 @@ if(cor>35){let fog=g.createLinearGradient(0,H*.35,0,H);fog.addColorStop(0,"rgba(
 g.fillStyle="rgba(216,180,254,.16)";for(let i=0;i<6;i++){let fx2=((i*260+t/55)%(W+300))-150;g.beginPath();g.ellipse(fx2,H*.68+i*22,130,24,0,0,7);g.fill()}}
 let vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.78);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.34)");g.fillStyle=vg;g.fillRect(0,0,W,H)}
 $("map").onclick=e=>{if(!S)return;let r=e.target.getBoundingClientRect(),mx=(e.clientX-r.left-view.ox)/view.scale,my=(e.clientY-r.top-view.oy)/view.scale;
+let[pa,pb]=iso(PORTAL.x,PORTAL.y);
+if(((mx-pa)/95)**2+((my-(pb+4))/78)**2<=1){usePortal();return}
 patrol.x=clamp(((mx-450)/44+(my-215)/22)/2,-5.5,5.5);patrol.y=clamp(((my-215)/22-(mx-450)/44)/2,-4.5,4.5);burst(patrol.x,patrol.y,"#7dd3fc",8);beep(660,.06,"triangle",.03);log("巡邏點已改變")};
 const DEX=[...MONSTERS.map(m=>({n:m.name,d:"主屬性"+ELEMS[m.elem]+" · 隱藏副屬性 ? · 材料"+ELEM_MAT[m.elem]+" · "+(m.habitat==="all"?"各類型地圖":MAP_TYPE[m.habitat].label)})),...MAPS.map(m=>({n:m.name,d:m.lvMin+"–"+m.lvMax+"級"+MAP_TYPE[m.type].label+" · 主屬性"+ELEMS[m.elem]+" · 怪傷害×"+m.dmgMul+" · 獎勵×"+m.rewardMul})),...Object.entries(ELEMS).map(([k,v])=>({n:v+"屬性",d:"打"+v+"屬性怪累積，材料"+ELEM_MAT[k]+"，可與其他屬性疊加融合"})),{n:"日王",d:"每天挑戰一次 · 勝階梯升、敗階梯降 · 公告不保證牠的招式"},{n:"極寒之焰",d:"火屬性15＋冰屬性10 疊加融合（疊加不覆蓋）"},{n:"六條世界線",d:"光／重生／廢墟／混沌／災厄／裂隙，由腐敗與繁榮推移"},{n:"影子交易所",d:"10級畢業開放 · 系統補貨錨定價格，商人無法囤貨"}];
 function renderDex(){let q=($("dexQ")&&$("dexQ").value||"").trim();let list=DEX.filter(x=>!q||x.n.includes(q)||x.d.includes(q));$("dex").innerHTML=list.length?list.map(x=>`<div class="listrow"><b>${x.n}</b><span class="small">${x.d}</span></div>`).join(""):'<div class="small">查無此項，換個關鍵字試試。</div>'}

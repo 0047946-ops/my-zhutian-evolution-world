@@ -15,14 +15,20 @@ btn.className="wmNode "+type+((currentPlace()==="training"&&S.map===m.id)?" curr
 btn.innerHTML=`${locked?"🔒":MAP_TYPE[type].icon} ${m.name}<small>${MAP_TYPE[type].label} · ${ELEMS[m.elem]}屬性<br>傷害×${m.dmgMul} · 獎勵×${m.rewardMul}${locked?"<br>🔒 Lv"+m.lvMin+" 解鎖":((currentPlace()==="training"&&S.map===m.id)?"<br>📍 目前地點":"")}</small>`;
 btn.title=locked?("需要 Lv"+m.lvMin+" 解鎖"):("前往"+m.name);btn.onclick=()=>{if(locked){toast("🔒 需要 Lv"+m.lvMin+" 才能前往"+m.name);beep(180,.12,"square",.04);return}closeWorldMap();setMap(m.id)};row.appendChild(btn)});c.appendChild(row)})}
 function setMap(i){if(!S||!MAPS[i])return;if(S.lv<MAPS[i].lvMin){toast("🔒 需要 Lv"+MAPS[i].lvMin+" 才能前往"+MAPS[i].name);return}let wasPlace=currentPlace();S.inWorld=false;S.atVillage=false;S.map=i;S.mapElem=MAPS[i].elem;if(wasPlace==="world")log("🌀 已離開星砂玄幻界，前往練功地圖");else if(wasPlace==="village")log("🏠 離開諸天中樞村莊，前往練功地圖");monsters=[];dying=[];log("前往"+MAPS[i].name+"（"+MAPS[i].lvMin+"–"+MAPS[i].lvMax+"級"+MAP_TYPE[MAPS[i].type].label+"，主屬性 "+ELEMS[S.mapElem]+"，怪傷害×"+MAPS[i].dmgMul+"、獎勵×"+MAPS[i].rewardMul+"）");monsters=[];spawn();save()}
+/* 星砂玄幻界專屬怪池：光/混沌星砂系（另含闇屬虛空凝視者），與諸天中樞練功圖明顯不同。
+   居民委託的擊殺屬性必須從這個池子出，否則會出現「委託打火屬性怪、世界裡根本沒有火怪」解不了的委託（Zhang 回報）。 */
+function worldPool(){return MONSTERS.filter(m=>["星砂小精靈","裂隙跳跳獸","混沌幼龍","星塔龍裔","諸天守門龍","虛空凝視者","奧術守衛","光羽天馬影","晨光史萊姆","聖光騎士影"].includes(m.name)||m.elem==="light"||m.elem==="chaos")}
+function worldQuestElems(){return[...new Set(worldPool().map(m=>m.elem))]}
 function spawn(){let mp=MAPS[S.map]||MAPS[0];let pool;
 if(currentPlace()==="village"){monsters=[];shadows=[{x:-4.7,y:2.6,name:"村民·阿婆",style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:"影子商人·阿衡",style:2},{x:-1.6,y:3.2,name:"村民·阿木",style:1},{x:1.8,y:-2.6,name:"村莊守衛",style:2},{x:-3.4,y:-.6,name:"影子旅人",style:0}];return}
-if(S.inWorld){/* 星砂玄幻界專屬怪池：光/混沌星砂系，與諸天中樞練功圖明顯不同 */
-pool=MONSTERS.filter(m=>["星砂小精靈","裂隙跳跳獸","混沌幼龍","星塔龍裔","諸天守門龍","虛空凝視者","奧術守衛","光羽天馬影","晨光史萊姆","聖光騎士影"].includes(m.name)||m.elem==="light"||m.elem==="chaos")}else{
+if(S.inWorld){pool=worldPool()}else{
 pool=MONSTERS.filter(m=>(m.habitat===mp.type||m.habitat==="all")&&(m.elem===mp.elem||m.sub===mp.elem||Math.random()<.35));
 if(pool.length<5)pool=MONSTERS.filter(m=>m.habitat===mp.type||m.habitat==="all")}
 let slots=[[-3.6,-1.8],[-1.2,-3.1],[1.5,-2.4],[3.8,-.8],[-2.4,1.2],[.6,.4],[3.2,2.2],[-4.2,3.4]];
-while(monsters.length<6){let sp=pool[ri(0,pool.length-1)],slot=slots[(monsters.length+ri(0,2))%slots.length],lv=clamp(mp.lvMin+ri(0,Math.max(1,mp.lvMax-mp.lvMin-1)),mp.lvMin,mp.lvMax),elite=Math.random()<.16;
+/* 進行中的擊殺委託保底：場上至少 2 隻委託屬性怪，委託一定打得到、解得完 */
+let questElem=(S.inWorld&&S.repQuest&&S.repQuest.active&&S.repQuest.active.type==="kill")?S.repQuest.active.elem:null;
+let questPool=questElem?pool.filter(m=>m.elem===questElem):[];
+while(monsters.length<6){let sp=(questPool.length&&monsters.filter(m=>m.elem===questElem).length<2)?questPool[ri(0,questPool.length-1)]:pool[ri(0,pool.length-1)],slot=slots[(monsters.length+ri(0,2))%slots.length],lv=clamp(mp.lvMin+ri(0,Math.max(1,mp.lvMax-mp.lvMin-1)),mp.lvMin,mp.lvMax),elite=Math.random()<.16;
 let max=Math.round((22+lv*12+S.corruption*.35)*mp.hpMul*(elite?1.55:1)*sp.scale);
 monsters.push({x:slot[0]+rnd(-.55,.55),y:slot[1]+rnd(-.45,.45),tx:slot[0]+rnd(-1.1,1.1),ty:slot[1]+rnd(-.9,.9),hp:max,max,elem:sp.elem,sub:sp.sub,lv,name:(S.inWorld&&!sp.name.startsWith("星砂")?"星砂界·":"")+sp.name,shape:sp.shape,asset:sp.asset,color:sp.color,belly:sp.belly,scale:sp.scale*rnd(.9,1.12),elite,debuff:Math.random()<.25,dmgMul:mp.dmgMul,rewardMul:mp.rewardMul,labelDy:(monsters.length%3)*10})}
 shadows=S.inWorld?[{x:-4.7,y:2.6,name:"星砂居民·阿砂",style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:"星砂商人·衡",style:2}]:[{x:-4.7,y:2.6,name:"影子商人·阿衡",style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:"影子旅人",style:2}]}
@@ -142,13 +148,15 @@ function repDiscount(){return S.rep>=200?.8:1}
 function ensureRepQuest(){if(!S.repQuest)S.repQuest={day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0};
 let today=new Date().toDateString(),q=S.repQuest;
 if(q.day!==today){q.day=today;q.done=0;if(q.cooldownUntil<Date.now())q.cooldownUntil=0}
+/* 修復舊委託：擊殺屬性不在星砂怪池（例如火屬性，世界裡沒有火怪）就換成池內屬性，進度保留，不用放棄等冷卻 */
+[q.active,q.offer].forEach(c=>{if(c&&c.type==="kill"&&!worldQuestElems().includes(c.elem)){let oldElem=ELEMS[c.elem]||c.elem,eks=worldQuestElems();c.elem=eks[((q.completed||0)+(q.done||0))%eks.length];c.title="居民委託：驅逐"+ELEMS[c.elem]+"屬性怪物";c.desc="在範例世界擊殺指定屬性怪物（接取後計算），保護居民聚落。";log("📜 委託更正：星砂玄幻界沒有"+oldElem+"屬性怪物，委託改為驅逐"+ELEMS[c.elem]+"屬性怪物，進度保留。")}})
 if(!q.active&&!q.offer&&q.done<repDailyCap()&&Date.now()>=q.cooldownUntil)q.offer=genCommission();
 return q}
 function genCommission(){let seed=[...new Date().toDateString()].reduce((a,c)=>a+c.charCodeAt(0),0)+(S.repQuest.done||0)*7+(S.repQuest.completed||0)*13;
 let type=["mat","kill","coins"][seed%3],lv=S.lv||1,disc=repDiscount();
 if(type==="mat"){let mats=Object.values(ELEM_MAT),mat=mats[seed%mats.length];
 return{type,mat,need:Math.max(1,Math.round((3+Math.floor(lv/5))*disc)),progress:0,title:"居民委託：收集"+mat,desc:"星砂玄幻界居民需要材料修補結界，交付材料換取信任。"}}
-if(type==="kill"){let eks=Object.keys(ELEMS),elem=eks[seed%eks.length];
+if(type==="kill"){let eks=worldQuestElems(),elem=eks[seed%eks.length];/* 只出星砂怪池有的屬性（光/混沌/闇），委託保證可完成 */
 return{type,elem,need:8+Math.floor(lv/3),progress:0,title:"居民委託：驅逐"+ELEMS[elem]+"屬性怪物",desc:"在範例世界擊殺指定屬性怪物（接取後計算），保護居民聚落。"}}
 return{type,need:Math.round((100+lv*20)*disc),progress:0,title:"居民委託：出資修繕聚落",desc:"花遊戲幣修繕星砂玄幻界的房屋與傳送陣基座。"}}
 function commissionText(c){if(!c)return"";
@@ -161,7 +169,7 @@ if(q.active){toast("已有進行中的委託，先完成或放棄");return}
 if(q.done>=repDailyCap()){toast("今日委託已達上限 "+repDailyCap()+" 件，明天再來");return}
 if(Date.now()<q.cooldownUntil){toast("居民委託冷卻中，還要 "+Math.ceil((q.cooldownUntil-Date.now())/60000)+" 分鐘");return}
 if(!q.offer)q.offer=genCommission();
-q.active=q.offer;q.offer=null;log("📜 接取"+commissionText(q.active)+"（完成獎勵聲望+"+repReward()+"）");toast("已接取委託："+q.active.title);save()}
+q.active=q.offer;q.offer=null;if(q.active.type==="kill"){monsters=[];dying=[];spawn()}log("📜 接取"+commissionText(q.active)+"（完成獎勵聲望+"+repReward()+"）");toast("已接取委託："+q.active.title);save()}
 function completeCommission(){if(!S)return;let q=ensureRepQuest(),c=q.active;
 if(!c){toast("沒有進行中的委託");return}
 if(!S.inWorld){toast("回範例世界交付委託");return}

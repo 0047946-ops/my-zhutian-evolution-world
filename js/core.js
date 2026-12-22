@@ -7,7 +7,7 @@ let S=null,paused=false,monsters=[],shadows=[],dying=[],heroPos={x:0,y:0},patrol
    並在接近時平滑減速；加減速用指數平滑，起步停步都不頓。
    朝向依螢幕速度方向，行走相位依實際走過距離累積，腳步與位移同步。 */
 let heroVel={x:0,y:0},joyVec={x:0,y:0,active:false},keyVec={x:0,y:0},moveTarget=null,walkDist=0,heroMoving=false,heroSpeedNow=0;
-const HERO_MAX_SPEED=3.4; /* 等角座標單位/秒，螢幕約 150px/s */
+const HERO_MAX_SPEED=4.4; /* 等角座標單位/秒，螢幕約 150px/s */
 function stopHeroMotion(){heroVel.x=0;heroVel.y=0;moveTarget=null;joyVec.active=false;joyVec.x=0;joyVec.y=0}
 function updateMovement(dt,now){
  if(!S||paused)return;
@@ -16,10 +16,10 @@ function updateMovement(dt,now){
  if(joyVec.active){sx=joyVec.x;sy=joyVec.y}
  else if(keyVec.x||keyVec.y){sx=keyVec.x;sy=keyVec.y}
  mag=Math.hypot(sx,sy);
- if(mag>.12){
+ if(mag>.08){
    /* 螢幕方向→等角速度：螢幕 dx∝(vx-vy)、dy∝(vx+vy)/2，反解 vx,vy；
       推桿幅度經曲線放大，小推慢走、大推快跑 */
-   let m=Math.min(1,(mag-.12)/.88),curve=m*m*(3-2*m),sp=HERO_MAX_SPEED*(.25+.75*curve);
+   let m=Math.min(1,(mag-.08)/.92),curve=m*m*(3-2*m),sp=HERO_MAX_SPEED*(.25+.75*curve);
    let ux=sx/mag,uy=sy/mag;
    desX=(ux+2*uy)/2*sp;desY=(2*uy-ux)/2*sp;
    moveTarget=null;
@@ -30,7 +30,7 @@ function updateMovement(dt,now){
      desX=dx/dist*sp;desY=dy/dist*sp}
  }
  /* 指數平滑加減速：起步快反應、停步帶一點滑行，像影片手感 */
- let rate=(desX||desY)?11:13,k=1-Math.exp(-rate*dt);
+ let rate=(desX||desY)?17:19,k=1-Math.exp(-rate*dt);
  heroVel.x+=(desX-heroVel.x)*k;heroVel.y+=(desY-heroVel.y)*k;
  if(!desX&&!desY&&Math.hypot(heroVel.x,heroVel.y)<.02){heroVel.x=0;heroVel.y=0}
  heroPos.x=clamp(heroPos.x+heroVel.x*dt,-5.5,5.5);

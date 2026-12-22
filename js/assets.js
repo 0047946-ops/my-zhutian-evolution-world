@@ -31,16 +31,28 @@ function assetImage(path){
  let img=ASSET_IMAGES[path];
  if(!img){
   img=new Image();ASSET_IMAGES[path]=img;
-  img.onload=()=>{if(typeof draw==="function")draw()};
+  img.onload=()=>{window.__assetGen=(window.__assetGen||0)+1;if(typeof draw==="function")draw()};
   img.onerror=()=>{ASSET_FAILED.add(path);delete ASSET_IMAGES[path];if(typeof draw==="function")draw()};
-  img.decoding="async";img.src=path+"?v=20261222j";
+  img.decoding="async";img.src=path+"?v=20261222n";
  }
  return img.complete&&img.naturalWidth>0?img:null;
+}
+/* 效能（Zhang：lag、移動不絲滑）：SVG 每幀 drawImage 會在手機上反覆光柵化，
+   改為每張圖只光柵化一次成點陣快取，之後每幀只是貼點陣圖。 */
+const BITMAP_CACHE=new Map();
+function assetBitmap(path,img,qw,qh){
+ let key=path+"|"+qw+"x"+qh,bm=BITMAP_CACHE.get(key);if(bm)return bm;
+ try{let c=document.createElement("canvas");let s=Math.min(2,256/Math.max(qw,qh));
+  c.width=Math.max(8,Math.round(qw*s));c.height=Math.max(8,Math.round(qh*s));
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  if(BITMAP_CACHE.size>220)BITMAP_CACHE.clear();
+  BITMAP_CACHE.set(key,c);return c}catch(e){return img}
 }
 function drawAsset(g,path,x,y,w,h,alpha){
  let img=assetImage(path);if(!img)return false;
  g.save();if(alpha!==undefined)g.globalAlpha=alpha;
- try{let qw=Math.max(8,Math.round(w/8)*8),qh=Math.max(8,Math.round(h/8)*8);g.drawImage(img,x-(qw-w)/2,y-(qh-h)/2,qw,qh)}catch(e){ASSET_FAILED.add(path);g.restore();return false}
+ try{let qw=Math.max(8,Math.round(w/8)*8),qh=Math.max(8,Math.round(h/8)*8);
+  g.drawImage(assetBitmap(path,img,qw,qh),x-(qw-w)/2,y-(qh-h)/2,qw,qh)}catch(e){ASSET_FAILED.add(path);g.restore();return false}
  g.restore();return true;
 }
 function preloadVisualAssets(mode){

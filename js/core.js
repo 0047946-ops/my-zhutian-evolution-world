@@ -150,6 +150,18 @@ function def(){return 2+S.stats[1]*.5+S.equip.armor*1.5+S.equip.shield*1.2}
 const WL_INERTIA_MIN=480;
 function rawWorldline(st){st=st||S;if(st.corruption>=85)return"裂隙";if(st.corruption>=65)return"災厄";if(st.corruption>=45)return"混沌";if(st.prosperity<20)return"廢墟";if(st.corruption<=15&&st.prosperity>=55)return"光";return"重生"}
 function worldline(){return S.wlLine||rawWorldline()}
+/* 世界線對怪物的實際加成（Zhang 質疑查證：舊版只有腐敗微量加血/傷，六線本身無差別，玩家看不見）。
+   每線固定表：怪物血量/傷害/精英比例/變異率(debuff)/掉落倍率全不同，強線獎勵同步提高；
+   標籤、生態報告、狀態晶片都顯示同一份數字，說多少就是多少。 */
+const WL_EFFECTS={
+"光":{icon:"☀️",hp:.92,dmg:.90,elite:.12,mutant:.05,drop:1.15,desc:"淨化壓制：怪血-8% 傷-10%，掉落+15%"},
+"重生":{icon:"🌱",hp:1,dmg:1,elite:.16,mutant:.12,drop:1.05,desc:"重建平衡：怪強度基準，掉落+5%"},
+"廢墟":{icon:"🏚️",hp:1.05,dmg:1.08,elite:.14,mutant:.10,drop:1.20,desc:"遺物生態：怪血+5% 傷+8%，遺物掉落+20%"},
+"混沌":{icon:"🌀",hp:1.10,dmg:1.12,elite:.20,mutant:.30,drop:1.25,desc:"隨機變異：怪血+10% 傷+12% 精英20% 變異30%，掉落+25%"},
+"災厄":{icon:"🔥",hp:1.25,dmg:1.30,elite:.24,mutant:.35,drop:1.45,desc:"災厄強化：怪血+25% 傷+30% 精英24% 變異35%，掉落+45%"},
+"裂隙":{icon:"🌌",hp:1.45,dmg:1.50,elite:.30,mutant:.50,drop:1.80,desc:"裂隙侵蝕：怪血+45% 傷+50% 精英30% 變異50%，掉落+80%"}};
+function wlEffect(line){return WL_EFFECTS[line||worldline()]||WL_EFFECTS["重生"]}
+function wlEffectText(line){let e=wlEffect(line);return e.icon+(line||worldline())+"之線生態："+e.desc}
 function updateWorldline(minutes){if(!S)return;if(!S.wlLine)S.wlLine=rawWorldline();let raw=rawWorldline();
 if(raw===S.wlLine){S.wlCandidate="";S.wlCandidateMin=0;return}
 if(S.wlCandidate!==raw){S.wlCandidate=raw;S.wlCandidateMin=0;return}

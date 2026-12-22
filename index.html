@@ -1,11 +1,11 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
 <title>我的諸天演化世界 V0.1</title>
-<link rel="stylesheet" href="css/base.css?v=20261222o">
-<link rel="stylesheet" href="css/screens.css?v=20261222o">
-<link rel="stylesheet" href="css/editor.css?v=20261222o">
-<link rel="stylesheet" href="css/ui.css?v=20261222o">
-<link rel="stylesheet" href="css/responsive.css?v=20261222o">
-<link rel="stylesheet" href="css/theme.css?v=20261222o">
+<link rel="stylesheet" href="css/base.css?v=20261222p">
+<link rel="stylesheet" href="css/screens.css?v=20261222p">
+<link rel="stylesheet" href="css/editor.css?v=20261222p">
+<link rel="stylesheet" href="css/ui.css?v=20261222p">
+<link rel="stylesheet" href="css/responsive.css?v=20261222p">
+<link rel="stylesheet" href="css/theme.css?v=20261222p">
 </head><body>
 <div id="titleScreen"><div class="titleCard"><div class="crest">🌌</div><h1>我的諸天演化世界</h1>
 <div class="motto">什麼都能應付，但什麼都應付不完。<br>沒人知道結局是什麼。<br>玩家以為自己是作者，沒想到世界也是作者。</div>
@@ -16,8 +16,8 @@
 </div>
 <div class="visualModeBox"><div class="visualModeTitle">🎭 遊玩模式（自己選，隨時可換）</div>
 <div class="visualModeBtns">
-<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261222o" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
-<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261222o" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
+<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261222p" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
+<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261222p" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
 </div><div class="small">只換人物／怪物圖檔，數值、存檔與進度完全不變；選擇會記住。</div></div>
 <div id="titleProgress" class="small" style="margin-top:14px"></div>
 <div id="readPanel" class="hidden"><b>讀取進度</b><div id="readSummary" class="small" style="margin:7px 0"></div>
@@ -148,8 +148,8 @@
 <div class="small">你定門檻，系統自動執行；不賣裝備、不賣特產。音效用右上角 🔊 開關。</div></div>
 <div class="card"><h3>🎭 遊玩模式</h3>
 <div class="visualModeBtns">
-<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261222o" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
-<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261222o" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
+<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261222p" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
+<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261222p" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
 </div><div class="small">目前：<b id="visualModeNow">Q 版偏精緻</b>。切換即時生效，只換人物／怪物圖檔（assets/q 與 assets/normal 兩套），數值、存檔與進度不變；標題畫面也能選，選擇會記在存檔裡。</div></div>
 <div class="card"><h3>🌙 離線掛機歷史（最近 5 筆）</h3><div id="offHist" class="small">尚無離線結算紀錄。關掉瀏覽器也會結算（上限 12 小時），撐不住會撤退、只結算到撤退前。</div></div>
 <div class="card"><h3>📜 關於</h3><div class="small">《我的諸天演化世界》以《放置天堂》（秋玥）驗證過的介面骨架／放置玩法／離線掛機為地基，套上 P815R 演化系統（世界線、腐敗度、日王階梯、屬性疊加融合、裝備擊殺成長、公告演化、影子交易所、玩家世界、編輯器）。介面架構參考放置天堂（秋玥）；天堂圖像／名稱／怪物名不使用，皆為諸天中樞原創。非營利、不收真現金。舊存檔直接相容，新欄位自動補齊。</div></div>
@@ -172,12 +172,12 @@
 <button data-page="editor" onclick="showPage('editor',this)"><span class="ic">🛠️</span>編輯器</button>
 <button data-page="settings" onclick="showPage('settings',this)"><span class="ic">⚙️</span>設定</button>
 </nav>
-<script src="js/data.js?v=20261222o"></script>
-<script src="js/assets.js?v=20261222o"></script>
-<script src="js/core.js?v=20261222o"></script>
-<script src="js/battle.js?v=20261222o"></script>
-<script src="js/shop.js?v=20261222o"></script>
-<script src="js/editor.js?v=20261222o"></script>
-<script src="js/render.js?v=20261222o"></script>
-<script src="js/ui.js?v=20261222o"></script>
+<script src="js/data.js?v=20261222p"></script>
+<script src="js/assets.js?v=20261222p"></script>
+<script src="js/core.js?v=20261222p"></script>
+<script src="js/battle.js?v=20261222p"></script>
+<script src="js/shop.js?v=20261222p"></script>
+<script src="js/editor.js?v=20261222p"></script>
+<script src="js/render.js?v=20261222p"></script>
+<script src="js/ui.js?v=20261222p"></script>
 </body></html>

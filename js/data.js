@@ -1,0 +1,25 @@
+/* 靜態資料：屬性、怪物、地圖（須最先載入） */
+"use strict";
+const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a), ri=(a,b)=>Math.floor(rnd(a,b+1));
+const STATS=["力量","體質","敏捷","精神","智力","魅力"];
+const ELEMS={fire:"火",ice:"冰",thunder:"雷",poison:"毒",wind:"風",water:"水",earth:"土",metal:"金",wood:"木",light:"光",dark:"暗",abyss:"闇",chaos:"混沌"};
+const ELEM_MAT={fire:"火晶",ice:"冰晶",thunder:"雷核",poison:"毒囊",wind:"風羽",water:"水珠",earth:"土核",metal:"金砂",wood:"木心",light:"光塵",dark:"暗影碎片",abyss:"闇晶",chaos:"混沌碎片"};
+const ELEM_COLOR={fire:"#f97316",ice:"#7dd3fc",thunder:"#facc15",poison:"#4ade80",wind:"#a7f3d0",water:"#38bdf8",earth:"#d97706",metal:"#e2e8f0",wood:"#22c55e",light:"#fef08a",dark:"#475569",abyss:"#7c3aed",chaos:"#e879f9"};
+/* 怪物物種表：名稱/輪廓/主屬性/隱藏副屬性/體型/主色/副色/出沒類型(field野外,cave洞穴,tower塔,all皆可) */
+const MONSTERS=[
+["火尾狐","fox","fire","wind",.95,"#f97316","#ffedd5","field"],["晨光史萊姆","slime","light","wood",.8,"#fde68a","#fff7cc","field"],["青芽菇","mushroom","wood","earth",.85,"#65a30d","#fef3c7","field"],["溪邊蟹","crab","water","earth",.9,"#0ea5e9","#e0f2fe","field"],["風羽雀","bird","wind","light",.82,"#34d399","#ecfeff","field"],
+["毒霧狼","wolf","poison","dark",1.05,"#52627a","#cbd5e1","field"],["腐根樹妖","plant","wood","poison",1.15,"#3f6212","#bef264","field"],["沼澤蛙","slime","water","poison",.95,"#16a34a","#dcfce7","field"],["石背龜","turtle","earth","metal",1.1,"#78716c","#d6d3d1","field"],["夜翼蝠","bat","dark","wind",.88,"#334155","#c4b5fd","cave"],
+["裂雷獸","beast","thunder","chaos",1.12,"#7c3aed","#ddd6fe","field"],["冰晶狐","fox","ice","wind",.95,"#7dd3fc","#f0f9ff","field"],["熔岩蠍","scorpion","fire","earth",1.02,"#dc2626","#fed7aa","cave"],["洞窟蜘蛛","spider","poison","dark",1,"#44403c","#a8a29e","cave"],["鐵甲蟲","crab","metal","earth",.98,"#94a3b8","#f8fafc","cave"],
+["塔衛石像","golem","earth","metal",1.25,"#78716c","#e7e5e4","tower"],["奧術守衛","knight","chaos","thunder",1.08,"#6d28d9","#ddd6fe","tower"],["聖光騎士影","knight","light","metal",1.08,"#eab308","#fffbeb","tower"],["闇影刺客","ghost","abyss","dark",1,"#312e81","#a5b4fc","tower"],["霜塔女妖","ghost","ice","abyss",1.02,"#38bdf8","#e0f2fe","tower"],
+["烈焰獅","beast","fire","light",1.18,"#ea580c","#ffedd5","field"],["雷羽鷹","bird","thunder","wind",1,"#eab308","#fef9c3","field"],["深海蛇","snake","water","poison",1.12,"#0369a1","#bae6fd","field"],["金砂甲獸","beast","metal","earth",1.15,"#ca8a04","#fef3c7","field"],["月影貓妖","fox","dark","abyss",.92,"#1e293b","#c4b5fd","field"],
+["地底熔蟲","snake","fire","earth",1.08,"#991b1b","#fdba74","cave"],["寒晶巨蛛","spider","ice","poison",1.12,"#0284c7","#e0f2fe","cave"],["毒晶菇王","mushroom","poison","chaos",1.18,"#15803d","#bbf7d0","cave"],["黑曜石魔","golem","abyss","earth",1.32,"#18181b","#a78bfa","cave"],["雷鳴洞蝠","bat","thunder","dark",.95,"#713f12","#fde68a","cave"],
+["星塔龍裔","dragon","chaos","fire",1.3,"#9333ea","#f5d0fe","tower"],["時鐘塔衛","knight","metal","thunder",1.15,"#64748b","#fde68a","tower"],["光羽天馬影","bird","light","wind",1.12,"#f8fafc","#fde68a","tower"],["虛空凝視者","ghost","abyss","chaos",1.18,"#4c1d95","#e879f9","tower"],["冰火雙頭獸","dragon","fire","ice",1.28,"#dc2626","#bae6fd","tower"],
+["混沌幼龍","dragon","chaos","abyss",1.22,"#a21caf","#f0abfc","all"],["太古樹王","plant","wood","light",1.4,"#365314","#d9f99d","field"],["滄海蛟","snake","water","thunder",1.3,"#155e75","#a5f3fc","field"],["金烏殘影","bird","fire","light",1.15,"#f59e0b","#fff7ed","field"],["玄武幼體","turtle","water","earth",1.35,"#134e4a","#99f6e4","field"],
+["地心炎魔","golem","fire","chaos",1.42,"#7f1d1d","#fdba74","cave"],["闇淵吞噬者","ghost","abyss","dark",1.35,"#17082e","#c084fc","cave"],["混沌晶蛛后","spider","chaos","poison",1.3,"#701a75","#f0abfc","cave"],["雷獄塔主影","knight","thunder","abyss",1.3,"#312e81","#fde68a","tower"],["諸天守門龍","dragon","light","chaos",1.5,"#b45309","#fef3c7","tower"],
+["星砂小精靈","ghost","light","chaos",.78,"#facc15","#fffbeb","all"],["裂隙跳跳獸","slime","chaos","thunder",.9,"#c026d3","#fae8ff","all"],["雪原白狼","wolf","ice","wind",1.1,"#e2e8f0","#ffffff","field"],["沙漠毒蠍","scorpion","poison","earth",1.05,"#a16207","#fef08a","field"],["藤蔓花妖","plant","wood","light",1,"#db2777","#fce7f3","field"]
+].map((a,i)=>({name:a[0],shape:a[1],elem:a[2],sub:a[3],scale:a[4],color:a[5],belly:a[6],habitat:a[7],asset:`assets/monsters/monster-${String(i+1).padStart(2,"0")}-${a[1]}.svg`}));
+const MAP_TYPE={field:{label:"野外",icon:"🌿",dmg:1,reward:1,hp:1},cave:{label:"洞穴",icon:"🕳️",dmg:1.45,reward:1.5,hp:1.25},tower:{label:"地上塔",icon:"🗼",dmg:1.7,reward:1.8,hp:1.4}};
+const MAP_BANDS=[
+[1,5,"晨光原野","新手洞穴","晨光塔","fire"],[5,10,"腐敗邊境","毒霧地窟","邊境哨塔","poison"],[10,15,"裂隙荒原","雷鳴洞窟","裂隙高塔","thunder"],[15,20,"霜風雪原","寒晶洞穴","霜塔","ice"],[20,25,"烈焰峽谷","熔岩地窟","炎塔","fire"],[25,30,"滄海之濱","潮汐洞穴","海潮塔","water"],[30,35,"金砂荒漠","黑曜地窟","金砂塔","metal"],[35,40,"月影森林","闇影洞穴","月影塔","dark"],[40,45,"混沌裂原","混沌深窟","混沌塔","chaos"],[45,50,"諸天邊疆","闇淵洞窟","諸天之塔","abyss"]];
+const MAPS=[];MAP_BANDS.forEach((b,bi)=>{let lo=b[0],hi=b[1],names=[b[2],b[3],b[4]],elem=b[5];
+["field","cave","tower"].forEach((type,ti)=>MAPS.push({id:bi*3+ti,band:bi,lvMin:lo,lvMax:hi,lv:lo,type,name:names[ti],elem,dmgMul:MAP_TYPE[type].dmg,rewardMul:MAP_TYPE[type].reward,hpMul:MAP_TYPE[type].hp}))});

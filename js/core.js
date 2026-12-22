@@ -1,0 +1,64 @@
+/* 核心狀態、存檔、標題流程、演化基礎值 */
+let S=null,paused=false,monsters=[],shadows=[],heroPos={x:0,y:0},patrol={x:0,y:0},bagTab="材料",marketOpen=false,tickN=0;
+let session={start:Date.now(),exp:0,coins:0,kills:0,mats:{}},floats=[],fx=[],particles=[],view={scale:1,ox:0,oy:0},heroAnim={atkAt:0,skill:"重擊",hurtAt:0},bossShowUntil=0,shakeUntil=0;
+const PORTAL={x:-4.5,y:-3.6};
+let logTab="combat",logFilter="all",toastUntil=0,resetArmed=0;
+let muted=false;try{muted=localStorage.getItem("zhutian-muted")==="1"}catch(e){}
+let AC=null;function beep(f,d,type,vol){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();let o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(vol||.05,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.12));o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.12))}catch(e){}}
+function toggleMute(){muted=!muted;try{localStorage.setItem("zhutian-muted",muted?"1":"0")}catch(e){}$("muteBtn").textContent=muted?"🔇":"🔊";if(!muted)beep(660,.1)}
+function showPage(name,btn){if(name==="battle"&&!S){showTitle();return}document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll("#bottomnav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));beep(520,.05,"triangle",.02);if(name==="battle")draw()}
+function celebrate(text){let c=$("celebrate");c.textContent=text;c.classList.add("show");setTimeout(()=>c.classList.remove("show"),2200)}
+function burst(x,y,color,n){if(S&&S.auto&&S.auto.powersave)n=Math.min(n||14,4);for(let i=0;i<(n||14);i++){let a=Math.random()*6.28,v=rnd(.4,1.8);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.7,t0:Date.now(),color})}}
+function bossBubble(text,ms){let b=$("bossBubble");b.textContent=text;b.classList.add("show");bossShowUntil=Date.now()+(ms||2600);setTimeout(()=>{if(Date.now()>=bossShowUntil)b.classList.remove("show")},ms||2600)}
+function addFloat(x,y,text,color){floats.push({x,y,text,color:color||"#fff",t0:Date.now()});if(floats.length>24)floats.shift()}
+function perMin(v){let m=Math.max((Date.now()-session.start)/60000,1/6);return (v/m).toFixed(1)}
+function closeOffline(){$("offlineModal").classList.add("hidden")}
+function setHealPct(v){if(!S)return;S.auto.healPct=+v;$("healPctVal").textContent=v+"%";save()}
+function setAutoSell(v){if(!S)return;S.auto.autoSell=!!v;log(v?"自動上架已開：超過保留量的材料自動賣到影子交易所":"自動上架已關");save()}
+function setAutoKeep(v){if(!S)return;S.auto.keep=clamp(+v||0,0,99);save()}
+function setAutoBoss(v){if(!S)return;S.auto.autoBoss=!!v;log(v?"自動挑戰日王已開：每天自動打一次，王記得你":"自動挑戰日王已關");save()}
+function setPowersave(v){if(!S)return;S.auto.powersave=!!v;log(v?"省電模式開：粒子與刷新減少，收益不變":"省電模式關");save()}
+function code(){return "P815-"+Math.random().toString(36).slice(2,10).toUpperCase()}
+function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a[i]<16){a[i]++;left--}}return a}
+function fresh(bl){let st=bl?blind():Array(6).fill(10);return {v:1,personal:code(),blind:bl,stats:st,free:0,lv:1,exp:0,coins:50,hp:100,maxhp:100,kills:0,map:0,paused:false,
+skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,trial:{fire:20,ice:10},graduated:false,seed:{},
+bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:{"諸天特產·星砂":0},collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],
+corruption:25,prosperity:35,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
+rep:0,inWorld:false,mapVersion:2,auto:{healPct:35,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞。先打怪，商人與市場之後才長出來。"],chronicle:[]}}
+function sign(o){let s=JSON.stringify(o)+o.personal,h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(16)}
+function save(){if(!S)return;S.last=Date.now();localStorage.setItem("zhutian-save",JSON.stringify({data:S,sig:sign(S)}));render()}
+function normalizeSave(data){let out=Object.assign(fresh(false),data);out.equip=Object.assign({weapon:0,armor:0,shield:0,acc:0},data.equip);
+out.elem=Object.assign(Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),data.elem);
+out.bag=Object.assign(Object.assign({"木材":0},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),data.bag);
+out.auto=Object.assign({healPct:35,autoSell:false,keep:10,autoBoss:false,powersave:false},data.auto);
+if(!out.fusions)out.fusions=out.fusion?[out.fusion]:[];if(!out.offHist)out.offHist=[];if(!out.sysLog)out.sysLog=[];
+if(data.mapVersion!==2){out.map=[0,3,6][data.map]||0;out.mapVersion=2;out.mapElem=MAPS[out.map].elem}
+if(!MAPS[out.map])out.map=0;return out}
+function load(){try{let x=JSON.parse(localStorage.getItem("zhutian-save"));if(x&&x.sig===sign(x.data)){S=normalizeSave(x.data);return true}}catch(e){}return false}
+let pendingOffline=false;
+function progressText(){return S?`既有進度：Lv${S.lv} · ${MAPS[S.map].name}（${MAPS[S.map].lvMin}–${MAPS[S.map].lvMax}級）· 擊殺 ${S.kills} · 遊戲幣 ${S.coins}${S.graduated?" · 已畢業":" · 新手期"}`:"尚無既有進度，進入遊戲將建立新人物。"}
+function showTitle(){$("titleProgress").textContent=progressText();$("readSummary").textContent=progressText();$("enterHint").textContent=S?"繼續 Lv"+S.lv+" 的冒險":"建立新人物（明牌／盲盒）";$("titleScreen").classList.remove("hidden")}
+function enterGame(){$("titleScreen").classList.add("hidden");if(!S){$("start").classList.remove("hidden");draw();return}
+$("start").classList.add("hidden");showPage("battle");if(pendingOffline){pendingOffline=false;offline()}if(!monsters.length)spawn();render()}
+function toggleReadPanel(){$("readSummary").textContent=progressText();$("readPanel").classList.toggle("hidden")}
+function importTitleSave(){try{let x=JSON.parse(decodeURIComponent(escape(atob($("titleSaveBox").value.trim()))));if(x.sig!==sign(x.data))throw 0;
+if(S&&x.data.personal!==S.personal){toast("個人碼不符：不能覆蓋既有進度");return}
+S=normalizeSave(x.data);pendingOffline=true;monsters=[];log("存檔讀取成功");enterGame();save()}catch(e){toast("匯入失敗：簽章不符或格式錯誤")}}
+function enterEditor(){$("titleScreen").classList.add("hidden");
+if(!S){showPage("editor");$("editorLock").classList.remove("hidden");$("editorBody").classList.remove("hidden");
+$("editorLock").innerHTML="🛠️ <b>地圖編輯器預覽</b><br>可先看模板與格子；正式生成、平衡認證與匯出需先建立人物，並在 10 級新手畢業後開放生成權限二階。規則由演化系統管理，只能生成平衡的一切。";
+drawGrid();toast("編輯器預覽：建立人物並畢業後正式開放");return}
+showPage("editor");render();
+if(!S.graduated)toast("生成限制：10 級新手畢業後開放編輯器");
+else toast("地圖編輯器已開放：只能生成平衡的一切")}
+function choose(bl){S=fresh(bl);$("titleScreen").classList.add("hidden");$("start").classList.add("hidden");log(bl?"盲盒揭曉："+STATS.map((n,i)=>n+S.stats[i]).join("、")+"（總60）":"明牌人物：六項全10，共60點");offline();spawn();beep(784,.15,"triangle",.06);save()}
+function toast(m){let t=$("toast");if(!t)return;t.textContent=m;t.classList.add("show");toastUntil=Date.now()+2600;setTimeout(()=>{if(Date.now()>=toastUntil)t.classList.remove("show")},2600)}
+function setLogFilter(f){logFilter=f;["all","drop","boss"].forEach(k=>$("lf-"+k).classList.toggle("active",k===f));render()}
+function showLog(tab){logTab=tab;$("logtab-combat").classList.toggle("active",tab==="combat");$("logtab-sys").classList.toggle("active",tab==="sys");render()}
+const SYS_RE=/公告|畢業|升級|建成|交易所|市場|存檔|離線|認證|模板|聲望|傳送|巡邏|自動上架|個人碼|匯入|匯出|學會|融合|裝備靠|條件不足|自由點|編年史|地圖演化|前往|補血/;
+function log(m){let line=new Date().toLocaleTimeString()+" "+m;S.log.unshift(line);S.log=S.log.slice(0,40);
+if(SYS_RE.test(m)){if(!S.sysLog)S.sysLog=[];S.sysLog.unshift(line);S.sysLog=S.sysLog.slice(0,40)}
+if(/畢業|升級|建成|公告|離線結算|學會|融合/.test(m))toast(m.length>46?m.slice(0,46)+"…":m)}
+function atk(){return 8+S.stats[0]*1.2+S.equip.weapon*2+Object.values(S.elem).reduce((a,b)=>a+b,0)*.15+(S.graduated?0:6)}
+function def(){return 2+S.stats[1]*.5+S.equip.armor*1.5}
+function worldline(){if(S.corruption>=85)return"裂隙";if(S.corruption>=65)return"災厄";if(S.corruption>=45)return"混沌";if(S.prosperity<20)return"廢墟";if(S.corruption<=15&&S.prosperity>=55)return"光";return"重生"}

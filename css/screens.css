@@ -1,0 +1,17 @@
+/* 標題、選人、離線結算與裝備畫面 */
+#titleScreen{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;background:radial-gradient(circle at 50% 18%,rgba(167,139,250,.55),transparent 34%),radial-gradient(circle at 18% 82%,rgba(56,189,248,.28),transparent 30%),linear-gradient(180deg,#0f0c29,#1e1b4b 48%,#0b1020)}
+#titleScreen:before{content:"✦　·　✧　　·　✦　　　·　✧　·　　✦";position:absolute;top:34px;left:0;right:0;text-align:center;color:#e0e7ff;letter-spacing:18px;opacity:.75;pointer-events:none}
+.titleCard{position:relative;width:min(560px,100%);text-align:center;padding:28px 22px 22px;border:2px solid #a78bfa;border-radius:26px;background:linear-gradient(165deg,rgba(36,54,94,.94),rgba(10,16,32,.96));box-shadow:0 28px 80px #000d,0 0 44px #7c3aed55}
+.titleCard .crest{font-size:54px;filter:drop-shadow(0 8px 16px #000)}
+.titleCard h1{margin:4px 0 6px;font-size:clamp(32px,8vw,52px);letter-spacing:2px;text-shadow:0 0 22px #8b5cf6,0 4px 0 #312e81}
+.titleCard .motto{color:#e9d5ff;line-height:1.75;font-weight:700;margin:8px 0 18px}
+.titleBtns{display:grid;gap:11px}.titleBtns button{font-size:19px;padding:15px 18px;border-radius:16px;margin:0}
+.titleBtns small{display:block;font-size:12px;font-weight:600;opacity:.9;margin-top:2px}
+#readPanel{margin-top:14px;text-align:left;background:rgba(2,6,23,.55);border:1px solid #475569;border-radius:14px;padding:12px}
+#readPanel textarea{width:100%}
+#start,#offlineModal{position:fixed;inset:0;background:radial-gradient(100% 100% at 50% 0%,rgba(76,29,149,.75),rgba(5,10,20,.94));display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
+.choice{background:linear-gradient(165deg,#24365e,#141f38);border:2px solid #8b5cf6;border-radius:20px;padding:20px;max-width:760px;width:100%;box-shadow:0 24px 60px #000c;max-height:92dvh;overflow-y:auto}
+.choice .grid>div{background:#0c1628;border:1px solid #36507e;padding:16px;border-radius:14px;text-align:center}
+.choice .face{font-size:52px;line-height:1.15}
+.equipGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px}
+.equip{background:linear-gradient(160deg,#2b4470,#16223c);border:1px solid #8b5cf6;border-radius:14px;padding:12px}.equip b{font-size:16px}.equipIcon{font-size:38px;line-height:1.2;filter:drop-shadow(0 4px 6px #0009)}

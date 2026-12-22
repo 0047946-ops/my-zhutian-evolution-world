@@ -1,0 +1,34 @@
+/* 基礎版面、戰鬥畫面與通用卡片 */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:#0b1020;color:#eef3ff;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button{background:linear-gradient(180deg,#4f8ff7,#2563eb);color:#fff;border:1px solid #93c5fd55;border-bottom:3px solid #1e40af;border-radius:12px;padding:9px 13px;margin:3px;cursor:pointer;font-weight:700;transition:transform .06s,filter .15s;touch-action:manipulation}
+button:active{transform:translateY(2px) scale(.97);border-bottom-width:1px;filter:brightness(1.25)}
+button.alt{background:linear-gradient(180deg,#475569,#334155);border-bottom-color:#1e293b}button.gold{background:linear-gradient(180deg,#f59e0b,#b45309);border-bottom-color:#92400e}
+input,select,textarea{background:#0f172a;color:#fff;border:1px solid #475569;border-radius:9px;padding:8px;margin:3px;max-width:100%}
+#topbar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:linear-gradient(90deg,#1e3a5f,#4c1d95);flex:none}
+#topbar h1{font-size:17px;margin:0;white-space:nowrap;text-shadow:0 2px 6px #0008}.sub{font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top{margin-left:auto;font-size:12px;white-space:nowrap}#muteBtn{padding:5px 9px;margin:0}
+#statusbar{flex:none;background:rgba(10,16,32,.97);border-bottom:2px solid #7c3aed;padding:6px 12px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:13px}
+#statusbar .expwrap{flex:1 1 130px;min-width:110px}.expbar{height:11px;background:#1e293b;border:1px solid #475569;border-radius:99px;overflow:hidden}.expbar i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#a78bfa,#f472b6);transition:width .4s}
+#announceBar{display:none;flex:none;background:linear-gradient(90deg,#7c2d12,#b45309,#7c2d12);color:#fff7ed;font-size:13px;font-weight:700;text-align:center;padding:5px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{flex:1;position:relative;min-height:0}
+.page{position:absolute;inset:0;overflow-y:auto;padding:12px;display:none;background:radial-gradient(120% 100% at 50% 0%,#1b2a4a,#0b1020)}
+.page.active{display:block}
+#page-battle{padding:0;overflow:hidden;display:none;flex-direction:column}
+#page-battle.active{display:flex}
+#mapwrap{flex:1;position:relative;min-height:0}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;cursor:pointer}
+#portalBtn{background:linear-gradient(180deg,#a855f7,#6d28d9);border-color:#d8b4fe88;border-bottom-color:#4c1d95;animation:portalPulse 1.6s ease-in-out infinite}
+@keyframes portalPulse{0%,100%{box-shadow:0 0 0 0 rgba(168,85,247,.55)}50%{box-shadow:0 0 0 7px rgba(168,85,247,0)}}
+#mapControls{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;gap:2px;padding:6px;background:linear-gradient(transparent,rgba(5,8,18,.88) 45%)}
+#battleLog{flex:none;max-height:78px;overflow-y:auto;background:rgba(8,12,24,.96);border-top:1px solid #334766;padding:6px 12px;font-size:12.5px;line-height:1.5}
+#bossBubble{position:absolute;top:10%;left:50%;transform:translateX(-50%) scale(.9);background:#fff;color:#7f1d1d;font-weight:900;font-size:clamp(15px,4vw,24px);padding:12px 20px;border-radius:18px;border:3px solid #b91c1c;box-shadow:0 10px 34px #000a;opacity:0;pointer-events:none;transition:.25s;z-index:3;text-align:center;max-width:92%}
+#bossBubble.show{opacity:1;transform:translateX(-50%) scale(1)}
+#celebrate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:8;pointer-events:none;font-size:clamp(30px,9vw,64px);font-weight:900;color:#fde68a;text-shadow:0 0 24px #f59e0b,0 4px 0 #92400e;opacity:0;transition:.3s;text-align:center;padding:20px}
+#celebrate.show{opacity:1;transform:scale(1.06)}
+.card{background:linear-gradient(165deg,#1d2a47,#131c30);border:1px solid #3b5480;border-radius:16px;padding:14px;margin:0 auto 12px;max-width:860px;box-shadow:0 8px 22px #0006}
+.card h3{margin:2px 0 10px}
+.bar{height:11px;background:#1e293b;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#4ade80);transition:width .3s}
+.tabs button.active{background:linear-gradient(180deg,#a78bfa,#7c3aed)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px}
+.tile{background:#0e1830;border:1px solid #2c4470;border-radius:12px;padding:10px}.small{font-size:12px;opacity:.85}.warn{color:#fbbf24}.good{color:#4ade80}

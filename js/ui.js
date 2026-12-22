@@ -15,7 +15,7 @@ $("mapTitle").textContent=S.inWorld?`🌀 星砂玄幻界（玩家世界）· �
 $("mapEff").textContent=`效率 經驗${Math.round(perMin(session.exp)*10)}/10分 · 幣${Math.round(perMin(session.coins)*10)}/10分`;
 $("top").innerHTML=`Lv${S.lv}｜遊戲幣 ${S.coins}｜擊殺 ${S.kills}｜世界線 <b>${wl}</b>`;
 $("statusbar").innerHTML=`<b>Lv${S.lv}</b><span class="expwrap"><span class="expbar"><i style="width:${clamp(S.exp/(expNeed(S.lv))*100,0,100)}%"></i></span></span><span>經驗 ${S.exp}/${expNeed(S.lv)}</span><span>🪙 ${S.coins}</span><span>⚔️ 擊殺 ${S.kills}</span><span>📈 每分鐘 經驗 ${perMin(session.exp)}／幣 ${perMin(session.coins)}／擊殺 ${perMin(session.kills)}</span><span>世界線 <b>${wl}</b></span>`;
-{let pi=$("portraitImg");if(pi){let src=characterAsset("hero");let psrc=src+"?v=20261222d";if(pi.getAttribute("src")!==psrc)pi.src=psrc}
+{let pi=$("portraitImg");if(pi){let src=characterAsset("hero");let psrc=src+"?v=20261222h";if(pi.getAttribute("src")!==psrc)pi.src=psrc}
 $("phName").textContent=S.inWorld?"玩家世界旅人":"諸天旅人";$("phLv").textContent="Lv"+S.lv;
 let hpP=clamp(S.hp/S.maxhp*100,0,100),mpP=clamp(mpNow/mpMax*100,0,100);
 $("phHp").style.width=hpP+"%";$("phHpTxt").textContent=`HP ${Math.ceil(S.hp)} / ${S.maxhp}`;
@@ -31,6 +31,8 @@ if(document.activeElement!==$("autoSell"))$("autoSell").checked=!!(S.auto&&S.aut
 if(document.activeElement!==$("autoKeep"))$("autoKeep").value=(S.auto&&S.auto.keep!=null)?S.auto.keep:10;
 if(document.activeElement!==$("autoBoss"))$("autoBoss").checked=!!(S.auto&&S.auto.autoBoss);
 if(document.activeElement!==$("powersave"))$("powersave").checked=!!(S.auto&&S.auto.powersave);
+/* 效能：戰鬥頁掛機時，背包/商城/技能等重頁面每 4 次 render 才重建一次（HUD 每幀照常） */
+window._renderN=(window._renderN||0)+1;{let bp=document.getElementById("page-battle");if(bp&&bp.classList.contains("active")&&window._renderN%4!==0){let ll=(logTab==="sys"?(S.sysLog||[]):S.log).slice(0,14);$("log").innerHTML=ll.map(x=>"<div>"+x+"</div>").join("");return}}
 $("offHist").innerHTML=(S.offHist&&S.offHist.length)?S.offHist.map(h=>`<div class="listrow"><span>${h.t}（${h.hrs}小時${h.retreat?" · 撤退":""}）</span><span>擊殺 ${h.kills} · 幣 +${h.coins} · 經驗 +${h.exp}</span></div>`).join(""):"尚無離線結算紀錄。關掉瀏覽器也會結算（上限 12 小時），撐不住會撤退、只結算到撤退前。";
 renderDex();renderShop();
 $("editorLock").classList.toggle("hidden",!!S.graduated);$("editorBody").classList.toggle("hidden",!S.graduated);
@@ -80,7 +82,7 @@ $("saveInfo").textContent="個人碼："+S.personal+"｜簽章存檔於瀏覽器
 let logLines=(logTab==="sys"?(S.sysLog||[]):S.log).filter(x=>logFilter==="all"||(logFilter==="drop"?/遊戲幣\+|\+1|掉落|特產/.test(x):/日王|精英|反演化|debuff/.test(x)));
 $("log").innerHTML=logLines.map(x=>"<div>"+x+"</div>").join("")||'<div class="small">尚無紀錄。</div>'}
 if(load()){pendingOffline=true;spawn();render()}showTitle();draw()
-$("muteBtn").textContent=muted?"🔇":"🔊";drawGrid();addEventListener("resize",draw);setInterval(battleTick,900);setInterval(()=>{if(S&&S.auto&&S.auto.powersave&&tickN%4)return;draw()},50);
+$("muteBtn").textContent=muted?"🔇":"🔊";drawGrid();addEventListener("resize",draw);setInterval(battleTick,900);let _drawN=0;setInterval(()=>{if(document.hidden)return;let bp=document.getElementById("page-battle");if(bp&&!bp.classList.contains("active"))return;let ts=document.getElementById("titleScreen");if(ts&&!ts.classList.contains("hidden"))return;_drawN++;if(S&&S.auto&&S.auto.powersave&&_drawN%3)return;draw()},80);
 addEventListener("pagehide",()=>{if(S)save()});document.addEventListener&&document.addEventListener("visibilitychange",()=>{if(document.hidden&&S)save()});
 
 /* ===== 影片組織操作：搖桿 / 攻擊鈕 / 技能鈕 / 紅水 / 聊天（呈現層，存檔不動） ===== */

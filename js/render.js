@@ -2,7 +2,7 @@
 function iso(x,y){return [450+(x-y)*44,215+(x+y)*22]}
 function hash(x,y){let h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h)}
 let currentScene="field";
-function tile(g,x,y,fill){let[a,b]=iso(x,y);let tilePath=currentScene==="cave"?ASSET_PATHS.maps.tileCave:currentScene==="tower"?ASSET_PATHS.maps.tileTower:ASSET_PATHS.maps.tileField;
+function tile(g,x,y,fill){let[a,b]=iso(x,y);if(currentScene==="star"){g.beginPath();g.moveTo(a,b-22);g.lineTo(a+44,b);g.lineTo(a,b+22);g.lineTo(a-44,b);g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle="rgba(250,204,21,.55)";g.lineWidth=1.4;g.stroke();if(hash(x*7,y*3)>.72){g.fillStyle="rgba(253,224,71,.9)";g.beginPath();g.arc(a+hash(x,y)*24-12,b+hash(y,x)*12-6,1.8,0,7);g.fill()}return[a,b]}let tilePath=currentScene==="cave"?ASSET_PATHS.maps.tileCave:currentScene==="tower"?ASSET_PATHS.maps.tileTower:ASSET_PATHS.maps.tileField;
 if(drawAsset(g,tilePath,a-44,b-22,88,44)){g.save();g.globalAlpha=.58;g.beginPath();g.moveTo(a,b-22);g.lineTo(a+44,b);g.lineTo(a,b+22);g.lineTo(a-44,b);g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle="rgba(20,40,20,.18)";g.stroke();g.restore();return[a,b]}
 g.beginPath();g.moveTo(a,b-22);g.lineTo(a+44,b);g.lineTo(a,b+22);g.lineTo(a-44,b);g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle="rgba(20,40,20,.18)";g.stroke();return[a,b]}
 function tree(g,a,b,s,t){g.fillStyle="rgba(0,0,0,.22)";g.beginPath();g.ellipse(a,b+4,16*s,6*s,0,0,7);g.fill();g.fillStyle="#7c4a21";g.fillRect(a-3*s,b-16*s,6*s,18*s);
@@ -35,7 +35,7 @@ function monsterScale(m){let species=clamp(m.scale||1,.78,1.5),speciesFactor=.92
 /* 畫面站位分離：怪物巡邏座標不變，只調整繪製位置，避免彼此、主角與影子人物重疊遮擋。 */
 function layoutMonsters(list){let pts=list.map((m,i)=>{let[a,b]=iso(m.x,m.y);return{m,i,a,b,r:96*monsterScale(m).asset/2,labelDy:0}});
 let obstacles=[{a:iso(heroPos.x,heroPos.y)[0],b:iso(heroPos.x,heroPos.y)[1],r:42},...shadows.map(s=>{let[a,b]=iso(s.x,s.y);return{a,b,r:34}})];
-for(let iter=0;iter<28;iter++){let moved=false;
+for(let iter=0;iter<10;iter++){let moved=false;
 pts.forEach((p,i)=>{obstacles.forEach(o=>{let dx=p.a-o.a,dy=(p.b-o.b)*1.55,d=Math.hypot(dx,dy),min=p.r+o.r;if(d<min){if(d<.01){dx=(i%2?1:-1);dy=.4;d=Math.hypot(dx,dy)}let push=(min-d)/d;p.a+=dx*push;p.b+=dy*push/1.55;moved=true}});
 for(let j=i+1;j<pts.length;j++){let q=pts[j],dx=q.a-p.a,dy=(q.b-p.b)*1.55,d=Math.hypot(dx,dy),min=p.r+q.r+8;if(d<min){if(d<.01){dx=(j%2?1:-1);dy=.45;d=Math.hypot(dx,dy)}let push=(min-d)/d/2;p.a-=dx*push;p.b-=dy*push/1.55;q.a+=dx*push;q.b+=dy*push/1.55;moved=true}}
 p.a=clamp(p.a,58,842);p.b=clamp(p.b,58,438)});
@@ -223,7 +223,7 @@ if(f.kind==="重矢"){g.save();g.translate(x,y);g.rotate(Math.atan2(d-b,c-a));g.
 else{let gr=g.createRadialGradient(x,y,1,x,y,18);gr.addColorStop(0,"#fff");gr.addColorStop(.4,fc[1]);gr.addColorStop(1,"rgba(124,58,237,0)");g.fillStyle=gr;g.beginPath();g.arc(x,y,18,0,7);g.fill()}}
 g.restore()});
 particles=particles.filter(p=>t-p.t0<800);particles.forEach(p=>{let age=(t-p.t0)/1000,[a,b]=iso(p.x+p.vx*age,p.y+p.vy*age);g.save();g.globalAlpha=1-age/.8;g.fillStyle=p.color;g.beginPath();g.arc(a,b-24+age*age*90,3.2,0,7);g.fill();g.restore()})}
-function draw(){let t=Date.now(),c=$("map");if(!c||!c.clientWidth)return;let dpr=Math.min(devicePixelRatio||1,2);
+function draw(){let t=Date.now(),c=$("map");if(!c||!c.clientWidth)return;let dpr=Math.min(devicePixelRatio||1,c.clientWidth<640?1.25:1.5);
 if(c.width!==Math.round(c.clientWidth*dpr)||c.height!==Math.round(c.clientHeight*dpr)){c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr}
 let g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);let W=c.clientWidth,H=c.clientHeight;
 let wl=S?worldline():"重生",cor=S?S.corruption:25,mp=S?MAPS[S.map]:MAPS[0],scene=(S&&S.inWorld)?"star":mp.type;
@@ -233,8 +233,8 @@ else if(scene==="cave"){sky.addColorStop(0,"#09090b");sky.addColorStop(.55,"#292
 else if(scene==="tower"){sky.addColorStop(0,"#312e81");sky.addColorStop(.48,"#7c6aae");sky.addColorStop(.56,"#57534e");sky.addColorStop(1,"#292524")}
 else{sky.addColorStop(0,skies[wl][0]);sky.addColorStop(.55,skies[wl][1]);sky.addColorStop(.56,"#5d8a4e");sky.addColorStop(1,"#3d6634")}
 g.fillStyle=sky;g.fillRect(0,0,W,H);
-drawAsset(g,scene==="cave"?ASSET_PATHS.maps.backgroundCave:scene==="tower"?ASSET_PATHS.maps.backgroundTower:ASSET_PATHS.maps.backgroundField,0,0,W,H,.52);
-if(scene==="star"){g.fillStyle="rgba(76,29,149,.45)";g.fillRect(0,0,W,H);for(let i=0;i<90;i++){let sx=hash(i,7)*W,sy=hash(i,13)*H*.55,tw=.4+.6*Math.abs(Math.sin(t/500+i));g.fillStyle=`rgba(253,224,71,${tw})`;g.beginPath();g.arc(sx,sy,i%9?1.4:2.6,0,7);g.fill()}g.fillStyle="rgba(253,224,71,.9)";g.beginPath();g.arc(W*.82,H*.14,26,0,7);g.fill();g.fillStyle="rgba(30,27,75,.85)";g.beginPath();g.arc(W*.82+12,H*.12,22,0,7);g.fill()}
+if(scene!=="star")drawAsset(g,scene==="cave"?ASSET_PATHS.maps.backgroundCave:scene==="tower"?ASSET_PATHS.maps.backgroundTower:ASSET_PATHS.maps.backgroundField,0,0,W,H,.52);
+if(scene==="star"){g.fillStyle="rgba(76,29,149,.45)";g.fillRect(0,0,W,H);for(let i=0;i<36;i++){let sx=hash(i,7)*W,sy=hash(i,13)*H*.55,tw=.4+.6*Math.abs(Math.sin(t/500+i));g.fillStyle=`rgba(253,224,71,${tw})`;g.beginPath();g.arc(sx,sy,i%9?1.4:2.6,0,7);g.fill()}g.fillStyle="rgba(253,224,71,.9)";g.beginPath();g.arc(W*.82,H*.14,26,0,7);g.fill();g.fillStyle="rgba(30,27,75,.85)";g.beginPath();g.arc(W*.82+12,H*.12,22,0,7);g.fill()}
 /* 寫實感場景氛圍（參考寫實戰鬥影片的組織與光影，不抄素材）：
    遠景剪影＋大氣透視霧＋暖色夕照邊光＋地面碎屑質感＋色調分級 */
 {let warm=scene==="star"?"rgba(250,204,21,":scene==="cave"?"rgba(245,158,11,":scene==="tower"?"rgba(196,181,253,":"rgba(251,146,60,";
@@ -247,7 +247,7 @@ if(scene==="star"){g.fillStyle="rgba(76,29,149,.45)";g.fillRect(0,0,W,H);for(let
  let haze=g.createLinearGradient(0,H*.30,0,H*.62);
  haze.addColorStop(0,"rgba(226,232,240,0)");haze.addColorStop(.75,"rgba(226,232,240,.20)");haze.addColorStop(1,"rgba(226,232,240,0)");
  g.fillStyle=haze;g.fillRect(0,H*.30,W,H*.32);
- for(let i=0;i<130;i++){let gx=hash(i,31)*W,gy=H*.58+hash(i,47)*H*.40,gs=1+hash(i,59)*2.6;
+ for(let i=0;i<36;i++){let gx=hash(i,31)*W,gy=H*.58+hash(i,47)*H*.40,gs=1+hash(i,59)*2.6;
   g.fillStyle=i%3?"rgba(0,0,0,.20)":"rgba(255,255,255,.14)";g.beginPath();g.ellipse(gx,gy,gs*1.8,gs*.7,0,0,7);g.fill()}
  let grade=g.createLinearGradient(0,0,0,H);
  grade.addColorStop(0,"rgba(251,191,36,.07)");grade.addColorStop(.55,"rgba(0,0,0,0)");grade.addColorStop(1,"rgba(15,23,42,.20)");
@@ -264,11 +264,11 @@ g.save();g.translate(view.ox+(t<shakeUntil?rnd(-5,5):0),view.oy+(t<shakeUntil?rn
 currentScene=scene;let deco=[];
 for(let x=-7;x<7;x++)for(let y=-6;y<6;y++){let h=hash(x,y),base;
 if(wl==="災厄"||wl==="裂隙")base=(x+y)%2?"#5b4a63":"#4c3d57";else if(wl==="廢墟")base=(x+y)%2?"#8a8f6a":"#7a8060";else if(wl==="光")base=(x+y)%2?"#8fd06f":"#7cbf5e";else base=(x+y)%2?"#6f9a58":"#628c4f";
-if(scene==="star")base=(x+y)%2?"#c2a15c":"#a9874a";else if(scene==="cave")base=(x+y)%2?"#4a4038":"#3d342d";else if(scene==="tower")base=(x+y)%2?"#6b6472":"#5b5464";else if(mp.band>=2)base=(x+y)%2?"#7a6a8f":"#695a82";
+if(scene==="star")base=(x+y)%2?"#6d28d9":"#4c1d95";else if(scene==="cave")base=(x+y)%2?"#4a4038":"#3d342d";else if(scene==="tower")base=(x+y)%2?"#6b6472":"#5b5464";else if(mp.band>=2)base=(x+y)%2?"#7a6a8f":"#695a82";
 let[a,b]=tile(g,x,y,base);
 /* 地面質感：確定性噪點、草簇、石縫；野外加土路與石板廣場（往影片場景密度靠，原創繪製） */
 {let h2=hash(x*3+9,y*7-4);g.save();g.beginPath();g.moveTo(a,b-22);g.lineTo(a+44,b);g.lineTo(a,b+22);g.lineTo(a-44,b);g.closePath();g.clip();
-for(let i=0;i<7;i++){let px=a-36+hash(x+i*13,y-i*7)*72,py=b-16+hash(x-i*5,y+i*11)*32;
+for(let i=0;i<3;i++){let px=a-36+hash(x+i*13,y-i*7)*72,py=b-16+hash(x-i*5,y+i*11)*32;
  if(scene==="field"){g.strokeStyle=i%2?"rgba(38,80,34,.55)":"rgba(160,200,110,.5)";g.lineWidth=1.4;g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(px+2,py-5,px+4,py-7);g.moveTo(px+3,py);g.quadraticCurveTo(px+3,py-6,px+6,py-8);g.stroke()}
  else{g.fillStyle=i%2?"rgba(0,0,0,.20)":"rgba(255,255,255,.10)";g.beginPath();g.ellipse(px,py,3.2,1.6,0,0,7);g.fill()}}
 if(scene==="field"){let pathD=Math.abs((x-y)*.62+Math.sin((x+y)*.55)*1.1); /* 蜿蜒土路 */
@@ -279,7 +279,7 @@ if(scene==="field"){let pathD=Math.abs((x-y)*.62+Math.sin((x+y)*.55)*1.1); /* �
   g.strokeStyle="rgba(90,84,72,.55)";g.lineWidth=1.2;g.beginPath();g.moveTo(a-44,b);g.lineTo(a+44,b);g.moveTo(a,b-22);g.lineTo(a,b+22);g.stroke()}}
 g.restore()}
 if(scene==="field"&&h<.06&&Math.abs(x)>1){if(!drawAsset(g,ASSET_PATHS.maps.pond,a-38,b-20,76,40)){g.fillStyle="rgba(56,189,248,.75)";g.beginPath();g.ellipse(a,b,30,14,0,0,7);g.fill();g.strokeStyle="rgba(255,255,255,.7)";g.beginPath();g.ellipse(a,b,18+Math.sin(t/400+x)*3,8,0,0,7);g.stroke()}}
-else if(h<.07)deco.push({k:scene==="field"?"tree":(scene==="cave"||scene==="star")?"crystal":"pillar",a,b,s:.75+h});else if(h<.12)deco.push({k:scene==="tower"?"banner":"rock",a,b,s:.65+h});
+else if(h<.07)deco.push({k:scene==="field"?"tree":(scene==="cave"||scene==="star")?"crystal":"pillar",a,b,s:.75+h});else if(h<.12)deco.push({k:scene==="star"?"crystal":scene==="tower"?"banner":"rock",a,b,s:.65+h});
 else if(scene==="field"&&h>=.42&&h<.50)deco.push({k:["lamp","fence","barrel","bush","sign"][Math.floor(h*997)%5],a,b,s:.85+h*.4});
 else if(scene==="field"&&h<.42){if(!drawAsset(g,ASSET_PATHS.maps.flowers,a-30,b-24,60,35)){g.fillStyle=["#fda4af","#fde68a","#fff","#c4b5fd"][Math.floor(h*97)%4];for(let i=0;i<3;i++){g.beginPath();g.arc(a-14+i*13,b-4+((i*7)%9),2.4,0,7);g.fill()}}}}
 if(S&&scene==="field"){let lit=wl==="光"||S.prosperity>45;
@@ -345,7 +345,7 @@ if(S){let ents=[];
 shadows.forEach((s,i)=>{s.x+=Math.sin(t/2400+i*2)*.0016;s.y+=Math.cos(t/2900+i)*.0012;ents.push({y:s.x+s.y,f:()=>person(g,s.x,s.y,["#d97706","#059669","#64748b"][i%3],s.name,.88,t,false,s.style)})});
 let dayBoss={x:4.6,y:-3.4,name:"日王",shape:"dragon",asset:bossAsset(),color:"#b91c1c",belly:"#fecaca",scale:1.15,elem:S.mapElem,sub:"chaos",lv:S.lv,elite:true,hp:100,max:100,labelDy:0};
 dying=dying.filter(m=>t-m.deathAt<600);dying.forEach(m=>ents.push({y:m.x+m.y-.01,f:()=>monster(g,m,t)}));
-layoutMonsters([...monsters,dayBoss]).forEach(m=>ents.push({y:m.x+m.y,f:()=>monster(g,m,t)}));
+layoutMonsters(S.inWorld?[...monsters]:[...monsters,dayBoss]).forEach(m=>ents.push({y:m.x+m.y,f:()=>monster(g,m,t)}));
 ents.push({y:heroPos.x+heroPos.y,f:()=>person(g,heroPos.x,heroPos.y,"#2563eb",heroLabel(),1.05,t,true)});
 ents.sort((p,q)=>p.y-q.y).forEach(e=>e.f());
 if(scene==="field"){g.save();g.globalAlpha=.92;tree(g,iso(-6.4,4.6)[0],iso(-6.4,4.6)[1],1.7,t);tree(g,iso(5.2,5.6)[0],iso(5.2,5.6)[1],1.9,t);bush(g,iso(-1.5,6.2)[0],iso(-1.5,6.2)[1],1.6,t);g.restore()}

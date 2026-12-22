@@ -93,7 +93,7 @@ let p=price(mat);if(buy){if(S.coins<p)return log("遊戲幣不足");S.coins-=p;S
 log((buy?"買入":"賣出")+mat+"，影子交易所成交 "+p+" 幣（系統補貨錨定，商人無法囤貨壟斷）");save()}
 let teleportFlashUntil=0,teleportBanner="";
 function enterWorld(){if(!S)return;S.inWorld=!S.inWorld;
-monsters=[];spawn(); /* 換世界就換怪：清掉舊圖怪物，依新世界怪池重刷 */
+monsters=[];dying=[];spawn();document.body.dataset.world=S.inWorld?"star-sand":"zhutian"; /* 換世界就換怪：清掉舊圖怪物，依新世界怪池重刷 */
 heroPos.x=PORTAL.x+1.2;heroPos.y=PORTAL.y+1.2;patrol.x=heroPos.x;patrol.y=heroPos.y;
 teleportFlashUntil=Date.now()+900;teleportBanner=S.inWorld?"🌀 星砂玄幻界":"🏠 諸天中樞";
 burst(PORTAL.x,PORTAL.y,S.inWorld?"#facc15":"#7dd3fc",40);burst(heroPos.x,heroPos.y,"#c084fc",30);
@@ -101,7 +101,7 @@ fx.push({kind:"ring",x:PORTAL.x,y:PORTAL.y,t0:Date.now(),color:S.inWorld?"#facc1
 fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now()+150,color:"#c084fc"});
 celebrate(S.inWorld?"🌀 傳送完成：星砂玄幻界":"🏠 傳送完成：回到諸天中樞");
 let msg=S.inWorld?"🌀 已傳送進範例玩家世界「星砂玄幻界」：星砂荒原、星砂系怪物、特產星砂、聲望獨立計算。再點傳送門回諸天中樞。":"🌀 已帶著白名單特產回到諸天中樞練功地圖。再點傳送門可前往星砂玄幻界。";
-log(msg);toast(msg);save();render()}
+log(msg);toast(msg);save();render();draw()}
 function usePortal(){if(!S){toast("先建立人物，再使用諸天中樞傳送門");return}
 heroPos.x=PORTAL.x+1.1;heroPos.y=PORTAL.y+1.1;patrol.x=heroPos.x;patrol.y=heroPos.y;
 burst(PORTAL.x,PORTAL.y,"#c084fc",26);burst(heroPos.x,heroPos.y,"#7dd3fc",18);

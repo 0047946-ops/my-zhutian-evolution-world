@@ -8,7 +8,7 @@ let AC=null;function beep(f,d,type,vol){if(muted)return;try{AC=AC||new(window.Au
 function toggleMute(){muted=!muted;try{localStorage.setItem("zhutian-muted",muted?"1":"0")}catch(e){}$("muteBtn").textContent=muted?"🔇":"🔊";if(!muted)beep(660,.1)}
 function showPage(name,btn){if(name==="battle"&&!S){showTitle();return}document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll("#bottomnav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));beep(520,.05,"triangle",.02);if(name==="battle")draw()}
 function celebrate(text){let c=$("celebrate");c.textContent=text;c.classList.add("show");setTimeout(()=>c.classList.remove("show"),2200)}
-function burst(x,y,color,n){if(S&&S.auto&&S.auto.powersave)n=Math.min(n||14,4);for(let i=0;i<(n||14);i++){let a=Math.random()*6.28,v=rnd(.4,1.8);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.7,t0:Date.now(),color})}}
+function burst(x,y,color,n){n=Math.min(Math.ceil((n||14)/2),18);if(S&&S.auto&&S.auto.powersave)n=Math.min(n,4);if(particles.length>110)particles.splice(0,particles.length-110);for(let i=0;i<(n||14);i++){let a=Math.random()*6.28,v=rnd(.4,1.8);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.7,t0:Date.now(),color})}}
 function bossBubble(text,ms){let b=$("bossBubble");b.textContent=text;b.classList.add("show");bossShowUntil=Date.now()+(ms||2600);setTimeout(()=>{if(Date.now()>=bossShowUntil)b.classList.remove("show")},ms||2600)}
 function addFloat(x,y,text,color){floats.push({x,y,text,color:color||"#fff",t0:Date.now()});if(floats.length>24)floats.shift()}
 function perMin(v){let m=Math.max((Date.now()-session.start)/60000,1/6);return (v/m).toFixed(1)}

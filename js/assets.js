@@ -33,14 +33,14 @@ function assetImage(path){
   img=new Image();ASSET_IMAGES[path]=img;
   img.onload=()=>{if(typeof draw==="function")draw()};
   img.onerror=()=>{ASSET_FAILED.add(path);delete ASSET_IMAGES[path];if(typeof draw==="function")draw()};
-  img.src=path+"?v=20261222d";
+  img.decoding="async";img.src=path+"?v=20261222h";
  }
  return img.complete&&img.naturalWidth>0?img:null;
 }
 function drawAsset(g,path,x,y,w,h,alpha){
  let img=assetImage(path);if(!img)return false;
  g.save();if(alpha!==undefined)g.globalAlpha=alpha;
- try{g.drawImage(img,x,y,w,h)}catch(e){ASSET_FAILED.add(path);g.restore();return false}
+ try{let qw=Math.max(8,Math.round(w/8)*8),qh=Math.max(8,Math.round(h/8)*8);g.drawImage(img,x-(qw-w)/2,y-(qh-h)/2,qw,qh)}catch(e){ASSET_FAILED.add(path);g.restore();return false}
  g.restore();return true;
 }
 function preloadVisualAssets(mode){

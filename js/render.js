@@ -174,13 +174,15 @@ particles=particles.filter(p=>t-p.t0<800);particles.forEach(p=>{let age=(t-p.t0)
 function draw(){let t=Date.now(),c=$("map");if(!c||!c.clientWidth)return;let dpr=Math.min(devicePixelRatio||1,2);
 if(c.width!==Math.round(c.clientWidth*dpr)||c.height!==Math.round(c.clientHeight*dpr)){c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr}
 let g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);let W=c.clientWidth,H=c.clientHeight;
-let wl=S?worldline():"重生",cor=S?S.corruption:25,mp=S?MAPS[S.map]:MAPS[0],scene=mp.type;
+let wl=S?worldline():"重生",cor=S?S.corruption:25,mp=S?MAPS[S.map]:MAPS[0],scene=(S&&S.inWorld)?"star":mp.type;
 let sky=g.createLinearGradient(0,0,0,H);let skies={"光":["#7dd3fc","#fef9c3"],"重生":["#8fd3ff","#e0f2fe"],"混沌":["#a78bfa","#fbcfe8"],"災厄":["#7f1d1d","#f59e0b"],"裂隙":["#1e1b4b","#7c3aed"],"廢墟":["#64748b","#cbd5e1"]};
-if(scene==="cave"){sky.addColorStop(0,"#09090b");sky.addColorStop(.55,"#292524");sky.addColorStop(1,"#171412")}
+if(scene==="star"){sky.addColorStop(0,"#1e1b4b");sky.addColorStop(.5,"#6d28d9");sky.addColorStop(.58,"#b45309");sky.addColorStop(1,"#451a03")}
+else if(scene==="cave"){sky.addColorStop(0,"#09090b");sky.addColorStop(.55,"#292524");sky.addColorStop(1,"#171412")}
 else if(scene==="tower"){sky.addColorStop(0,"#312e81");sky.addColorStop(.48,"#7c6aae");sky.addColorStop(.56,"#57534e");sky.addColorStop(1,"#292524")}
 else{sky.addColorStop(0,skies[wl][0]);sky.addColorStop(.55,skies[wl][1]);sky.addColorStop(.56,"#5d8a4e");sky.addColorStop(1,"#3d6634")}
 g.fillStyle=sky;g.fillRect(0,0,W,H);
 drawAsset(g,scene==="cave"?ASSET_PATHS.maps.backgroundCave:scene==="tower"?ASSET_PATHS.maps.backgroundTower:ASSET_PATHS.maps.backgroundField,0,0,W,H,.52);
+if(scene==="star"){g.fillStyle="rgba(76,29,149,.45)";g.fillRect(0,0,W,H);for(let i=0;i<90;i++){let sx=hash(i,7)*W,sy=hash(i,13)*H*.55,tw=.4+.6*Math.abs(Math.sin(t/500+i));g.fillStyle=`rgba(253,224,71,${tw})`;g.beginPath();g.arc(sx,sy,i%9?1.4:2.6,0,7);g.fill()}g.fillStyle="rgba(253,224,71,.9)";g.beginPath();g.arc(W*.82,H*.14,26,0,7);g.fill();g.fillStyle="rgba(30,27,75,.85)";g.beginPath();g.arc(W*.82+12,H*.12,22,0,7);g.fill()}
 if(scene==="field"){g.fillStyle="rgba(255,255,255,.85)";for(let i=0;i<5;i++){let cx=((i*230+t/90)%(W+220))-110,cy=26+i*17;g.beginPath();g.ellipse(cx,cy,42,13,0,0,7);g.ellipse(cx+30,cy+4,32,10,0,0,7);g.fill()}
 g.fillStyle=wl==="裂隙"||wl==="災厄"?"rgba(30,20,50,.75)":"rgba(71,105,140,.55)";
 g.beginPath();g.moveTo(0,H*.56);for(let i=0;i<=8;i++)g.lineTo(W*i/8,H*.56-34-Math.abs(Math.sin(i*2.3))*64);g.lineTo(W,H*.56);g.fill()}
@@ -193,7 +195,7 @@ g.save();g.translate(view.ox+(t<shakeUntil?rnd(-5,5):0),view.oy+(t<shakeUntil?rn
 currentScene=scene;let deco=[];
 for(let x=-7;x<7;x++)for(let y=-6;y<6;y++){let h=hash(x,y),base;
 if(wl==="災厄"||wl==="裂隙")base=(x+y)%2?"#5b4a63":"#4c3d57";else if(wl==="廢墟")base=(x+y)%2?"#8a8f6a":"#7a8060";else if(wl==="光")base=(x+y)%2?"#8fd06f":"#7cbf5e";else base=(x+y)%2?"#6f9a58":"#628c4f";
-if(scene==="cave")base=(x+y)%2?"#4a4038":"#3d342d";else if(scene==="tower")base=(x+y)%2?"#6b6472":"#5b5464";else if(mp.band>=2)base=(x+y)%2?"#7a6a8f":"#695a82";
+if(scene==="star")base=(x+y)%2?"#c2a15c":"#a9874a";else if(scene==="cave")base=(x+y)%2?"#4a4038":"#3d342d";else if(scene==="tower")base=(x+y)%2?"#6b6472":"#5b5464";else if(mp.band>=2)base=(x+y)%2?"#7a6a8f":"#695a82";
 let[a,b]=tile(g,x,y,base);
 /* 地面質感：確定性噪點、草簇、石縫；野外加土路與石板廣場（往影片場景密度靠，原創繪製） */
 {let h2=hash(x*3+9,y*7-4);g.save();g.beginPath();g.moveTo(a,b-22);g.lineTo(a+44,b);g.lineTo(a,b+22);g.lineTo(a-44,b);g.closePath();g.clip();
@@ -208,7 +210,7 @@ if(scene==="field"){let pathD=Math.abs((x-y)*.62+Math.sin((x+y)*.55)*1.1); /* �
   g.strokeStyle="rgba(90,84,72,.55)";g.lineWidth=1.2;g.beginPath();g.moveTo(a-44,b);g.lineTo(a+44,b);g.moveTo(a,b-22);g.lineTo(a,b+22);g.stroke()}}
 g.restore()}
 if(scene==="field"&&h<.06&&Math.abs(x)>1){if(!drawAsset(g,ASSET_PATHS.maps.pond,a-38,b-20,76,40)){g.fillStyle="rgba(56,189,248,.75)";g.beginPath();g.ellipse(a,b,30,14,0,0,7);g.fill();g.strokeStyle="rgba(255,255,255,.7)";g.beginPath();g.ellipse(a,b,18+Math.sin(t/400+x)*3,8,0,0,7);g.stroke()}}
-else if(h<.07)deco.push({k:scene==="field"?"tree":scene==="cave"?"crystal":"pillar",a,b,s:.75+h});else if(h<.12)deco.push({k:scene==="tower"?"banner":"rock",a,b,s:.65+h});
+else if(h<.07)deco.push({k:scene==="field"?"tree":(scene==="cave"||scene==="star")?"crystal":"pillar",a,b,s:.75+h});else if(h<.12)deco.push({k:scene==="tower"?"banner":"rock",a,b,s:.65+h});
 else if(scene==="field"&&h>=.42&&h<.50)deco.push({k:["lamp","fence","barrel","bush","sign"][Math.floor(h*997)%5],a,b,s:.85+h*.4});
 else if(scene==="field"&&h<.42){if(!drawAsset(g,ASSET_PATHS.maps.flowers,a-30,b-24,60,35)){g.fillStyle=["#fda4af","#fde68a","#fff","#c4b5fd"][Math.floor(h*97)%4];for(let i=0;i<3;i++){g.beginPath();g.arc(a-14+i*13,b-4+((i*7)%9),2.4,0,7);g.fill()}}}}
 if(S&&scene==="field"){let lit=wl==="光"||S.prosperity>45;
@@ -261,7 +263,7 @@ if(decoAsset&&assetImage(decoAsset[0])){
  if(d.k==="portal"){let pulse=1+Math.sin(t/280)*.12;g.strokeStyle="rgba(216,180,254,.9)";g.lineWidth=3;g.beginPath();g.ellipse(d.a,d.b+18,38*pulse,12*pulse,0,0,7);g.stroke();portalLabel(g,d.a,d.b,t)}
  if(d.k==="temple"){g.fillStyle="#fde68a";g.font="20px sans-serif";g.textAlign="center";g.fillText("✦",d.a,d.b-58)}
 }else if(d.k==="tree")tree(g,d.a,d.b,d.s,t);else if(d.k==="rock")rock(g,d.a,d.b,d.s);else if(d.k==="house")house(g,d.a,d.b,d.s,d.roof,d.lit);else if(d.k==="portal")portal(g,d.a,d.b,t);
-else if(d.k==="crystal"){g.fillStyle="rgba(0,0,0,.3)";g.beginPath();g.ellipse(d.a,d.b+8,24,7,0,0,7);g.fill();g.fillStyle=ELEM_COLOR[mp.elem];g.globalAlpha=.88;[[-14,28],[0,44],[14,32]].forEach(c=>{g.beginPath();g.moveTo(d.a+c[0]-8,d.b+8);g.lineTo(d.a+c[0],d.b-c[1]);g.lineTo(d.a+c[0]+9,d.b+8);g.closePath();g.fill()});g.globalAlpha=1;g.fillStyle="rgba(255,255,255,.75)";g.beginPath();g.arc(d.a,d.b-28,3,0,7);g.fill()}
+else if(d.k==="crystal"){g.fillStyle="rgba(0,0,0,.3)";g.beginPath();g.ellipse(d.a,d.b+8,24,7,0,0,7);g.fill();g.fillStyle=scene==="star"?"#facc15":ELEM_COLOR[mp.elem];g.globalAlpha=.88;[[-14,28],[0,44],[14,32]].forEach(c=>{g.beginPath();g.moveTo(d.a+c[0]-8,d.b+8);g.lineTo(d.a+c[0],d.b-c[1]);g.lineTo(d.a+c[0]+9,d.b+8);g.closePath();g.fill()});g.globalAlpha=1;g.fillStyle="rgba(255,255,255,.75)";g.beginPath();g.arc(d.a,d.b-28,3,0,7);g.fill()}
 else if(d.k==="pillar"){g.fillStyle="rgba(0,0,0,.3)";g.beginPath();g.ellipse(d.a,d.b+10,25,8,0,0,7);g.fill();g.fillStyle="#a8a29e";g.fillRect(d.a-13,d.b-58,26,68);g.fillStyle="#d6d3d1";g.fillRect(d.a-18,d.b-66,36,12);g.fillRect(d.a-18,d.b+4,36,10);g.strokeStyle="#78716c";g.beginPath();g.moveTo(d.a-5,d.b-52);g.lineTo(d.a-5,d.b);g.moveTo(d.a+6,d.b-52);g.lineTo(d.a+6,d.b);g.stroke()}
 else if(d.k==="banner"){g.fillStyle="#44403c";g.fillRect(d.a-3,d.b-62,6,72);g.fillStyle="#7c2d12";g.fillRect(d.a+3,d.b-62,28,42);g.fillStyle="#fde68a";g.font="bold 15px sans-serif";g.textAlign="center";g.fillText("✦",d.a+17,d.b-36)}
 else if(d.k==="farm"){g.fillStyle="#a16207";g.beginPath();g.ellipse(d.a,d.b,36,17,0,0,7);g.fill();g.strokeStyle="#facc15";g.lineWidth=2;for(let i=-2;i<3;i++){g.beginPath();g.moveTo(d.a+i*12,d.b+8);g.quadraticCurveTo(d.a+i*12+Math.sin(t/300+i)*3,d.b-12,d.a+i*12+5,d.b-20);g.stroke()}}
@@ -284,12 +286,13 @@ if(cor>35){let fog=g.createLinearGradient(0,H*.35,0,H);fog.addColorStop(0,"rgba(
 g.fillStyle="rgba(216,180,254,.16)";for(let i=0;i<6;i++){let fx2=((i*260+t/55)%(W+300))-150;g.beginPath();g.ellipse(fx2,H*.68+i*22,130,24,0,0,7);g.fill()}}
 /* 小地圖：綠點主角、紅點怪、金點傳送門、白點影子 */
 {let mm=$("minimap");if(mm&&S){let mg=mm.getContext("2d"),mw=mm.width,mh=mm.height;
-mg.fillStyle=scene==="cave"?"#241d18":scene==="tower"?"#2c2740":"#33512e";mg.fillRect(0,0,mw,mh);
+mg.fillStyle=scene==="star"?"#3b2a5e":scene==="cave"?"#241d18":scene==="tower"?"#2c2740":"#33512e";mg.fillRect(0,0,mw,mh);
 mg.strokeStyle="rgba(255,255,255,.14)";for(let i=1;i<4;i++){mg.beginPath();mg.moveTo(mw*i/4,0);mg.lineTo(mw*i/4,mh);mg.moveTo(0,mh*i/4);mg.lineTo(mw,mh*i/4);mg.stroke()}
 let dot=(x,y,c,r)=>{mg.fillStyle=c;mg.beginPath();mg.arc(clamp((x+7)/14,0,1)*mw,clamp((y+6)/12,0,1)*mh,r,0,7);mg.fill()};
 dot(PORTAL.x,PORTAL.y,"#f3d98b",3.4);shadows.forEach(sh=>dot(sh.x,sh.y,"#e8e2d4",2.2));
-monsters.forEach(m=>dot(m.x,m.y,m.elite?"#ff7043":"#ef5350",m.elite?3:2.4));
+monsters.forEach(m=>dot(m.x,m.y,scene==="star"?"#facc15":m.elite?"#ff7043":"#ef5350",m.elite?3:2.4));
 dot(heroPos.x,heroPos.y,"#69f0ae",3.6);mg.strokeStyle="#fff";mg.lineWidth=1.2;mg.beginPath();mg.arc(clamp((heroPos.x+7)/14,0,1)*mw,clamp((heroPos.y+6)/12,0,1)*mh,5,0,7);mg.stroke()}}
+if(typeof teleportFlashUntil!=="undefined"&&t<teleportFlashUntil){let a=(teleportFlashUntil-t)/900;g.fillStyle=`rgba(216,180,254,${a*.55})`;g.fillRect(0,0,W,H);g.save();g.globalAlpha=Math.min(1,a*1.6);g.font="bold 34px sans-serif";g.textAlign="center";g.strokeStyle="rgba(0,0,0,.7)";g.lineWidth=6;g.strokeText(teleportBanner,W/2,H*.42);g.fillStyle="#fde68a";g.fillText(teleportBanner,W/2,H*.42);g.restore()}
 let vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.78);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.34)");g.fillStyle=vg;g.fillRect(0,0,W,H)}
 $("map").onclick=e=>{if(!S)return;let r=e.target.getBoundingClientRect(),mx=(e.clientX-r.left-view.ox)/view.scale,my=(e.clientY-r.top-view.oy)/view.scale;
 let[pa,pb]=iso(PORTAL.x,PORTAL.y);

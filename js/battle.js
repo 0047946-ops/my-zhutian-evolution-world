@@ -8,14 +8,17 @@ let band=document.createElement("div");band.className="wmBand";band.textContent=
 btn.className="wmNode "+type+(S.map===m.id?" current":"")+(locked?" locked":"");
 btn.innerHTML=`${locked?"🔒":MAP_TYPE[type].icon} ${m.name}<small>${MAP_TYPE[type].label} · ${ELEMS[m.elem]}屬性<br>傷害×${m.dmgMul} · 獎勵×${m.rewardMul}${locked?"<br>🔒 Lv"+m.lvMin+" 解鎖":(S.map===m.id?"<br>📍 目前地點":"")}</small>`;
 btn.title=locked?("需要 Lv"+m.lvMin+" 解鎖"):("前往"+m.name);btn.onclick=()=>{if(locked){toast("🔒 需要 Lv"+m.lvMin+" 才能前往"+m.name);beep(180,.12,"square",.04);return}closeWorldMap();setMap(m.id)};row.appendChild(btn)});c.appendChild(row)})}
-function setMap(i){if(!S||!MAPS[i])return;if(S.lv<MAPS[i].lvMin){toast("🔒 需要 Lv"+MAPS[i].lvMin+" 才能前往"+MAPS[i].name);return}S.map=i;S.mapElem=MAPS[i].elem;log("前往"+MAPS[i].name+"（"+MAPS[i].lvMin+"–"+MAPS[i].lvMax+"級"+MAP_TYPE[MAPS[i].type].label+"，主屬性 "+ELEMS[S.mapElem]+"，怪傷害×"+MAPS[i].dmgMul+"、獎勵×"+MAPS[i].rewardMul+"）");monsters=[];spawn();save()}
-function spawn(){let mp=MAPS[S.map]||MAPS[0];let pool=MONSTERS.filter(m=>(m.habitat===mp.type||m.habitat==="all")&&(m.elem===mp.elem||m.sub===mp.elem||Math.random()<.35));
-if(pool.length<5)pool=MONSTERS.filter(m=>m.habitat===mp.type||m.habitat==="all");
+function setMap(i){if(!S||!MAPS[i])return;if(S.lv<MAPS[i].lvMin){toast("🔒 需要 Lv"+MAPS[i].lvMin+" 才能前往"+MAPS[i].name);return}let wasWorld=S.inWorld;S.inWorld=false;S.map=i;S.mapElem=MAPS[i].elem;if(wasWorld)log("🌀 已離開星砂玄幻界，回到諸天中樞練功地圖");log("前往"+MAPS[i].name+"（"+MAPS[i].lvMin+"–"+MAPS[i].lvMax+"級"+MAP_TYPE[MAPS[i].type].label+"，主屬性 "+ELEMS[S.mapElem]+"，怪傷害×"+MAPS[i].dmgMul+"、獎勵×"+MAPS[i].rewardMul+"）");monsters=[];spawn();save()}
+function spawn(){let mp=MAPS[S.map]||MAPS[0];let pool;
+if(S.inWorld){/* 星砂玄幻界專屬怪池：光/混沌星砂系，與諸天中樞練功圖明顯不同 */
+pool=MONSTERS.filter(m=>["星砂小精靈","裂隙跳跳獸","混沌幼龍","星塔龍裔","諸天守門龍","虛空凝視者","奧術守衛","光羽天馬影","晨光史萊姆","聖光騎士影"].includes(m.name)||m.elem==="light"||m.elem==="chaos")}else{
+pool=MONSTERS.filter(m=>(m.habitat===mp.type||m.habitat==="all")&&(m.elem===mp.elem||m.sub===mp.elem||Math.random()<.35));
+if(pool.length<5)pool=MONSTERS.filter(m=>m.habitat===mp.type||m.habitat==="all")}
 let slots=[[-3.6,-1.8],[-1.2,-3.1],[1.5,-2.4],[3.8,-.8],[-2.4,1.2],[.6,.4],[3.2,2.2],[-4.2,3.4]];
 while(monsters.length<6){let sp=pool[ri(0,pool.length-1)],slot=slots[(monsters.length+ri(0,2))%slots.length],lv=clamp(mp.lvMin+ri(0,Math.max(1,mp.lvMax-mp.lvMin-1)),mp.lvMin,mp.lvMax),elite=Math.random()<.16;
 let max=Math.round((22+lv*12+S.corruption*.35)*mp.hpMul*(elite?1.55:1)*sp.scale);
-monsters.push({x:slot[0]+rnd(-.55,.55),y:slot[1]+rnd(-.45,.45),tx:slot[0]+rnd(-1.1,1.1),ty:slot[1]+rnd(-.9,.9),hp:max,max,elem:sp.elem,sub:sp.sub,lv,name:sp.name,shape:sp.shape,asset:sp.asset,color:sp.color,belly:sp.belly,scale:sp.scale*rnd(.9,1.12),elite,debuff:Math.random()<.25,dmgMul:mp.dmgMul,rewardMul:mp.rewardMul,labelDy:(monsters.length%3)*10})}
-shadows=[{x:-4.7,y:2.6,name:"影子商人·阿衡",style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:"影子旅人",style:2}]}
+monsters.push({x:slot[0]+rnd(-.55,.55),y:slot[1]+rnd(-.45,.45),tx:slot[0]+rnd(-1.1,1.1),ty:slot[1]+rnd(-.9,.9),hp:max,max,elem:sp.elem,sub:sp.sub,lv,name:(S.inWorld&&!sp.name.startsWith("星砂")?"星砂界·":"")+sp.name,shape:sp.shape,asset:sp.asset,color:sp.color,belly:sp.belly,scale:sp.scale*rnd(.9,1.12),elite,debuff:Math.random()<.25,dmgMul:mp.dmgMul,rewardMul:mp.rewardMul,labelDy:(monsters.length%3)*10})}
+shadows=S.inWorld?[{x:-4.7,y:2.6,name:"星砂居民·阿砂",style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:"星砂商人·衡",style:2}]:[{x:-4.7,y:2.6,name:"影子商人·阿衡",style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:"影子旅人",style:2}]}
 function gainExp(n,online){if(online!==false)session.exp+=n;S.exp+=n;while(S.exp>=expNeed(S.lv)){S.exp-=expNeed(S.lv);S.lv++;S.free+=2;S.maxhp+=12;S.hp=S.maxhp;burst(heroPos.x,heroPos.y,"#fde68a",26);fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:"#fde68a"});celebrate("🎉 升級 Lv"+S.lv+"！");beep(880,.18,"triangle",.07);setTimeout(()=>beep(1175,.22,"triangle",.07),130);log("升級！Lv"+S.lv+"，自由點+2（行為成長為主、自由點為輔）");
 if(S.lv>=10&&!S.graduated){S.graduated=true;S.seed={fire:S.trial.fire/2,ice:S.trial.ice/2};S.elem.fire+=S.seed.fire;S.elem.ice+=S.seed.ice;S.genTier=2;log("10級新手畢業：試用屬性保留一半成種子，市場開放，生成權限升至二階。編年史已記錄。");S.chronicle.push("脫離新手期");celebrate("🎓 新手畢業！市場與編輯器開放");burst(heroPos.x,heroPos.y,"#4ade80",40)}}}
 function kill(m){S.kills++;burst(m.x,m.y,m.elite?"#facc15":"#fca5a5",m.elite?30:16);beep(m.elite?330:440,.09,"square",.03);let weight=clamp(1+(m.lv-S.lv)*.25,.05,2)+(m.elite?.5:0);let fast=S.kills%20===0;
@@ -88,7 +91,17 @@ function price(mat){let base={"木材":5,"火晶":18,"冰晶":20,"毒囊":22,"�
 function trade(mat,buy){if(!S)return;if(!S.graduated){log("市場尚未開放：先打後商，10級新手畢業後開放。");render();return}
 let p=price(mat);if(buy){if(S.coins<p)return log("遊戲幣不足");S.coins-=p;S.bag[mat]++}else{if(!S.bag[mat])return log("沒有可賣材料");S.bag[mat]--;S.coins+=p}
 log((buy?"買入":"賣出")+mat+"，影子交易所成交 "+p+" 幣（系統補貨錨定，商人無法囤貨壟斷）");save()}
-function enterWorld(){if(!S)return;S.inWorld=!S.inWorld;let msg=S.inWorld?"🌀 已傳送進範例玩家世界「星砂玄幻界」：打怪可得特產，聲望獨立計算。再點傳送門回諸天中樞。":"🌀 已帶著白名單特產回到諸天中樞。再點傳送門可前往範例玩家世界。";log(msg);toast(msg);save();render()}
+let teleportFlashUntil=0,teleportBanner="";
+function enterWorld(){if(!S)return;S.inWorld=!S.inWorld;
+monsters=[];spawn(); /* 換世界就換怪：清掉舊圖怪物，依新世界怪池重刷 */
+heroPos.x=PORTAL.x+1.2;heroPos.y=PORTAL.y+1.2;patrol.x=heroPos.x;patrol.y=heroPos.y;
+teleportFlashUntil=Date.now()+900;teleportBanner=S.inWorld?"🌀 星砂玄幻界":"🏠 諸天中樞";
+burst(PORTAL.x,PORTAL.y,S.inWorld?"#facc15":"#7dd3fc",40);burst(heroPos.x,heroPos.y,"#c084fc",30);
+fx.push({kind:"ring",x:PORTAL.x,y:PORTAL.y,t0:Date.now(),color:S.inWorld?"#facc15":"#7dd3fc"});
+fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now()+150,color:"#c084fc"});
+celebrate(S.inWorld?"🌀 傳送完成：星砂玄幻界":"🏠 傳送完成：回到諸天中樞");
+let msg=S.inWorld?"🌀 已傳送進範例玩家世界「星砂玄幻界」：星砂荒原、星砂系怪物、特產星砂、聲望獨立計算。再點傳送門回諸天中樞。":"🌀 已帶著白名單特產回到諸天中樞練功地圖。再點傳送門可前往星砂玄幻界。";
+log(msg);toast(msg);save();render()}
 function usePortal(){if(!S){toast("先建立人物，再使用諸天中樞傳送門");return}
 heroPos.x=PORTAL.x+1.1;heroPos.y=PORTAL.y+1.1;patrol.x=heroPos.x;patrol.y=heroPos.y;
 burst(PORTAL.x,PORTAL.y,"#c084fc",26);burst(heroPos.x,heroPos.y,"#7dd3fc",18);

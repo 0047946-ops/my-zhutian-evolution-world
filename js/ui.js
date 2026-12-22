@@ -11,7 +11,7 @@ $("leftBody").innerHTML=`<b>Lv${S.lv}</b> ${S.blind?"盲盒人物":"明牌人物
 🌍 世界線 <b>${wl}</b>　腐敗 ${S.corruption.toFixed(0)}　繁榮 ${S.prosperity.toFixed(0)}<br>
 👑 日王階梯 ${S.bossLadder}（勝${S.bossWins}/敗${S.bossLosses}）<br>
 <span class="small">${STATS.map((n,i)=>n+S.stats[i].toFixed(0)).join(" · ")}</span>`;
-$("mapTitle").textContent=`🗺️ ${S.inWorld?"星砂玄幻界":MAPS[S.map].name} ${MAPS[S.map].lvMin}–${MAPS[S.map].lvMax}級${MAP_TYPE[MAPS[S.map].type].label} · ${ELEMS[S.mapElem]}屬性 · 傷害×${MAPS[S.map].dmgMul}/獎勵×${MAPS[S.map].rewardMul}${S.announced?" · 📣明日演化→"+ELEMS[S.tomorrowElem]:" · 📣演化不分日夜"}`;
+$("mapTitle").textContent=S.inWorld?`🌀 星砂玄幻界（玩家世界）· 星砂荒原 · 光／混沌屬性 · 特產：星砂 · 聲望獨立 · 點傳送門回諸天中樞`:`🗺️ ${MAPS[S.map].name} ${MAPS[S.map].lvMin}–${MAPS[S.map].lvMax}級${MAP_TYPE[MAPS[S.map].type].label} · ${ELEMS[S.mapElem]}屬性 · 傷害×${MAPS[S.map].dmgMul}/獎勵×${MAPS[S.map].rewardMul}${S.announced?" · 📣明日演化→"+ELEMS[S.tomorrowElem]:" · 📣演化不分日夜"}`;
 $("mapEff").textContent=`效率 經驗${Math.round(perMin(session.exp)*10)}/10分 · 幣${Math.round(perMin(session.coins)*10)}/10分`;
 $("top").innerHTML=`Lv${S.lv}｜遊戲幣 ${S.coins}｜擊殺 ${S.kills}｜世界線 <b>${wl}</b>`;
 $("statusbar").innerHTML=`<b>Lv${S.lv}</b><span class="expwrap"><span class="expbar"><i style="width:${clamp(S.exp/(expNeed(S.lv))*100,0,100)}%"></i></span></span><span>經驗 ${S.exp}/${expNeed(S.lv)}</span><span>🪙 ${S.coins}</span><span>⚔️ 擊殺 ${S.kills}</span><span>📈 每分鐘 經驗 ${perMin(session.exp)}／幣 ${perMin(session.coins)}／擊殺 ${perMin(session.kills)}</span><span>世界線 <b>${wl}</b></span>`;
@@ -21,7 +21,7 @@ let hpP=clamp(S.hp/S.maxhp*100,0,100),mpP=clamp(mpNow/mpMax*100,0,100);
 $("phHp").style.width=hpP+"%";$("phHpTxt").textContent=`HP ${Math.ceil(S.hp)} / ${S.maxhp}`;
 $("phMp").style.width=mpP+"%";$("phMpTxt").textContent=`MP ${mpNow} / ${mpMax}`;
 let exP=clamp(S.exp/expNeed(S.lv)*100,0,100);$("phExp").style.width=exP+"%";$("phExpTxt").textContent="EXP "+exP.toFixed(1)+"%";
-$("minimapTitle").textContent=MAPS[S.map].name}
+$("minimapTitle").textContent=S.inWorld?"🌀 星砂玄幻界":MAPS[S.map].name;let pb=$("portalBtn");if(pb)pb.textContent=S.inWorld?"🌀 回諸天中樞":"🌀 傳送：星砂玄幻界"}
 let tgt=monsters[0];$("targetBar").innerHTML=tgt?`🎯 ${tgt.elite?"👑 精英 ":""}${tgt.name} Lv${tgt.lv} · ${ELEMS[tgt.elem]}屬性 · 副 ?<div class="bar"><i style="width:${clamp(tgt.hp/tgt.max*100,0,100)}%"></i></div>${Math.max(0,Math.ceil(tgt.hp))}/${tgt.max}`:"🎯 尋找怪物中…";
 $("statusIcons").innerHTML=[`🌍 ${wl}之線`,`🩸 腐敗 ${S.corruption.toFixed(0)}`,`🏡 繁榮 ${S.prosperity.toFixed(0)}`,S.fusions&&S.fusions.length?"✨ "+S.fusions[S.fusions.length-1]:"",heroTitle()?"🏷️ "+heroTitle():"",expGainMul(S.lv)<1?"📉 50後經驗獲取×"+expGainMul(S.lv)+"（需求封頂）":"",boostMul("exp")>1?"🧪 經驗×"+boostMul("exp")+" 剩"+boostRemainMin("exp")+"分":"",boostMul("elem")>1?"🌈 屬性×"+boostMul("elem")+" 剩"+boostRemainMin("elem")+"分":"",boostMul("equip")>1?"🗡️ 成長×"+boostMul("equip")+" 剩"+boostRemainMin("equip")+"分":""].filter(Boolean).map(x=>`<span>${x}</span>`).join("");
 $("skillBtns").innerHTML=["重擊","重矢","能量球","盾擊"].map(k=>`<button class="skillBtn ${heroAnim.skill===k?"on":""}" onclick="castSkill('${k}')" title="${k}"><span>${{重擊:"⚔️",重矢:"🏹",能量球:"🔮",盾擊:"🛡️"}[k]}</span><small>${k}</small></button>`).join("");

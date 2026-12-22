@@ -1,7 +1,8 @@
 /* 商城（Zhang 定案：只賣外觀與練級道具，遊戲幣購買、無真現金）
    外觀買了實際換上：人物光環/配件、武器特效顏色、稱號顯示在頭頂。
-   練級道具限時加成、不疊加同類、價格隨等級走，後期不會變免費；
-   加成只在在線擊殺生效，離線結算不吃，避免買一次掛 12 小時。 */
+   練級道具限時加成、不疊加同類、價格隨等級走，後期不會變免費。
+   Zhang 定案：離線掛機不吃加倍、加倍時間離線停止（只扣線上時間）；
+   每種加倍每日最多吃 4 次（2 小時），加倍是衝刺選擇、不是常駐。 */
 const SHOP_COSMETICS=[
  /* 人物外觀 */
  {id:"outfit-novice",cat:"outfit",icon:"🧣",name:"新手披風",price:0,color:"#dc2626",desc:"開局披風，免費。"},
@@ -23,23 +24,41 @@ const SHOP_COSMETICS=[
  {id:"title-zhutian",cat:"title",icon:"🌌",name:"諸天中樞之主",price:25000,desc:"頂階稱號，頭頂金字。"}
 ];
 const SHOP_BOOSTS=[
- {id:"exp50",icon:"✨",name:"經驗加成 +50%（30分鐘）",kind:"exp",mul:1.5,mins:30,pricePerLv:600,desc:"在線擊殺經驗×1.5。價格隨等級走（600×等級），同類不疊加、再買延長。"},
- {id:"exp100",icon:"🌟",name:"經驗加成 +100%（30分鐘）",kind:"exp",mul:2,mins:30,pricePerLv:1500,desc:"在線擊殺經驗×2。與 +50% 同類不疊加，取較高者。"},
- {id:"elem50",icon:"🌈",name:"屬性累積 +50%（30分鐘）",kind:"elem",mul:1.5,mins:30,pricePerLv:500,desc:"打怪屬性累積×1.5，融合更快。"},
- {id:"equip50",icon:"🗡️",name:"裝備成長 +50%（30分鐘）",kind:"equip",mul:1.5,mins:30,pricePerLv:500,desc:"裝備擊殺成長進度×1.5，不用卷、只是養得快一點。"}
+ {id:"exp50",icon:"✨",name:"經驗加成 +50%（30分鐘）",kind:"exp",mul:1.5,mins:30,pricePerLv:600,desc:"在線擊殺經驗×1.5，離線停表不吃。價格隨等級走（600×等級），同類不疊加、再買延長，每日上限4次。"},
+ {id:"exp100",icon:"🌟",name:"經驗加成 +100%（30分鐘）",kind:"exp",mul:2,mins:30,pricePerLv:1500,desc:"在線擊殺經驗×2，離線停表不吃。與 +50% 同類不疊加取較高、共用每日上限4次。"},
+ {id:"elem50",icon:"🌈",name:"屬性累積 +50%（30分鐘）",kind:"elem",mul:1.5,mins:30,pricePerLv:500,desc:"在線打怪屬性累積×1.5，離線停表不吃，每日上限4次。"},
+ {id:"equip50",icon:"🗡️",name:"裝備成長 +50%（30分鐘）",kind:"equip",mul:1.5,mins:30,pricePerLv:500,desc:"在線裝備擊殺成長進度×1.5，離線停表不吃，每日上限4次。"}
 ];
 const SHOP_CAT_LABEL={outfit:"🧑 人物外觀",fx:"⚔️ 武器特效",title:"🏷️ 稱號"};
-function defaultShop(){return{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,until:0},elem:{mul:1,until:0},equip:{mul:1,until:0}}}}
+const BOOST_DAILY_CAP=4; /* 每種加倍每日最多吃 4 次×30分=2小時 */
+function defaultShop(){return{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}}}
 function ensureShop(){if(!S.shop||typeof S.shop!=="object")S.shop=defaultShop();
 let d=defaultShop();if(!Array.isArray(S.shop.owned))S.shop.owned=d.owned;
 d.owned.forEach(id=>{if(!S.shop.owned.includes(id))S.shop.owned.push(id)});
 S.shop.equipped=Object.assign({},d.equipped,S.shop.equipped);
-S.shop.boosts=S.shop.boosts||{};["exp","elem","equip"].forEach(k=>{let b=S.shop.boosts[k];if(!b||!(b.mul>=1)||!(b.until>=0))S.shop.boosts[k]={mul:1,until:0}});
+S.shop.boosts=S.shop.boosts||{};["exp","elem","equip"].forEach(k=>{let b=S.shop.boosts[k];
+if(!b||!(b.mul>=1))b=S.shop.boosts[k]={mul:1,remainSec:0};
+/* 舊存檔 until 牆鐘時間 → 剩餘秒數：以存檔時刻 S.last 為基準換算，
+   離線那段不扣（加倍離線停止），回來還剩多少就是多少。 */
+if(!(b.remainSec>=0)){let base=S.last||Date.now();b.remainSec=b.until>base?Math.min(7200,(b.until-base)/1000):0}
+delete b.until;if(b.remainSec<=0){b.remainSec=0;b.mul=1}});
+if(!S.shop.boostUsed||typeof S.shop.boostUsed!=="object")S.shop.boostUsed={exp:0,elem:0,equip:0};
+["exp","elem","equip"].forEach(k=>{if(!(S.shop.boostUsed[k]>=0))S.shop.boostUsed[k]=0});
+if(typeof S.shop.boostDay!=="string")S.shop.boostDay="";
 return S.shop}
+function boostDayReset(){ensureShop();let today=new Date().toDateString();
+if(S.shop.boostDay!==today){S.shop.boostDay=today;S.shop.boostUsed={exp:0,elem:0,equip:0}}
+return S.shop.boostUsed}
+let boostTickAt=0;
+/* 加倍只扣線上時間：戰鬥 tick 呼叫，頁面隱藏/暫停不扣；離線結算完全不碰。 */
+function tickBoosts(){if(!S)return;let now=Date.now();
+if(!boostTickAt||paused||(typeof document!=="undefined"&&document.hidden)){boostTickAt=now;return}
+let dt=Math.min(5,(now-boostTickAt)/1000);boostTickAt=now;if(dt<=0)return;ensureShop();
+["exp","elem","equip"].forEach(k=>{let b=S.shop.boosts[k];if(b.remainSec>0){b.remainSec=Math.max(0,b.remainSec-dt);if(b.remainSec<=0)b.mul=1}})}
 function shopItem(id){return SHOP_COSMETICS.find(x=>x.id===id)}
 function equippedItem(cat){if(!S)return null;ensureShop();return shopItem(S.shop.equipped[cat])}
-function boostMul(kind){if(!S)return 1;ensureShop();let b=S.shop.boosts[kind];return b&&Date.now()<b.until?b.mul:1}
-function boostRemainMin(kind){if(!S)return 0;ensureShop();return Math.max(0,Math.ceil((S.shop.boosts[kind].until-Date.now())/60000))}
+function boostMul(kind){if(!S)return 1;ensureShop();let b=S.shop.boosts[kind];return b&&b.remainSec>0?b.mul:1}
+function boostRemainMin(kind){if(!S)return 0;ensureShop();return Math.max(0,Math.ceil(S.shop.boosts[kind].remainSec/60))}
 function boostPrice(b){return b.pricePerLv*Math.max(1,S?S.lv:1)}
 function buyCosmetic(id){if(!S)return;ensureShop();let it=shopItem(id);if(!it)return;
 if(S.shop.owned.includes(id)){equipCosmetic(id);return}
@@ -54,16 +73,16 @@ if(!S.shop.owned.includes(id)){buyCosmetic(id);return}
 S.shop.equipped[it.cat]=id;burst(heroPos.x,heroPos.y,it.color||"#fde68a",18);
 log("🛍️ 換上外觀："+it.icon+" "+it.name);toast("已換上 "+it.icon+" "+it.name);save()}
 function buyBoost(id){if(!S)return;ensureShop();let b=SHOP_BOOSTS.find(x=>x.id===id);if(!b)return;
-let price=boostPrice(b),cur=S.shop.boosts[b.kind],now=Date.now();
+let used=boostDayReset(),price=boostPrice(b),cur=S.shop.boosts[b.kind];
+if(used[b.kind]>=BOOST_DAILY_CAP){toast("今日"+b.name.split("（")[0]+"已吃滿 "+BOOST_DAILY_CAP+" 次（每日上限），明天再來");log("商城：今日加倍已達每日上限 "+BOOST_DAILY_CAP+" 次，不賣——加倍是衝刺、不是常駐");render();return}
 if(S.coins<price){toast("遊戲幣不足："+b.name+" 需要 "+price+" 幣（現有 "+S.coins+"）");log("商城：遊戲幣不足，買不起"+b.name+"（"+price+"幣）");render();return}
-let remainMin=cur.until>now?(cur.until-now)/60000:0;
-if(remainMin>=120){toast("同類加成剩餘已達上限 2 小時，先用完再買");return}
-S.coins-=price;
-let base=Math.max(now,cur.until),newUntil=Math.min(base+b.mins*60000,now+120*60000);
-cur.until=newUntil;cur.mul=Math.max(now<newUntil?b.mul:1,remainMin>0?cur.mul:1,b.mul);
+if(cur.remainSec>=120*60){toast("同類加成剩餘已達上限 2 小時，先用完再買");return}
+S.coins-=price;used[b.kind]++;
+cur.mul=cur.remainSec>0?Math.max(cur.mul,b.mul):b.mul;
+cur.remainSec=Math.min(cur.remainSec+b.mins*60,120*60);
 burst(heroPos.x,heroPos.y,"#4ade80",24);beep(880,.15,"triangle",.06);
-log("🛍️ 商城啟用練級道具："+b.icon+" "+b.name+"（-"+price+"幣，剩 "+S.coins+"，同類不疊加、剩餘約 "+boostRemainMin(b.kind)+" 分鐘，在線擊殺生效）");
-toast(b.icon+" "+b.name+" 已啟用");save()}
+log("🛍️ 商城啟用練級道具："+b.icon+" "+b.name+"（-"+price+"幣，剩 "+S.coins+"，今日第 "+used[b.kind]+"/"+BOOST_DAILY_CAP+" 次；剩餘約 "+boostRemainMin(b.kind)+" 分鐘，只扣線上時間、離線停表不吃）");
+toast(b.icon+" "+b.name+" 已啟用（今日 "+used[b.kind]+"/"+BOOST_DAILY_CAP+"）");save()}
 function heroTitle(){let t=S&&equippedItem("title");return t&&t.id!=="title-none"?t.name:""}
 function heroLabel(){let t=heroTitle();return (t?"【"+t+"】":"")+"你 Lv"+(S?S.lv:1)}
 function fxColors(){let f=S&&equippedItem("fx");return f?[f.color,f.color2||f.color]:["#38bdf8","#c084fc"]}
@@ -98,8 +117,8 @@ let html=`<div class="small">${incomeNote}</div>`;
 html+=`<h4>${SHOP_CAT_LABEL[cat]}</h4><div class="shopGrid">`+SHOP_COSMETICS.filter(x=>x.cat===cat).map(it=>{
 let owned=S.shop.owned.includes(it.id),eq=S.shop.equipped[cat]===it.id,afford=S.coins>=it.price;
 return `<div class="shopCard${eq?" equipped":""}"><div class="shopIcon">${it.icon}</div><b>${it.name}</b>${eq?' <span class="good">穿戴中</span>':owned?' <span class="small">已擁有</span>':""}<br><span class="small">${it.desc}</span><br><button class="${eq?"alt":afford?"gold":"alt"}" onclick="${owned?"equipCosmetic":"buyCosmetic"}('${it.id}')">${eq?"穿戴中":owned?"換上":"🪙 "+it.price+" 幣買入並換上"+(afford?"":"（幣不足）")}</button></div>`}).join("")+"</div>"});
-html+=`<h4>🧪 練級道具（限時加成，在線擊殺生效）</h4><div class="shopGrid">`+SHOP_BOOSTS.map(b=>{
+let usedToday=boostDayReset();html+=`<h4>🧪 練級道具（限時加成，只吃線上時間、離線停表；每種每日上限 ${BOOST_DAILY_CAP} 次）</h4><div class="small">今日已吃：經驗 ${usedToday.exp}/${BOOST_DAILY_CAP} · 屬性 ${usedToday.elem}/${BOOST_DAILY_CAP} · 裝備成長 ${usedToday.equip}/${BOOST_DAILY_CAP}。經驗難度倍率已把加倍算進去，全天吃滿也只是原本節奏。</div><div class="shopGrid">`+SHOP_BOOSTS.map(b=>{
 let price=boostPrice(b),remain=boostRemainMin(b.kind),active=remain>0&&S.shop.boosts[b.kind].mul>=b.mul,afford=S.coins>=price;
 return `<div class="shopCard${active?" equipped":""}"><div class="shopIcon">${b.icon}</div><b>${b.name}</b>${active?' <span class="good">生效中 剩'+remain+'分</span>':remain>0?' <span class="small">同類生效中 剩'+remain+'分</span>':""}<br><span class="small">${b.desc}</span><br><button class="${afford?"gold":"alt"}" onclick="buyBoost('${b.id}')">🪙 ${price} 幣購買並啟用${afford?"":"（幣不足）"}</button></div>`}).join("")+"</div>";
-html+=`<div class="small">加成剩餘：經驗 ${boostRemainMin("exp")} 分（×${boostMul("exp")}）· 屬性 ${boostRemainMin("elem")} 分（×${boostMul("elem")}）· 裝備成長 ${boostRemainMin("equip")} 分（×${boostMul("equip")}）。離線結算不吃加成，買了就上線打。</div>`;
+html+=`<div class="small">加成剩餘：經驗 ${boostRemainMin("exp")} 分（×${boostMul("exp")}）· 屬性 ${boostRemainMin("elem")} 分（×${boostMul("elem")}）· 裝備成長 ${boostRemainMin("equip")} 分（×${boostMul("equip")}）。離線結算不吃加成、加倍時間離線停止，回來剩多少就是多少。</div>`;
 el.innerHTML=html}

@@ -22,7 +22,7 @@ function code(){return "P815-"+Math.random().toString(36).slice(2,10).toUpperCas
 function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a[i]<16){a[i]++;left--}}return a}
 function fresh(bl){let st=bl?blind():Array(6).fill(10);return {v:1,personal:code(),blind:bl,visualMode:visualMode(),stats:st,free:0,lv:1,exp:0,coins:50,hp:100,maxhp:100,kills:0,map:0,paused:false,
 skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
-bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:{"諸天特產·星砂":0},collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,until:0},elem:{mul:1,until:0},equip:{mul:1,until:0}}},
+bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:{"諸天特產·星砂":0},collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}},
 corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
 rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},inWorld:false,mapVersion:2,auto:{healPct:35,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞。先打怪，商人與市場之後才長出來。"],chronicle:[]}}
 function sign(o){let s=JSON.stringify(o)+o.personal,h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(16)}
@@ -36,7 +36,7 @@ if(data.mapVersion!==2){out.map=[0,3,6][data.map]||0;out.mapVersion=2;out.mapEle
 if(!MAPS[out.map])out.map=0;
 if(!data.equipFixV1){out.equipFixV1=true;let avg=Math.floor((out.equip.weapon+out.equip.armor)/2);["shield","acc"].forEach(k=>{if(out.equip[k]<avg)out.equip[k]=avg})}
 if(!out.repQuest||typeof out.repQuest!=="object")out.repQuest={day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0};
-if(typeof ensureShop==="function"){S=out;ensureShop()}else if(!out.shop)out.shop={owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,until:0},elem:{mul:1,until:0},equip:{mul:1,until:0}}};
+if(typeof ensureShop==="function"){S=out;ensureShop()}else if(!out.shop)out.shop={owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}};
 out.visualMode=(data.visualMode==="normal"||data.visualMode==="q")?data.visualMode:visualMode();applyVisualMode(out.visualMode,false);
 if(!out.wlLine)out.wlLine=rawWorldline(out);if(out.wlCandidate===undefined)out.wlCandidate="";if(!(out.wlCandidateMin>=0))out.wlCandidateMin=0;
 return out}
@@ -66,10 +66,13 @@ function log(m){let line=new Date().toLocaleTimeString()+" "+m;S.log.unshift(lin
 if(SYS_RE.test(m)){if(!S.sysLog)S.sysLog=[];S.sysLog.unshift(line);S.sysLog=S.sysLog.slice(0,40)}
 if(/畢業|升級|建成|公告|離線結算|學會|融合/.test(m))toast(m.length>46?m.slice(0,46)+"…":m)}
 /* 經驗節奏（Zhang 定案）：基礎需求 lv×100（1級100、2級200，以此類推）；
-   1–10 級正常獲取；之後每 10 級難度倍增（×4）——
-   11–20 ×20、21–30 ×80、31–40 ×320、41–50 ×1280、51–60 ×5120，依此類推。
+   1–10 級正常獲取；之後每 10 級難度倍增（×4），且倍率已把商城加倍算進去
+   （Zhang：有加倍等於沒經驗難度）——整體再×2 對沖最高經驗加倍×2：
+   11–20 ×40、21–30 ×160、31–40 ×640、41–50 ×2560、51–60 ×10240，依此類推。
+   全天吃滿×2 加倍也只是回到原本週數節奏，不會一天畢業；
+   加倍另有每日上限且離線停表不吃，實際比全天加倍更慢。
    離線經驗同走 gainExp→expNeed，同步適用，不另開後門。 */
-function expNeed(lv){if(lv<=10)return lv*100;let seg=Math.floor((lv-1)/10);return Math.round(lv*100*20*Math.pow(4,seg-1))}
+function expNeed(lv){if(lv<=10)return lv*100;let seg=Math.floor((lv-1)/10);return Math.round(lv*100*40*Math.pow(4,seg-1))}
 function atk(){return 8+S.stats[0]*1.2+S.equip.weapon*2+S.equip.acc*.8+Object.values(S.elem).reduce((a,b)=>a+b,0)*.15+(S.graduated?0:6)}
 function def(){return 2+S.stats[1]*.5+S.equip.armor*1.5+S.equip.shield*1.2}
 /* 世界線慣性（Zhang：一個下午跑過重生/混沌/光太快）：

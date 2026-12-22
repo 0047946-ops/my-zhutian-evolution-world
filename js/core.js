@@ -61,7 +61,10 @@ const SYS_RE=/公告|畢業|升級|建成|交易所|市場|存檔|離線|認證|
 function log(m){let line=new Date().toLocaleTimeString()+" "+m;S.log.unshift(line);S.log=S.log.slice(0,40);
 if(SYS_RE.test(m)){if(!S.sysLog)S.sysLog=[];S.sysLog.unshift(line);S.sysLog=S.sysLog.slice(0,40)}
 if(/畢業|升級|建成|公告|離線結算|學會|融合/.test(m))toast(m.length>46?m.slice(0,46)+"…":m)}
-function expNeed(lv){return lv<10?lv*80:Math.round(lv*80*(1+Math.pow(lv-9,2)*0.2))}
+/* 經驗節奏（Zhang 定案）：1–10 級正常獲取；之後每 10 級難度倍增（×4）——
+   11–20 ×20、21–30 ×80、31–40 ×320、41–50 ×1280、51–60 ×5120，依此類推。
+   離線經驗同走 gainExp→expNeed，同步適用，不另開後門。 */
+function expNeed(lv){if(lv<=10)return lv*80;let seg=Math.floor((lv-1)/10);return Math.round(lv*80*20*Math.pow(4,seg-1))}
 function atk(){return 8+S.stats[0]*1.2+S.equip.weapon*2+S.equip.acc*.8+Object.values(S.elem).reduce((a,b)=>a+b,0)*.15+(S.graduated?0:6)}
 function def(){return 2+S.stats[1]*.5+S.equip.armor*1.5+S.equip.shield*1.2}
 function worldline(){if(S.corruption>=85)return"裂隙";if(S.corruption>=65)return"災厄";if(S.corruption>=45)return"混沌";if(S.prosperity<20)return"廢墟";if(S.corruption<=15&&S.prosperity>=55)return"光";return"重生"}

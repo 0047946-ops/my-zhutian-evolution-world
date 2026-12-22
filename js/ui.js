@@ -6,7 +6,7 @@ let mpMax=50+S.stats[3]*5,mpNow=Math.round(mpMax*(0.55+0.45*Math.sin(Date.now()/
 $("leftBody").innerHTML=`<b>Lv${S.lv}</b> ${S.blind?"盲盒人物":"明牌人物"}${S.graduated?" · 🎓已畢業":" · 🌱新手期"}
 <div class="vital">❤️ 生命 ${Math.ceil(S.hp)}/${S.maxhp}<div class="bar"><i style="width:${clamp(S.hp/S.maxhp*100,0,100)}%"></i></div></div>
 <div class="vital mp">🔷 精神力 ${mpNow}/${mpMax}<div class="bar"><i style="width:${mpNow/mpMax*100}%"></i></div></div>
-<div class="vital exp">✨ 經驗 ${S.exp}/${S.lv*80}<div class="bar"><i style="width:${clamp(S.exp/(S.lv*80)*100,0,100)}%"></i></div></div>
+<div class="vital exp">✨ 經驗 ${S.exp}/${expNeed(S.lv)}<div class="bar"><i style="width:${clamp(S.exp/(expNeed(S.lv))*100,0,100)}%"></i></div></div>
 🪙 遊戲幣 ${S.coins}　⚔️ 擊殺 ${S.kills}<br>攻擊 ${atk().toFixed(1)}　防禦 ${def().toFixed(1)}<br>
 🌍 世界線 <b>${wl}</b>　腐敗 ${S.corruption.toFixed(0)}　繁榮 ${S.prosperity.toFixed(0)}<br>
 👑 日王階梯 ${S.bossLadder}（勝${S.bossWins}/敗${S.bossLosses}）<br>
@@ -14,7 +14,7 @@ $("leftBody").innerHTML=`<b>Lv${S.lv}</b> ${S.blind?"盲盒人物":"明牌人物
 $("mapTitle").textContent=`🗺️ ${S.inWorld?"星砂玄幻界":MAPS[S.map].name} ${MAPS[S.map].lvMin}–${MAPS[S.map].lvMax}級${MAP_TYPE[MAPS[S.map].type].label} · ${ELEMS[S.mapElem]}屬性 · 傷害×${MAPS[S.map].dmgMul}/獎勵×${MAPS[S.map].rewardMul}${S.announced?" · 📣明日演化→"+ELEMS[S.tomorrowElem]:" · 📣演化不分日夜"}`;
 $("mapEff").textContent=`效率 經驗${Math.round(perMin(session.exp)*10)}/10分 · 幣${Math.round(perMin(session.coins)*10)}/10分`;
 $("top").innerHTML=`Lv${S.lv}｜遊戲幣 ${S.coins}｜擊殺 ${S.kills}｜世界線 <b>${wl}</b>`;
-$("statusbar").innerHTML=`<b>Lv${S.lv}</b><span class="expwrap"><span class="expbar"><i style="width:${clamp(S.exp/(S.lv*80)*100,0,100)}%"></i></span></span><span>經驗 ${S.exp}/${S.lv*80}</span><span>🪙 ${S.coins}</span><span>⚔️ 擊殺 ${S.kills}</span><span>📈 每分鐘 經驗 ${perMin(session.exp)}／幣 ${perMin(session.coins)}／擊殺 ${perMin(session.kills)}</span><span>世界線 <b>${wl}</b></span>`;
+$("statusbar").innerHTML=`<b>Lv${S.lv}</b><span class="expwrap"><span class="expbar"><i style="width:${clamp(S.exp/(expNeed(S.lv))*100,0,100)}%"></i></span></span><span>經驗 ${S.exp}/${expNeed(S.lv)}</span><span>🪙 ${S.coins}</span><span>⚔️ 擊殺 ${S.kills}</span><span>📈 每分鐘 經驗 ${perMin(session.exp)}／幣 ${perMin(session.coins)}／擊殺 ${perMin(session.kills)}</span><span>世界線 <b>${wl}</b></span>`;
 let tgt=monsters[0];$("targetBar").innerHTML=tgt?`🎯 ${tgt.elite?"👑 精英 ":""}${tgt.name} Lv${tgt.lv} · ${ELEMS[tgt.elem]}屬性 · 副 ?<div class="bar"><i style="width:${clamp(tgt.hp/tgt.max*100,0,100)}%"></i></div>${Math.max(0,Math.ceil(tgt.hp))}/${tgt.max}`:"🎯 尋找怪物中…";
 $("statusIcons").innerHTML=[`🌍 ${wl}之線`,`🩸 腐敗 ${S.corruption.toFixed(0)}`,`🏡 繁榮 ${S.prosperity.toFixed(0)}`,S.fusions&&S.fusions.length?"✨ "+S.fusions[S.fusions.length-1]:""].filter(Boolean).map(x=>`<span>${x}</span>`).join("");
 $("skillbar").innerHTML=["重擊","重矢","能量球","盾擊"].map(k=>`<span class="${heroAnim.skill===k?"on":""}">${{重擊:"⚔️",重矢:"🏹",能量球:"🔮",盾擊:"🛡️"}[k]} ${k} ×${S.skills[k]||0}</span>`).join("");
@@ -28,15 +28,15 @@ $("offHist").innerHTML=(S.offHist&&S.offHist.length)?S.offHist.map(h=>`<div clas
 renderDex();
 $("editorLock").classList.toggle("hidden",!!S.graduated);$("editorBody").classList.toggle("hidden",!S.graduated);
 $("announce").textContent=S.announced?`世界公告：明天地圖開始演化，主屬性可能翻轉為${ELEMS[S.tomorrowElem]}（王的修飾屬性不劇透）`:"世界公告：演化不分日夜，快慢都會影響。";
-$("hero").innerHTML=`生命 <div class="bar"><i style="width:${clamp(S.hp/S.maxhp*100,0,100)}%"></i></div>${Math.ceil(S.hp)}/${S.maxhp}　攻擊 ${atk().toFixed(1)}　防禦 ${def().toFixed(1)}　經驗 ${S.exp}/${S.lv*80}<br>
+$("hero").innerHTML=`生命 <div class="bar"><i style="width:${clamp(S.hp/S.maxhp*100,0,100)}%"></i></div>${Math.ceil(S.hp)}/${S.maxhp}　攻擊 ${atk().toFixed(1)}　防禦 ${def().toFixed(1)}　經驗 ${S.exp}/${expNeed(S.lv)}<br>
 裝備成長 武器+${S.equip.weapon} 防具+${S.equip.armor} 盾+${S.equip.shield} 飾品+${S.equip.acc}（擊殺進度 ${S.equipProg.toFixed(1)}）<br>
 元素累積 ${Object.entries(S.elem).filter(([,v])=>v>0).map(([k,v])=>ELEMS[k]+v.toFixed(1)).join("、")||"尚無"}${S.fusions&&S.fusions.length?"｜融合："+S.fusions.join("、"):""}${S.graduated?"｜種子屬性已保留一半":"｜新手試用裝生效中，10級畢業保留一半"}`;
 $("stats").innerHTML='<div class="grid">'+STATS.map((n,i)=>`<div class="tile">${n} ${S.stats[i].toFixed(1)} ${S.free?`<button onclick="S.stats[${i}]++;S.free--;save()">+自由點</button>`:""}</div>`).join("")+"</div>"+(S.free?`自由點 ${S.free}`:"");
 $("skills").innerHTML="<b>技能</b>（開局三招全給、盾也可重擊、打怪學技能、輔助自動放）<br>"+Object.entries(S.skills).map(([k,v])=>k+"×"+v).join("、");
 
 let eqNeed=12+Math.max(...Object.values(S.equip))*4,eqPct=clamp(S.equipProg/eqNeed*100,0,100);
-let eqItems=[["🗡️","武器","起始武器·諸天劍",S.equip.weapon,"攻擊 +"+(S.equip.weapon*2)],["🛡️","防具","新手防具·守村甲",S.equip.armor,"防禦 +"+(S.equip.armor*1.5).toFixed(1)],["🔰","盾牌","重擊盾·鎮門盾",S.equip.shield,"盾擊／格擋成長"],["💎","飾品","星砂飾品",S.equip.acc,"屬性共鳴成長"]];
-$("equip").innerHTML='<div class="equipGrid">'+eqItems.map(e=>`<div class="equip"><div class="equipIcon">${e[0]}</div><b>${e[1]} +${e[3]}</b><br>${e[2]}<br><span class="small">${e[4]}<br>屬性累積：${Object.entries(S.elem).filter(([,v])=>v>0).map(([k,v])=>ELEMS[k]+v.toFixed(1)).join("、")||"尚無"}<br>融合：${S.fusions&&S.fusions.length?S.fusions.join("、"):"尚未融合（例：火15＋冰10→極寒之焰）"}<br>銘刻：本人養成（個人碼 ${S.personal}）<br>成長進度 ${S.equipProg.toFixed(1)}/${eqNeed}</span><div class="bar"><i style="width:${eqPct}%"></i></div></div>`).join("")+"</div>";
+let eqItems=[["assets/equipment/weapon.svg","🗡️","武器","起始武器·諸天劍",S.equip.weapon,"攻擊 +"+(S.equip.weapon*2)],["assets/equipment/armor.svg","👕","防具","新手防具·守村甲",S.equip.armor,"防禦 +"+(S.equip.armor*1.5).toFixed(1)],["assets/equipment/shield.svg","🛡️","盾牌","重擊盾·鎮門盾",S.equip.shield,"格擋防禦 +"+(S.equip.shield*1.2).toFixed(1)+" · 盾擊成長"],["assets/equipment/accessory.svg","💍","飾品","星砂飾品",S.equip.acc,"屬性共鳴攻擊 +"+(S.equip.acc*.8).toFixed(1)]];
+$("equip").innerHTML='<div class="equipGrid">'+eqItems.map(e=>`<div class="equip"><div class="equipIcon"><img src="${e[0]}" alt="${e[2]}" onerror="this.outerHTML='${e[1]}'"></div><b>${e[2]} +${e[4]}</b><br>${e[3]}<br><span class="small">${e[5]}<br>屬性累積：${Object.entries(S.elem).filter(([,v])=>v>0).map(([k,v])=>ELEMS[k]+v.toFixed(1)).join("、")||"尚無"}<br>融合：${S.fusions&&S.fusions.length?S.fusions.join("、"):"尚未融合（例：火15＋冰10→極寒之焰）"}<br>銘刻：本人養成（個人碼 ${S.personal}）<br>成長進度 ${S.equipProg.toFixed(1)}/${eqNeed}</span><div class="bar"><i style="width:${eqPct}%"></i></div></div>`).join("")+"</div>";
 let tabs=["材料","特產","收集裝備","外觀"];$("bagTabs").innerHTML=tabs.map(t=>`<button class="${bagTab===t?"active":""}" onclick="bagTab='${t}';render()">${t}</button>`).join("");
 let bagQ=($("bagQ")&&$("bagQ").value||"").trim();
 $("bag").innerHTML=bagTab==="材料"?Object.entries(S.bag).filter(([k])=>!bagQ||k.includes(bagQ)).map(([k,v])=>`<div class="listrow"><b>${k} ×${v}</b><span class="small">行情 ${price(k)} 幣</span></div>`).join("")||'<div class="small">查無此材料。</div>':

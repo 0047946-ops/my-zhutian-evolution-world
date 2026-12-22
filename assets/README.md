@@ -83,3 +83,10 @@
 - `tile-tower.svg`
 - `tree.svg`
 - `wall.svg`
+
+## assets/equipment/（4 張）
+
+- `weapon.svg`（武器）
+- `armor.svg`（防具鎧甲）
+- `shield.svg`（盾牌）
+- `accessory.svg`（飾品戒指寶石）

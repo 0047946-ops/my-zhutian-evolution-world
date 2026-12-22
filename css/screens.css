@@ -14,4 +14,4 @@
 .choice .grid>div{background:#0c1628;border:1px solid #36507e;padding:16px;border-radius:14px;text-align:center}
 .choice .face{font-size:52px;line-height:1.15}
 .equipGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px}
-.equip{background:linear-gradient(160deg,#2b4470,#16223c);border:1px solid #8b5cf6;border-radius:14px;padding:12px}.equip b{font-size:16px}.equipIcon{font-size:38px;line-height:1.2;filter:drop-shadow(0 4px 6px #0009)}
+.equip{background:linear-gradient(160deg,#2b4470,#16223c);border:1px solid #8b5cf6;border-radius:14px;padding:12px}.equip b{font-size:16px}.equipIcon img{width:56px;height:56px}.equipIcon{font-size:38px;line-height:1.2;filter:drop-shadow(0 4px 6px #0009)}

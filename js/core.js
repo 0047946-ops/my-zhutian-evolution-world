@@ -21,7 +21,7 @@ function setPowersave(v){if(!S)return;S.auto.powersave=!!v;log(v?"省電模式�
 function code(){return "P815-"+Math.random().toString(36).slice(2,10).toUpperCase()}
 function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a[i]<16){a[i]++;left--}}return a}
 function fresh(bl){let st=bl?blind():Array(6).fill(10);return {v:1,personal:code(),blind:bl,stats:st,free:0,lv:1,exp:0,coins:50,hp:100,maxhp:100,kills:0,map:0,paused:false,
-skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,trial:{fire:20,ice:10},graduated:false,seed:{},
+skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
 bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:{"諸天特產·星砂":0},collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],
 corruption:25,prosperity:35,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
 rep:0,inWorld:false,mapVersion:2,auto:{healPct:35,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞。先打怪，商人與市場之後才長出來。"],chronicle:[]}}
@@ -33,7 +33,9 @@ out.bag=Object.assign(Object.assign({"木材":0},Object.fromEntries(Object.value
 out.auto=Object.assign({healPct:35,autoSell:false,keep:10,autoBoss:false,powersave:false},data.auto);
 if(!out.fusions)out.fusions=out.fusion?[out.fusion]:[];if(!out.offHist)out.offHist=[];if(!out.sysLog)out.sysLog=[];
 if(data.mapVersion!==2){out.map=[0,3,6][data.map]||0;out.mapVersion=2;out.mapElem=MAPS[out.map].elem}
-if(!MAPS[out.map])out.map=0;return out}
+if(!MAPS[out.map])out.map=0;
+if(!data.equipFixV1){out.equipFixV1=true;let avg=Math.floor((out.equip.weapon+out.equip.armor)/2);["shield","acc"].forEach(k=>{if(out.equip[k]<avg)out.equip[k]=avg})}
+return out}
 function load(){try{let x=JSON.parse(localStorage.getItem("zhutian-save"));if(x&&x.sig===sign(x.data)){S=normalizeSave(x.data);return true}}catch(e){}return false}
 let pendingOffline=false;
 function progressText(){return S?`既有進度：Lv${S.lv} · ${MAPS[S.map].name}（${MAPS[S.map].lvMin}–${MAPS[S.map].lvMax}級）· 擊殺 ${S.kills} · 遊戲幣 ${S.coins}${S.graduated?" · 已畢業":" · 新手期"}`:"尚無既有進度，進入遊戲將建立新人物。"}
@@ -59,6 +61,7 @@ const SYS_RE=/公告|畢業|升級|建成|交易所|市場|存檔|離線|認證|
 function log(m){let line=new Date().toLocaleTimeString()+" "+m;S.log.unshift(line);S.log=S.log.slice(0,40);
 if(SYS_RE.test(m)){if(!S.sysLog)S.sysLog=[];S.sysLog.unshift(line);S.sysLog=S.sysLog.slice(0,40)}
 if(/畢業|升級|建成|公告|離線結算|學會|融合/.test(m))toast(m.length>46?m.slice(0,46)+"…":m)}
-function atk(){return 8+S.stats[0]*1.2+S.equip.weapon*2+Object.values(S.elem).reduce((a,b)=>a+b,0)*.15+(S.graduated?0:6)}
-function def(){return 2+S.stats[1]*.5+S.equip.armor*1.5}
+function expNeed(lv){return lv<10?lv*80:Math.round(lv*80*(1+Math.pow(lv-9,2)*0.2))}
+function atk(){return 8+S.stats[0]*1.2+S.equip.weapon*2+S.equip.acc*.8+Object.values(S.elem).reduce((a,b)=>a+b,0)*.15+(S.graduated?0:6)}
+function def(){return 2+S.stats[1]*.5+S.equip.armor*1.5+S.equip.shield*1.2}
 function worldline(){if(S.corruption>=85)return"裂隙";if(S.corruption>=65)return"災厄";if(S.corruption>=45)return"混沌";if(S.prosperity<20)return"廢墟";if(S.corruption<=15&&S.prosperity>=55)return"光";return"重生"}

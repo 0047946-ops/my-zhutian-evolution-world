@@ -82,7 +82,18 @@ $("saveInfo").textContent="個人碼："+S.personal+"｜簽章存檔於瀏覽器
 let logLines=(logTab==="sys"?(S.sysLog||[]):S.log).filter(x=>logFilter==="all"||(logFilter==="drop"?/遊戲幣\+|\+1|掉落|特產/.test(x):/日王|精英|反演化|debuff/.test(x)));
 $("log").innerHTML=logLines.map(x=>"<div>"+x+"</div>").join("")||'<div class="small">尚無紀錄。</div>'}
 if(load()){pendingOffline=true;spawn();render()}showTitle();draw()
-$("muteBtn").textContent=muted?"🔇":"🔊";drawGrid();addEventListener("resize",draw);setInterval(battleTick,900);let _drawN=0;setInterval(()=>{if(document.hidden)return;let bp=document.getElementById("page-battle");if(bp&&!bp.classList.contains("active"))return;let ts=document.getElementById("titleScreen");if(ts&&!ts.classList.contains("hidden"))return;_drawN++;if(S&&S.auto&&S.auto.powersave&&_drawN%3)return;draw()},80);
+$("muteBtn").textContent=muted?"🔇":"🔊";drawGrid();addEventListener("resize",draw);setInterval(battleTick,900);/* rAF 連續幀：移動每幀以 dt 推進＋重畫，目標 60fps 絲滑；
+   省電模式降為約 20fps（dt 累積，移動速度不變）。舊版 80ms 定時重畫只有 12.5fps。 */
+let _lastFrame=performance.now(),_frameAcc=0;
+function frameLoop(now){requestAnimationFrame(frameLoop);
+ let dt=(now-_lastFrame)/1000;_lastFrame=now;
+ if(document.hidden)return;let bp=document.getElementById("page-battle");if(bp&&!bp.classList.contains("active"))return;
+ let ts=document.getElementById("titleScreen");if(ts&&!ts.classList.contains("hidden"))return;
+ _frameAcc+=dt;
+ if(S&&S.auto&&S.auto.powersave&&_frameAcc<.05)return;
+ let step=Math.min(_frameAcc,.1);_frameAcc=0;
+ updateMovement(step,now);draw()}
+requestAnimationFrame(frameLoop);
 addEventListener("pagehide",()=>{if(S)save()});document.addEventListener&&document.addEventListener("visibilitychange",()=>{if(document.hidden&&S)save()});
 
 /* ===== 影片組織操作：搖桿 / 攻擊鈕 / 技能鈕 / 紅水 / 聊天（呈現層，存檔不動） ===== */
@@ -114,15 +125,23 @@ function sendChat(){let inp=$("chatInput");if(!inp||!inp.value.trim())return;let
    let dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy),max=r.width/2-28;
    if(d>max){dx*=max/d;dy*=max/d}
    knob.style.transform=`translate(${dx}px,${dy}px)`;
-   /* 螢幕方向 → 等角座標：右下=+x、左下=+y */
-   let nx=dx/max,ny=dy/max;
-   patrol.x=clamp(heroPos.x+(nx+ny*1.6)*1.8,-5.5,5.5);
-   patrol.y=clamp(heroPos.y+(-nx+ny*1.6)*1.8,-4.5,4.5)};
+   /* 搖桿給連續方向速度：按住持續走、推越遠越快，updateMovement 每幀推進 */
+   joyVec.x=dx/max;joyVec.y=dy/max;joyVec.active=true};
   joy.addEventListener("pointerdown",e=>{drag=true;joy.setPointerCapture(e.pointerId);move(e);e.preventDefault()});
   joy.addEventListener("pointermove",move);
-  let end=()=>{drag=false;knob.style.transform=""};
+  let end=()=>{drag=false;knob.style.transform="";joyVec.active=false;joyVec.x=0;joyVec.y=0};
   joy.addEventListener("pointerup",end);joy.addEventListener("pointercancel",end)}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init()})();
+
+/* 鍵盤上下左右/WASD 同搖桿連續移動 */
+(function(){let keys={};
+ function upd(){keyVec.x=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
+  keyVec.y=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+  let m=Math.hypot(keyVec.x,keyVec.y);if(m>1){keyVec.x/=m;keyVec.y/=m}}
+ addEventListener("keydown",e=>{if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  let k=e.key.length===1?e.key.toLowerCase():e.key;
+  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d"].includes(k)){keys[k]=true;upd();e.preventDefault()}});
+ addEventListener("keyup",e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false;upd()})})();
 
 /* NPC 對話：點地圖上的商人/村民（render.js 點擊判定呼叫） */
 function openNpc(name){let d=$("npcDialog");if(!d)return;let merchant=name.includes("商人"),wl=S?worldline():"重生";

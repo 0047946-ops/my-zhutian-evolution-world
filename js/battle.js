@@ -57,12 +57,10 @@ fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:"#4ade80"});
 if(tickN-lastHealLogTick>=20){lastHealLogTick=tickN;log("輔助技能自動補血／護盾 +"+amt+"（門檻 "+Math.round(pct*100)+"%，無藥水、無卷軸）")}}
 function battleTick(){if(paused||!S){if(typeof tickBoosts==="function")tickBoosts();return}tickBoosts();tickN++;
 if(currentPlace()==="village"){/* 村莊休息：無怪、緩慢回血回魔，演化照常推進；要打怪去地圖選單選練功圖 */
-heroPos.x+=(patrol.x-heroPos.x)*.05;heroPos.y+=(patrol.y-heroPos.y)*.05;
 if(S.hp<S.maxhp)S.hp=Math.min(S.maxhp,S.hp+Math.max(1,S.maxhp*.01));
 updateWorldline(.015);if(tickN%10===0)save();else render();return}if(S.auto&&S.auto.autoBoss&&S.lastBossDay!==new Date().toDateString())fightBoss();
 if(S.announced&&S.announceDay&&S.announceDay!==new Date().toDateString()){S.mapElem=S.tomorrowElem;S.announced=false;S.announceDay="";monsters=[];spawn();log("地圖演化完成：主屬性翻轉為"+ELEMS[S.mapElem]+"，新怪物遷入。公告說中了方向，王的修飾屬性仍不劇透。")}
-monsters.forEach(m=>{let dx=m.tx-m.x,dy=m.ty-m.y;if(Math.hypot(dx,dy)<.2){m.tx=rnd(-5,5);m.ty=rnd(-4,4)}else{m.x+=dx*.03;m.y+=dy*.03}});
-heroPos.x+=(patrol.x-heroPos.x)*.05;heroPos.y+=(patrol.y-heroPos.y)*.05;
+/* 移動由 updateMovement 每幀推進，戰鬥 tick 只結算戰鬥 */
 let m=monsters[0];if(!m){spawn();return}
 let counter=S.skills["重擊"]>40?"怪物反演化：防禦升高、速度下降":"";
 let skill=["重擊","重矢","能量球","盾擊"][tickN%4];if(skill==="能量球"||skill==="重矢")heroAnim.castAt=Date.now();else heroAnim.atkAt=Date.now();heroAnim.skill=skill;m.hitAt=Date.now();
@@ -108,7 +106,7 @@ let p=price(mat);if(buy){if(S.coins<p)return log("遊戲幣不足");S.coins-=p;S
 log((buy?"買入":"賣出")+mat+"，影子交易所成交 "+p+" 幣（系統補貨錨定，商人無法囤貨壟斷）");save()}
 let teleportFlashUntil=0,teleportBanner="";
 function teleportFx(banner,color){teleportFlashUntil=Date.now()+900;teleportBanner=banner;
-heroPos.x=PORTAL.x+1.2;heroPos.y=PORTAL.y+1.2;patrol.x=heroPos.x;patrol.y=heroPos.y;
+heroPos.x=PORTAL.x+1.2;heroPos.y=PORTAL.y+1.2;patrol.x=heroPos.x;patrol.y=heroPos.y;stopHeroMotion()
 burst(PORTAL.x,PORTAL.y,color,40);burst(heroPos.x,heroPos.y,"#c084fc",30);
 fx.push({kind:"ring",x:PORTAL.x,y:PORTAL.y,t0:Date.now(),color});
 fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now()+150,color:"#c084fc"})}

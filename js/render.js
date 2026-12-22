@@ -52,7 +52,7 @@ function flushNamePlates(g){labelQueue.sort((p,q)=>p.ly-q.ly).forEach(n=>drawNam
 /* 畫面站位分離：怪物巡邏座標不變，只調整繪製位置，避免彼此、主角與影子人物重疊遮擋。 */
 function layoutMonsters(list){let pts=list.map((m,i)=>{let[a,b]=iso(m.x,m.y);return{m,i,a,b,r:96*monsterScale(m).asset/2,labelDy:0}});
 let obstacles=[{a:iso(heroPos.x,heroPos.y)[0],b:iso(heroPos.x,heroPos.y)[1],r:42},...shadows.map(s=>{let[a,b]=iso(s.x,s.y);return{a,b,r:34}})];
-for(let iter=0;iter<10;iter++){let moved=false;
+for(let iter=0;iter<6;iter++){let moved=false;
 pts.forEach((p,i)=>{obstacles.forEach(o=>{let dx=p.a-o.a,dy=(p.b-o.b)*1.55,d=Math.hypot(dx,dy),min=p.r+o.r;if(d<min){if(d<.01){dx=(i%2?1:-1);dy=.4;d=Math.hypot(dx,dy)}let push=(min-d)/d;p.a+=dx*push;p.b+=dy*push/1.55;moved=true}});
 for(let j=i+1;j<pts.length;j++){let q=pts[j],dx=q.a-p.a,dy=(q.b-p.b)*1.55,d=Math.hypot(dx,dy),min=p.r+q.r+8;if(d<min){if(d<.01){dx=(j%2?1:-1);dy=.45;d=Math.hypot(dx,dy)}let push=(min-d)/d/2;p.a-=dx*push;p.b-=dy*push/1.55;q.a+=dx*push;q.b+=dy*push/1.55;moved=true}}
 p.a=clamp(p.a,58,842);p.b=clamp(p.b,132,438)});
@@ -65,14 +65,16 @@ return pts.map(p=>{let da=p.a-450,db=p.b-215;return{...p.m,x:(da/44+db/22)/2,y:(
    待機4幀/行走4幀/跑步5幀/攻擊6幀/施法5幀/受傷4幀/死亡5幀/勝利5幀。
    以幀序驅動位移、傾斜、擠壓伸展、擊退、倒地與透明度，讓單張原創圖檔也有動作幀節奏。 */
 const SPRITE_FRAMES={idle:4,walk:4,run:5,attack:6,cast:5,hurt:4,death:5,victory:5};
-function spriteFrame(state,t,seed,progress){
+function spriteFrame(state,t,seed,progress,phaseDist){
  let n=SPRITE_FRAMES[state]||4,rate={idle:260,walk:150,run:105,attack:55,cast:85,hurt:55,death:110,victory:130}[state]||150;
  let f=progress!=null?Math.min(n-1,Math.floor(progress*n)):Math.floor(t/rate+(seed||0))%n;
  let ph=f/Math.max(1,n-1),wave=Math.sin(f/n*Math.PI*2);
+ if(phaseDist!=null&&(state==="walk"||state==="run")){ /* 行走相位依實際距離，連續不跳幀 */
+   f=Math.floor(phaseDist*2.4)%n;wave=Math.sin(phaseDist*5.6)}
  let o={state,frame:f,frames:n,dx:0,dy:0,rot:0,sx:1,sy:1,alpha:1};
  if(state==="idle"){o.dy=-Math.abs(wave)*1.6;o.sy=1+wave*.012;o.sx=1-wave*.008}
- else if(state==="walk"){o.dy=-Math.abs(Math.sin(f/n*Math.PI*2))*4.5;o.rot=wave*.045;o.sy=1+Math.abs(wave)*.02}
- else if(state==="run"){o.dy=-Math.abs(Math.sin(f/n*Math.PI*2))*7;o.rot=.10+wave*.06;o.sx=1.03;o.sy=.98}
+ else if(state==="walk"){o.dy=-Math.abs(wave)*4.5;o.rot=wave*.045;o.sy=1+Math.abs(wave)*.02}
+ else if(state==="run"){o.dy=-Math.abs(wave)*7;o.rot=.10+wave*.06;o.sx=1.03;o.sy=.98}
  else if(state==="attack"){let lunge=[0,-4,7,13,6,0][f]||0;o.dx=lunge;o.rot=[-.10,-.16,.08,.16,.05,0][f]||0;o.sx=1+Math.sin(ph*Math.PI)*.06;o.sy=1-Math.sin(ph*Math.PI)*.04;o.dy=-Math.sin(ph*Math.PI)*3}
  else if(state==="cast"){o.dy=-Math.sin(ph*Math.PI)*7;o.rot=wave*.03;o.sx=1+Math.sin(ph*Math.PI)*.04;o.sy=1+Math.sin(ph*Math.PI)*.05}
  else if(state==="hurt"){o.dx=[0,-9,-13,-5][f]||0;o.rot=[0,-.10,-.14,-.05][f]||0;o.sx=.96;o.sy=1.03}
@@ -97,8 +99,8 @@ if(assetImage(monsterAsset)){
  let normal=visualMode()==="normal",w=(normal?86:100)*sc,h=(normal?112:100)*sc;
  let mState=m.deathAt?"death":hit?"hurt":moving?"walk":"idle";
  let mProg=m.deathAt?clamp((t-m.deathAt)/550,0,1):hit?clamp((t-m.hitAt)/220,0,1):null;
- let mf=spriteFrame(mState,t,(m.x*7+m.y*3),mProg);
- let facing=(heroPos.x-m.x)>=0?1:-1;
+ let mf=spriteFrame(mState,t,(m.x*7+m.y*3),mProg,mState==="walk"?(m.walkDist||0):null);
+ let facing=moving?(((m.tx-m.x)-(m.ty-m.y))>=0?1:-1):((heroPos.x-m.x)>=0?1:-1);
  g.fillStyle="rgba(0,0,0,.36)";g.beginPath();g.ellipse(a,b+25*sc,30*sc*(2-mf.sx)*.9,9*sc,0,0,7);g.fill();
  g.save();g.globalAlpha=mf.alpha;g.translate(a+mf.dx*sc*facing,b+30*sc+mf.dy*sc);g.rotate(mf.rot*facing);g.scale(facing*mf.sx,mf.sy);
  drawAsset(g,monsterAsset,-w/2,-h,w,h);g.restore();
@@ -153,24 +155,24 @@ g.restore();
 queueNamePlate(a,b-(78*sc)-(m.labelDy||0),m.name+" Lv"+m.lv,m.max?m.hp/m.max:1)}
 
 function npcHint(g,x,y,t,txt){let[a,b]=iso(x,y),bob=Math.sin(t/320)*3;g.font="bold 11px sans-serif";let tw=g.measureText(txt).width;g.fillStyle="rgba(120,53,15,.92)";g.beginPath();g.roundRect(a-tw/2-7,b-112+bob,tw+14,19,9);g.fill();g.strokeStyle="#facc15";g.lineWidth=1.6;g.stroke();g.beginPath();g.moveTo(a-5,b-93+bob);g.lineTo(a+5,b-93+bob);g.lineTo(a,b-86+bob);g.closePath();g.fillStyle="rgba(120,53,15,.92)";g.fill();g.fillStyle="#fff7ed";g.textAlign="center";g.fillText(txt,a,b-99+bob)}
-function person(g,x,y,color,label,scale,t,isHero,style){let[a,b]=iso(x,y),moving=isHero?Math.hypot(patrol.x-heroPos.x,patrol.y-heroPos.y)>.15:true;
-let phase=t/115+x*2.2,bob=moving?Math.abs(Math.sin(phase))*4:Math.sin(t/420+x)*1.2,atk=isHero&&t-heroAnim.atkAt<260,ap=atk?(t-heroAnim.atkAt)/260:0;
+function person(g,x,y,color,label,scale,t,isHero,style){let[a,b]=iso(x,y),moving=isHero?heroMoving:true;
+let phase=isHero?walkDist*5.6:t/115+x*2.2,bob=moving?Math.abs(Math.sin(phase))*4:Math.sin(t/420+x)*1.2,atk=isHero&&t-heroAnim.atkAt<260,ap=atk?(t-heroAnim.atkAt)/260:0;
 let skins=["#ffe0bd","#f1c27d","#ffdbac","#e0ac69"],skin=isHero?"#ffe0bd":skins[(style||0)%skins.length];
 let hairs=["#1f2937","#6b3410","#374151","#92400e"],hair=isHero?"#3b2314":hairs[(style||0)%hairs.length];
 let charAsset=characterAsset(isHero?"hero":["merchant","mage","traveler"][(style||0)%3]);
 if(assetImage(charAsset)){
  let normal=visualMode()==="normal",w=(normal?74:84)*scale,h=(normal?108:84)*scale,x=a-w/2,y=b+30*scale-h-bob;
- let dist=isHero?Math.hypot(patrol.x-heroPos.x,patrol.y-heroPos.y):0;
+ let dist=isHero?heroSpeedNow:0;
  let pState="idle",pProg=null;
  if(isHero){
    if(t-heroAnim.hurtAt<220){pState="hurt";pProg=clamp((t-heroAnim.hurtAt)/220,0,1)}
    else if(t-heroAnim.castAt<425){pState="cast";pProg=clamp((t-heroAnim.castAt)/425,0,1)}
    else if(atk){pState="attack";pProg=ap}
    else if(t-heroAnim.victoryAt<650){pState="victory";pProg=clamp((t-heroAnim.victoryAt)/650,0,1)}
-   else if(dist>1.8)pState="run";else if(moving)pState="walk";
-   if(moving){heroAnim.dir=(patrol.x-heroPos.x)>=0?1:-1;heroAnim.back=(patrol.y-heroPos.y)<-.35}
+   else if(dist>2.3)pState="run";else if(moving)pState="walk";
+   /* 朝向由 updateMovement 依螢幕速度設定 */
  }else pState=(Math.floor(t/2400+x)%3===0)?"idle":"walk";
- let pf=spriteFrame(pState,t,x*.13,pProg);
+ let pf=spriteFrame(pState,t,x*.13,pProg,isHero&&(pState==="walk"||pState==="run")?walkDist:null);
  let facing=isHero?heroAnim.dir:1;
  g.fillStyle="rgba(0,0,0,.36)";g.beginPath();g.ellipse(a,b+27*scale,24*scale,8*scale,0,0,7);g.fill();
  if(isHero)drawHeroCosmetic(g,a,b,scale,t,true);
@@ -353,7 +355,7 @@ else if(d.k==="barrel")barrel(g,d.a,d.b,d.s);else if(d.k==="bush")bush(g,d.a,d.b
 else if(d.k==="sign")signpost(g,d.a,d.b,d.s);else if(d.k==="well")well(g,d.a,d.b,d.s);
 else if(d.k==="wall"){g.fillStyle="#94a3b8";g.fillRect(d.a-24,d.b-30,48,36);g.fillStyle="#cbd5e1";for(let i=0;i<4;i++)g.fillRect(d.a-24+i*13,d.b-40,9,12);g.strokeStyle="#64748b";g.strokeRect(d.a-24,d.b-30,48,36)}});
 if(S){let ents=[];
-shadows.forEach((s,i)=>{s.x+=Math.sin(t/2400+i*2)*.0016;s.y+=Math.cos(t/2900+i)*.0012;let st=s.name.includes("商人")?0:s.name.includes("隊友")||s.name.includes("阿木")?1:2;ents.push({y:s.x+s.y,f:()=>{person(g,s.x,s.y,["#d97706","#059669","#64748b"][st],s.name,.88,t,false,st);if(s.name.includes("商人"))npcHint(g,s.x,s.y,t,"💬 商店")}})});
+shadows.forEach((s,i)=>{let st=s.name.includes("商人")?0:s.name.includes("隊友")||s.name.includes("阿木")?1:2;ents.push({y:s.x+s.y,f:()=>{person(g,s.x,s.y,["#d97706","#059669","#64748b"][st],s.name,.88,t,false,st);if(s.name.includes("商人"))npcHint(g,s.x,s.y,t,"💬 商店")}})});
 let dayBoss={x:4.6,y:-3.4,name:"日王",shape:"dragon",asset:bossAsset(),color:"#b91c1c",belly:"#fecaca",scale:1.15,elem:S.mapElem,sub:"chaos",lv:S.lv,elite:true,hp:100,max:100,labelDy:0};
 dying=dying.filter(m=>t-m.deathAt<600);dying.forEach(m=>ents.push({y:m.x+m.y-.01,f:()=>monster(g,m,t)}));
 layoutMonsters(currentPlace()==="training"?[...monsters,dayBoss]:[...monsters]).forEach(m=>ents.push({y:m.x+m.y,f:()=>monster(g,m,t)}));
@@ -380,4 +382,4 @@ $("map").onclick=e=>{if(!S)return;let r=e.target.getBoundingClientRect(),mx=(e.c
 let[pa,pb]=iso(PORTAL.x,PORTAL.y);
 let npc=shadows.map(s=>{let[a,b]=iso(s.x,s.y);return{s,d:((mx-a)/52)**2+((my-(b-34))/62)**2}}).filter(o=>o.d<=1).sort((p,q)=>p.d-q.d)[0];if(npc){openNpc(npc.s.name);return}
 if(currentPlace()!=="training"&&((mx-pa)/95)**2+((my-(pb+4))/78)**2<=1){usePortal();return}
-patrol.x=clamp(((mx-450)/44+(my-215)/22)/2,-5.5,5.5);patrol.y=clamp(((my-215)/22-(mx-450)/44)/2,-4.5,4.5);burst(patrol.x,patrol.y,"#7dd3fc",8);beep(660,.06,"triangle",.03);log("巡邏點已改變")};
+moveTarget={x:clamp(((mx-450)/44+(my-215)/22)/2,-5.5,5.5),y:clamp(((my-215)/22-(mx-450)/44)/2,-4.5,4.5)};patrol.x=moveTarget.x;patrol.y=moveTarget.y;burst(moveTarget.x,moveTarget.y,"#7dd3fc",8);beep(660,.06,"triangle",.03);log("巡邏點已改變")};

@@ -1,5 +1,65 @@
 /* 核心狀態、存檔、標題流程、演化基礎值 */
 let S=null,paused=false,monsters=[],shadows=[],dying=[],heroPos={x:0,y:0},patrol={x:0,y:0},bagTab="材料",marketOpen=false,tickN=0;
+/* 絲滑移動引擎（Zhang：上下左右卡、不像影片絲滑）：
+   舊版移動只在 900ms 戰鬥 tick 裡往巡邏點挪 5%、畫面 80ms 才重畫，
+   等於一秒跳一步。改為連續速度模型，由 rAF 每幀以 dt 推進：
+   搖桿給方向速度（按住持續走、推越遠越快）、點地圖給目標點等速前往
+   並在接近時平滑減速；加減速用指數平滑，起步停步都不頓。
+   朝向依螢幕速度方向，行走相位依實際走過距離累積，腳步與位移同步。 */
+let heroVel={x:0,y:0},joyVec={x:0,y:0,active:false},keyVec={x:0,y:0},moveTarget=null,walkDist=0,heroMoving=false,heroSpeedNow=0;
+const HERO_MAX_SPEED=3.4; /* 等角座標單位/秒，螢幕約 150px/s */
+function stopHeroMotion(){heroVel.x=0;heroVel.y=0;moveTarget=null;joyVec.active=false;joyVec.x=0;joyVec.y=0}
+function updateMovement(dt,now){
+ if(!S||paused)return;
+ dt=Math.min(Math.max(dt,0),.05); if(dt<=0)return;
+ let desX=0,desY=0,sx=0,sy=0,mag=0;
+ if(joyVec.active){sx=joyVec.x;sy=joyVec.y}
+ else if(keyVec.x||keyVec.y){sx=keyVec.x;sy=keyVec.y}
+ mag=Math.hypot(sx,sy);
+ if(mag>.12){
+   /* 螢幕方向→等角速度：螢幕 dx∝(vx-vy)、dy∝(vx+vy)/2，反解 vx,vy；
+      推桿幅度經曲線放大，小推慢走、大推快跑 */
+   let m=Math.min(1,(mag-.12)/.88),curve=m*m*(3-2*m),sp=HERO_MAX_SPEED*(.25+.75*curve);
+   let ux=sx/mag,uy=sy/mag;
+   desX=(ux+2*uy)/2*sp;desY=(2*uy-ux)/2*sp;
+   moveTarget=null;
+ }else if(moveTarget){
+   let dx=moveTarget.x-heroPos.x,dy=moveTarget.y-heroPos.y,dist=Math.hypot(dx,dy);
+   if(dist<.05){moveTarget=null}
+   else{let sp=HERO_MAX_SPEED*Math.min(1,dist/.85); /* 接近目標平滑減速，不急停 */
+     desX=dx/dist*sp;desY=dy/dist*sp}
+ }
+ /* 指數平滑加減速：起步快反應、停步帶一點滑行，像影片手感 */
+ let rate=(desX||desY)?11:13,k=1-Math.exp(-rate*dt);
+ heroVel.x+=(desX-heroVel.x)*k;heroVel.y+=(desY-heroVel.y)*k;
+ if(!desX&&!desY&&Math.hypot(heroVel.x,heroVel.y)<.02){heroVel.x=0;heroVel.y=0}
+ heroPos.x=clamp(heroPos.x+heroVel.x*dt,-5.5,5.5);
+ heroPos.y=clamp(heroPos.y+heroVel.y*dt,-4.5,4.5);
+ if(heroPos.x<=-5.5||heroPos.x>=5.5)heroVel.x=0;
+ if(heroPos.y<=-4.5||heroPos.y>=4.5)heroVel.y=0;
+ heroSpeedNow=Math.hypot(heroVel.x,heroVel.y);
+ heroMoving=heroSpeedNow>.12;
+ if(heroMoving){
+   walkDist+=heroSpeedNow*dt;
+   let sdx=heroVel.x-heroVel.y,sdy=(heroVel.x+heroVel.y)/2;
+   if(Math.abs(sdx)>.18)heroAnim.dir=sdx>=0?1:-1;
+   heroAnim.back=sdy<-.22;
+ }
+ patrol.x=moveTarget?moveTarget.x:heroPos.x;patrol.y=moveTarget?moveTarget.y:heroPos.y;
+ /* 怪物等速巡邏（舊版每 900ms 挪 3%，跟著跳）：每幀 dt 推進 */
+ monsters.forEach(m=>{
+   let dx=(m.tx??m.x)-m.x,dy=(m.ty??m.y)-m.y,dist=Math.hypot(dx,dy);
+   if(dist<.18){m.tx=rnd(-5,5);m.ty=rnd(-4,4);return}
+   let sp=(m.elite?.62:.5)*dt;m.x+=dx/dist*sp;m.y+=dy/dist*sp;
+   m.walkDist=(m.walkDist||0)+sp;
+ });
+ /* 影子/NPC 在原地附近緩慢遊走：以家點為中心正弦漂移，不累積偏移 */
+ shadows.forEach((s,i)=>{
+   if(s.hx===undefined){s.hx=s.x;s.hy=s.y}
+   s.x=s.hx+Math.sin(now/2600+i*2.1)*.22;
+   s.y=s.hy+Math.cos(now/3100+i*1.3)*.16;
+ });
+}
 let session={start:Date.now(),exp:0,coins:0,kills:0,mats:{}},floats=[],fx=[],particles=[],view={scale:1,ox:0,oy:0},heroAnim={atkAt:0,castAt:0,victoryAt:0,skill:"重擊",hurtAt:0,dir:1,back:false},bossShowUntil=0,shakeUntil=0;
 const PORTAL={x:-4.5,y:-3.6};
 let logTab="combat",logFilter="all",toastUntil=0,resetArmed=0,lastHealTick=-99,lastHealLogTick=-999;

@@ -4,6 +4,8 @@ const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)
 const STATS=["力量","體質","敏捷","精神","智力","魅力"];
 const ELEMS={fire:"火",ice:"冰",thunder:"雷",poison:"毒",wind:"風",water:"水",earth:"土",metal:"金",wood:"木",light:"光",dark:"暗",abyss:"闇",chaos:"混沌"};
 const ELEM_MAT={fire:"火晶",ice:"冰晶",thunder:"雷核",poison:"毒囊",wind:"風羽",water:"水珠",earth:"土核",metal:"金砂",wood:"木心",light:"光塵",dark:"暗影碎片",abyss:"闇晶",chaos:"混沌碎片"};
+const BASE_SKILLS=[["重擊","⚔️","近戰物理，吃力量；武器也能重擊"],["重矢","🏹","遠程物理，吃敏捷"],["能量球","🔮","魔法攻擊，吃智力"],["盾擊","🛡️","盾牌重擊：擊退、暈眩、打斷"]];
+const FUSION_RECIPES=[["極寒之焰","fire",15,"ice",10],["淬毒之寒","ice",12,"poison",10],["極寒之雷","ice",12,"thunder",12],["熔金烈焰","fire",14,"metal",10],["光暗交界","light",10,"dark",10],["闇混沌核","abyss",10,"chaos",10],["風雷疾影","wind",12,"thunder",12],["森海共鳴","wood",12,"water",12]];
 const ELEM_COLOR={fire:"#f97316",ice:"#7dd3fc",thunder:"#facc15",poison:"#4ade80",wind:"#a7f3d0",water:"#38bdf8",earth:"#d97706",metal:"#e2e8f0",wood:"#22c55e",light:"#fef08a",dark:"#475569",abyss:"#7c3aed",chaos:"#e879f9"};
 /* 怪物物種表：名稱/輪廓/主屬性/隱藏副屬性/體型/主色/副色/出沒類型(field野外,cave洞穴,tower塔,all皆可) */
 const MONSTERS=[

@@ -45,6 +45,16 @@
 <div class="card"><h3>📚 諸天圖鑑</h3><input id="dexQ" placeholder="搜尋怪物／地圖／屬性，例：火、狐、裂隙" style="width:min(420px,100%)" oninput="renderDex()"><div id="dex"></div></div>
 <div class="card"><h3>📊 本次上線掛機統計</h3><div id="sessionStats">尚未開始</div><div class="small">只算本次上線的在線收益；離線收益另在回來結算摘要顯示。</div></div>
 </section>
+<section class="page" id="page-skills">
+<div class="card"><h3>✨ 技能</h3><div class="small">沒有職業、沒有技能書：開局三招全給＋盾擊，之後打什麼怪、學什麼技能；屬性疊加不覆蓋，輔助技能交由系統自動放。</div>
+<h4>⚔️ 開局技能</h4><div id="baseSkills"></div>
+<h4>📖 打怪學到的技能</h4><div id="learnedSkills"></div>
+<h4>🎯 學習進度（打該屬性怪累積，滿 10 學會初階）</h4><div id="learnProg"></div></div>
+<div class="card"><h3>🌈 屬性累積與融合</h3><div id="elemProg"></div><h4>融合配方進度</h4><div id="fusionProg"></div></div>
+<div class="card"><h3>🕊️ 輔助技能（系統自動施放）</h3>
+<label>自動補血／護盾：生命低於 <input id="skillHealPct" type="range" min="10" max="90" step="5" value="35" oninput="setHealPct(this.value)"> <b id="skillHealPctVal">35%</b> 時自動施放</label>
+<div class="small">自動淨化：被怪物降攻／降抗 debuff 時系統自動淨化，精神影響判斷品質。你定門檻，系統執行——無藥水、無卷軸。</div></div>
+</section>
 <section class="page" id="page-equip">
 <div class="card" id="equipCard"><h3>⚔️ 裝備（武器／防具／盾牌／飾品）</h3><div id="equip"></div><div class="small">裝備靠擊殺成長 +1～3，不用武防卷、不失敗不爆裝；屬性累積疊加、融合與銘刻都在這裡看。</div></div>
 </section>
@@ -130,6 +140,7 @@
 <nav id="bottomnav">
 <button class="active" data-page="battle" onclick="showPage('battle',this)"><span class="ic">⚔️</span>戰鬥</button>
 <button data-page="hero" onclick="showPage('hero',this)"><span class="ic">🧑</span>人物</button>
+<button data-page="skills" onclick="showPage('skills',this)"><span class="ic">✨</span>技能</button>
 <button data-page="equip" onclick="showPage('equip',this)"><span class="ic">🗡️</span>裝備</button>
 <button data-page="bag" onclick="showPage('bag',this)"><span class="ic">🎒</span>背包</button>
 <button data-page="village" onclick="showPage('village',this)"><span class="ic">🏡</span>村莊</button>

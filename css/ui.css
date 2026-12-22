@@ -25,3 +25,9 @@ input[type=range]{vertical-align:middle}
 .logfilter button{padding:3px 10px;font-size:11.5px}.logfilter button.active{background:linear-gradient(180deg,#f59e0b,#b45309)}
 .vital{margin:8px 0}.vital .bar{height:14px}.vital.mp .bar i{background:linear-gradient(90deg,#2563eb,#38bdf8)}.vital.exp .bar i{background:linear-gradient(90deg,#38bdf8,#a78bfa,#f472b6)}
 .attr{font-size:11px;opacity:.75;line-height:1.6;margin-top:10px}
+.skillGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+.skillCard{background:#0c1628;border:1px solid #36507e;border-radius:14px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.skillIcon{font-size:30px;line-height:1.2}
+.learnGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:8px 14px}
+.learnCell{min-width:0;font-size:13px}
+#page-skills h4{margin:16px 0 8px}

@@ -13,7 +13,7 @@ function bossBubble(text,ms){let b=$("bossBubble");b.textContent=text;b.classLis
 function addFloat(x,y,text,color){floats.push({x,y,text,color:color||"#fff",t0:Date.now()});if(floats.length>24)floats.shift()}
 function perMin(v){let m=Math.max((Date.now()-session.start)/60000,1/6);return (v/m).toFixed(1)}
 function closeOffline(){$("offlineModal").classList.add("hidden")}
-function setHealPct(v){if(!S)return;S.auto.healPct=+v;$("healPctVal").textContent=v+"%";save()}
+function setHealPct(v){if(!S)return;S.auto.healPct=+v;$("healPctVal").textContent=v+"%";let b=$("skillHealPctVal");if(b)b.textContent=v+"%";save()}
 function setAutoSell(v){if(!S)return;S.auto.autoSell=!!v;log(v?"自動上架已開：超過保留量的材料自動賣到影子交易所":"自動上架已關");save()}
 function setAutoKeep(v){if(!S)return;S.auto.keep=clamp(+v||0,0,99);save()}
 function setAutoBoss(v){if(!S)return;S.auto.autoBoss=!!v;log(v?"自動挑戰日王已開：每天自動打一次，王記得你":"自動挑戰日王已關");save()}

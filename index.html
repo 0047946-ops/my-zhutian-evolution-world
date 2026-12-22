@@ -1,67 +1,130 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>我的諸天演化世界 V0.1</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:#101827;color:#eef3ff}
-header{padding:12px 16px;background:linear-gradient(90deg,#243b6b,#5b2a72);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
-h1{font-size:20px;margin:0}.sub{opacity:.85;font-size:13px}main{display:grid;grid-template-columns:minmax(min(320px,100%),1.4fr) minmax(min(300px,100%),1fr);gap:12px;padding:12px;max-width:1400px;margin:auto}
-@media(max-width:850px){main{grid-template-columns:1fr}}
-.card{background:#1a2438;border:1px solid #344766;border-radius:14px;padding:12px;margin-bottom:12px}
-button{background:#3b82f6;color:white;border:0;border-radius:9px;padding:8px 11px;margin:3px;cursor:pointer}button:disabled{background:#52617a}
-button.alt{background:#334155}button.gold{background:#b7791f}input,select,textarea{background:#0f172a;color:#fff;border:1px solid #475569;border-radius:8px;padding:7px;margin:3px;max-width:100%}
-#map{width:100%;height:430px;display:block;background:linear-gradient(#8fd3ff,#dff6ff 45%,#79b66a 46%);border-radius:12px;touch-action:manipulation}
-.bar{height:10px;background:#334155;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#4ade80}
-.tabs button.active{background:#7c3aed}.log{height:150px;overflow:auto;font-size:13px;line-height:1.55}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.tile{background:#111c2e;border-radius:10px;padding:9px}.small{font-size:12px;opacity:.85}.warn{color:#fbbf24}.good{color:#4ade80}
-#start{position:fixed;inset:0;background:rgba(5,10,20,.88);display:flex;align-items:center;justify-content:center;z-index:5;padding:16px}
-.choice{background:#1e293b;border:2px solid #64748b;border-radius:16px;padding:18px;max-width:760px;width:100%}.choice .grid div{background:#0f172a;padding:14px;border-radius:12px}
-.spark{font-size:24px}.equipGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.equip{background:linear-gradient(160deg,#243b6b,#1a2438);border:1px solid #7c3aed;border-radius:12px;padding:10px}.equip b{font-size:16px}.equipIcon{font-size:34px;line-height:1.2}canvas text{font-family:sans-serif}.hidden{display:none!important}
-#statusbar{position:sticky;top:0;z-index:4;background:rgba(15,23,42,.96);border-bottom:2px solid #7c3aed;padding:8px 14px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:14px}
-#statusbar .expwrap{flex:1 1 140px;min-width:120px}.expbar{height:10px;background:#334155;border-radius:99px;overflow:hidden}.expbar i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#a78bfa)}
-#offlineModal{position:fixed;inset:0;background:rgba(5,10,20,.88);display:flex;align-items:center;justify-content:center;z-index:6;padding:16px}
-.locked{border:1px dashed #64748b;border-radius:12px;padding:14px;background:#111c2e;color:#cbd5e1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:#0b1020;color:#eef3ff;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button{background:linear-gradient(180deg,#4f8ff7,#2563eb);color:#fff;border:1px solid #93c5fd55;border-bottom:3px solid #1e40af;border-radius:12px;padding:9px 13px;margin:3px;cursor:pointer;font-weight:700;transition:transform .06s,filter .15s;touch-action:manipulation}
+button:active{transform:translateY(2px) scale(.97);border-bottom-width:1px;filter:brightness(1.25)}
+button.alt{background:linear-gradient(180deg,#475569,#334155);border-bottom-color:#1e293b}button.gold{background:linear-gradient(180deg,#f59e0b,#b45309);border-bottom-color:#92400e}
+input,select,textarea{background:#0f172a;color:#fff;border:1px solid #475569;border-radius:9px;padding:8px;margin:3px;max-width:100%}
+#topbar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:linear-gradient(90deg,#1e3a5f,#4c1d95);flex:none}
+#topbar h1{font-size:17px;margin:0;white-space:nowrap;text-shadow:0 2px 6px #0008}.sub{font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top{margin-left:auto;font-size:12px;white-space:nowrap}#muteBtn{padding:5px 9px;margin:0}
+#statusbar{flex:none;background:rgba(10,16,32,.97);border-bottom:2px solid #7c3aed;padding:6px 12px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:13px}
+#statusbar .expwrap{flex:1 1 130px;min-width:110px}.expbar{height:11px;background:#1e293b;border:1px solid #475569;border-radius:99px;overflow:hidden}.expbar i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#a78bfa,#f472b6);transition:width .4s}
+#announceBar{flex:none;background:linear-gradient(90deg,#7c2d12,#b45309,#7c2d12);color:#fff7ed;font-size:13px;font-weight:700;text-align:center;padding:5px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{flex:1;position:relative;min-height:0}
+.page{position:absolute;inset:0;overflow-y:auto;padding:12px;display:none;background:radial-gradient(120% 100% at 50% 0%,#1b2a4a,#0b1020)}
+.page.active{display:block}
+#page-battle{padding:0;overflow:hidden;display:none;flex-direction:column}
+#page-battle.active{display:flex}
+#mapwrap{flex:1;position:relative;min-height:0}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+#mapControls{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;gap:2px;padding:6px;background:linear-gradient(transparent,rgba(5,8,18,.88) 45%)}
+#battleLog{flex:none;max-height:104px;overflow-y:auto;background:rgba(8,12,24,.96);border-top:1px solid #334766;padding:6px 12px;font-size:12.5px;line-height:1.5}
+#bossBubble{position:absolute;top:10%;left:50%;transform:translateX(-50%) scale(.9);background:#fff;color:#7f1d1d;font-weight:900;font-size:clamp(15px,4vw,24px);padding:12px 20px;border-radius:18px;border:3px solid #b91c1c;box-shadow:0 10px 34px #000a;opacity:0;pointer-events:none;transition:.25s;z-index:3;text-align:center;max-width:92%}
+#bossBubble.show{opacity:1;transform:translateX(-50%) scale(1)}
+#celebrate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:8;pointer-events:none;font-size:clamp(30px,9vw,64px);font-weight:900;color:#fde68a;text-shadow:0 0 24px #f59e0b,0 4px 0 #92400e;opacity:0;transition:.3s;text-align:center;padding:20px}
+#celebrate.show{opacity:1;transform:scale(1.06)}
+.card{background:linear-gradient(165deg,#1d2a47,#131c30);border:1px solid #3b5480;border-radius:16px;padding:14px;margin:0 auto 12px;max-width:860px;box-shadow:0 8px 22px #0006}
+.card h3{margin:2px 0 10px}
+.bar{height:11px;background:#1e293b;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#4ade80);transition:width .3s}
+.tabs button.active{background:linear-gradient(180deg,#a78bfa,#7c3aed)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px}
+.tile{background:#0e1830;border:1px solid #2c4470;border-radius:12px;padding:10px}.small{font-size:12px;opacity:.85}.warn{color:#fbbf24}.good{color:#4ade80}
+#start,#offlineModal{position:fixed;inset:0;background:radial-gradient(100% 100% at 50% 0%,rgba(76,29,149,.75),rgba(5,10,20,.94));display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
+.choice{background:linear-gradient(165deg,#24365e,#141f38);border:2px solid #8b5cf6;border-radius:20px;padding:20px;max-width:760px;width:100%;box-shadow:0 24px 60px #000c;max-height:92dvh;overflow-y:auto}
+.choice .grid>div{background:#0c1628;border:1px solid #36507e;padding:16px;border-radius:14px;text-align:center}
+.choice .face{font-size:52px;line-height:1.15}
+.equipGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px}
+.equip{background:linear-gradient(160deg,#2b4470,#16223c);border:1px solid #8b5cf6;border-radius:14px;padding:12px}.equip b{font-size:16px}.equipIcon{font-size:38px;line-height:1.2;filter:drop-shadow(0 4px 6px #0009)}
+.locked{border:1px dashed #64748b;border-radius:12px;padding:16px;background:#0e1830;color:#cbd5e1;text-align:center}
+.hidden{display:none!important}
+#bottomnav{flex:none;display:flex;background:rgba(8,12,24,.98);border-top:2px solid #36507e;overflow-x:auto;scrollbar-width:none}
+#bottomnav::-webkit-scrollbar{display:none}
+#bottomnav button{flex:1 0 auto;min-width:64px;background:none;border:0;border-radius:0;margin:0;padding:7px 4px 9px;font-size:12px;color:#94a3b8;display:flex;flex-direction:column;align-items:center;gap:1px}
+#bottomnav button .ic{font-size:21px;line-height:1.1}
+#bottomnav button.active{color:#fff;background:linear-gradient(180deg,#4c1d95,#2a1458);box-shadow:inset 0 3px 0 #a78bfa}
+#bottomnav button:active{transform:none;filter:brightness(1.5)}
 input[type=range]{vertical-align:middle}
+@media(max-width:640px){.sub{display:none}#top{display:none}#battleLog{max-height:84px}}
 </style></head><body>
-<div id="start" class="hidden"><div class="choice"><h2>選擇人物</h2><p>什麼都能應付，但什麼都應付不完。沒人知道結局是什麼。</p>
-<div class="grid"><div><h3>明牌人物</h3><p>力量／體質／敏捷／精神／智力／魅力<br><b>六項全 10，共 60 點</b></p><button onclick="choose(false)">選明牌</button></div>
-<div><h3>盲盒人物</h3><p>六項亂數配比（每項 5–16）<br><b>總和同為 60，進遊戲才揭曉</b></p><button onclick="choose(true)">賭盲盒</button></div></div></div></div>
-<header><div><h1>我的諸天演化世界 <span class="small">V0.1 · P815R</span></h1><div class="sub">中央主世界：諸天中樞｜玩家以為自己是作者，沒想到世界也是作者</div></div><div id="top"></div></header>
-<div id="statusbar"><span>尚未選擇人物</span></div>
+<div id="start" class="hidden"><div class="choice"><h2>⚔️ 選擇人物</h2><p>什麼都能應付，但什麼都應付不完。沒人知道結局是什麼。<br>玩家以為自己是作者，沒想到世界也是作者。</p>
+<div class="grid"><div><div class="face">🧑‍🎨</div><h3>明牌人物</h3><p>力量／體質／敏捷／精神／智力／魅力<br><b>六項全 10，共 60 點</b></p><button onclick="choose(false)">選明牌</button></div>
+<div><div class="face">🎁</div><h3>盲盒人物</h3><p>六項亂數配比（每項 5–16）<br><b>總和同為 60，進遊戲才揭曉</b></p><button onclick="choose(true)">賭盲盒</button></div></div></div></div>
 <div id="offlineModal" class="hidden"><div class="choice"><h2>🌙 回來了 — 離線結算摘要</h2><div id="offlineBody"></div><button onclick="closeOffline()">收下，繼續演化</button></div></div>
-<main><section>
-<div class="card"><b id="announce"></b><canvas id="map" width="900" height="430"></canvas>
-<div><button onclick="setMap(0)">諸天中樞·晨光原野</button><button onclick="setMap(1)">腐敗邊境</button><button onclick="setMap(2)">裂隙荒原</button>
-<button class="gold" onclick="fightBoss()">挑戰日王</button><button class="alt" onclick="togglePause()" id="pauseBtn">暫停放置</button></div>
-<div class="small">點地圖改變巡邏點；怪物巡邏進場、反演化改走位；頭上只顯示主屬性，副屬性以 ? 隱藏。影子人物同場走位／擺攤。</div></div>
-<div class="card"><h3>戰鬥與生態報告</h3><div id="log" class="log"></div></div>
+<div id="celebrate"></div>
+<header id="topbar"><h1>🌌 我的諸天演化世界</h1><div class="sub">中央主世界：諸天中樞 · V0.1</div><div id="top"></div><button id="muteBtn" class="alt" onclick="toggleMute()" title="音效開關">🔊</button></header>
+<div id="statusbar"><span>尚未選擇人物</span></div>
+<div id="announceBar">📣 <b id="announce">世界公告：演化不分日夜。</b></div>
+<main>
+<section class="page active" id="page-battle">
+<div id="mapwrap"><canvas id="map"></canvas><div id="bossBubble"></div>
+<div id="mapControls"><button onclick="setMap(0)">🌿 晨光原野</button><button onclick="setMap(1)">☠️ 腐敗邊境</button><button onclick="setMap(2)">⚡ 裂隙荒原</button><button class="gold" onclick="fightBoss()">👑 挑戰日王</button><button class="alt" onclick="togglePause()" id="pauseBtn">⏸ 暫停放置</button></div></div>
+<div id="battleLog"><b>⚔️ 戰鬥與生態報告</b><div id="log"></div></div>
+</section>
+<section class="page" id="page-hero">
+<div class="card"><h3>🧑 人物</h3><div id="hero"></div><div id="stats"></div><div id="skills"></div></div>
 <div class="card"><h3>📊 本次上線掛機統計</h3><div id="sessionStats">尚未開始</div><div class="small">只算本次上線的在線收益；離線收益另在回來結算摘要顯示。</div></div>
-<div class="card"><h3>🤖 自動化設定</h3>
-<label>輔助補血門檻：生命低於 <input id="healPct" type="range" min="10" max="90" step="5" value="35" oninput="setHealPct(this.value)"> <b id="healPctVal">35%</b> 自動補血／護盾</label><br>
-<label><input id="autoSell" type="checkbox" onchange="setAutoSell(this.checked)"> 材料自動上架影子交易所（畢業後生效，每種材料保留 <input id="autoKeep" type="number" min="0" max="99" value="10" style="width:60px" onchange="setAutoKeep(this.value)"> 個，超過自動賣出）</label>
-<div class="small">借鑒放置遊戲的條件自動化：你定門檻，系統自動執行；不賣裝備、不賣特產。</div></div>
-<div class="card"><h3>村莊與村民生活</h3><div id="village"></div><button onclick="build('wall')">建城牆（木材×5）</button><button onclick="build('farm')">建農田（木材×3）</button><button onclick="build('temple')">淨化神殿（10級/繁榮40）</button></div>
-</section><section>
-<div class="card"><h3>人物</h3><div id="hero"></div><div id="stats"></div><div id="skills"></div></div>
+</section>
+<section class="page" id="page-equip">
 <div class="card" id="equipCard"><h3>⚔️ 裝備（武器／防具／盾牌／飾品）</h3><div id="equip"></div><div class="small">裝備靠擊殺成長 +1～3，不用武防卷、不失敗不爆裝；屬性累積疊加、融合與銘刻都在這裡看。</div></div>
-<div class="card tabs"><h3>背包</h3><div id="bagTabs"></div><div id="bag"></div></div>
-<div class="card"><h3>影子交易所</h3><div id="market"></div></div>
-<div class="card"><h3>範例玩家世界</h3><div id="world"></div><button onclick="enterWorld()">隨機傳送／進入範例世界</button><button onclick="helpWorld()">幫助居民（聲望+）</button></div>
-<div class="card"><h3>世界編輯器</h3><div id="editorLock" class="locked">🔒 <b>編輯器尚未解鎖</b><br>先在諸天中樞打怪、守村，10 級新手畢業後開放生成權限二階：模板生成＋格子微調＋平衡認證。規則由演化系統管理，只能生成平衡的一切。</div><div id="editorBody" class="hidden">
+</section>
+<section class="page" id="page-bag">
+<div class="card tabs"><h3>🎒 背包</h3><div id="bagTabs"></div><div id="bag"></div></div>
+</section>
+<section class="page" id="page-village">
+<div class="card"><h3>🏡 村莊與村民生活</h3><div id="village"></div><button onclick="build('wall')">🧱 建城牆（木材×5）</button><button onclick="build('farm')">🌾 建農田（木材×3）</button><button onclick="build('temple')">⛩️ 淨化神殿（10級/繁榮40）</button><div class="small">建設會真的出現在戰鬥地圖上：城牆、農田、神殿與房屋隨村莊成長。</div></div>
+</section>
+<section class="page" id="page-market">
+<div class="card"><h3>🏪 影子交易所</h3><div id="market"></div></div>
+</section>
+<section class="page" id="page-world">
+<div class="card"><h3>🌀 範例玩家世界</h3><div id="world"></div><button onclick="enterWorld()">隨機傳送／進入範例世界</button><button onclick="helpWorld()">幫助居民（聲望+）</button></div>
+</section>
+<section class="page" id="page-editor">
+<div class="card"><h3>🛠️ 世界編輯器</h3><div id="editorLock" class="locked">🔒 <b>編輯器尚未解鎖</b><br>先在諸天中樞打怪、守村，10 級新手畢業後開放生成權限二階：模板生成＋格子微調＋平衡認證。規則由演化系統管理，只能生成平衡的一切。</div><div id="editorBody" class="hidden">
 <input id="wname" value="我的第一個世界"><select id="wtheme"><option>玄幻</option><option>科幻</option><option>武俠</option><option>末世</option></select>
 <select id="wtend"><option value="fire">火系怪物</option><option value="ice">冰系怪物</option><option value="poison">毒系怪物</option></select>
 <label class="small">獎勵倍率 <input id="wreward" type="number" value="1" min="1" max="99" style="width:65px"></label>
 <div id="editorGrid"></div><div class="small">模板生成＋格子微調：點格子循環 地形→建築→傳送門→怪物生態區。規則由演化系統管理，只能生成平衡的一切。</div>
 <button onclick="genTemplate()">模板生成</button><button onclick="certify()">平衡認證</button><button onclick="exportWorld()">匯出 JSON</button><div id="cert"></div></div></div>
-<div class="card"><h3>存檔／個人碼</h3><div id="saveInfo" class="small"></div>
+</section>
+<section class="page" id="page-settings">
+<div class="card"><h3>🤖 自動化設定</h3>
+<label>輔助補血門檻：生命低於 <input id="healPct" type="range" min="10" max="90" step="5" value="35" oninput="setHealPct(this.value)"> <b id="healPctVal">35%</b> 自動補血／護盾</label><br>
+<label><input id="autoSell" type="checkbox" onchange="setAutoSell(this.checked)"> 材料自動上架影子交易所（畢業後生效，每種材料保留 <input id="autoKeep" type="number" min="0" max="99" value="10" style="width:60px" onchange="setAutoKeep(this.value)"> 個，超過自動賣出）</label>
+<div class="small">你定門檻，系統自動執行；不賣裝備、不賣特產。音效用右上角 🔊 開關。</div></div>
+<div class="card"><h3>💾 存檔／個人碼</h3><div id="saveInfo" class="small"></div>
 <button onclick="exportSave()">匯出存檔</button><button onclick="importSave()">匯入存檔</button><button class="alt" onclick="resetGame()">重開</button>
-<textarea id="saveBox" rows="3" style="width:100%" placeholder="存檔文字貼這裡"></textarea></div>
-</section></main>
+<textarea id="saveBox" rows="4" style="width:100%" placeholder="存檔文字貼這裡"></textarea></div>
+</section>
+</main>
+<nav id="bottomnav">
+<button class="active" data-page="battle" onclick="showPage('battle',this)"><span class="ic">⚔️</span>戰鬥</button>
+<button data-page="hero" onclick="showPage('hero',this)"><span class="ic">🧑</span>人物</button>
+<button data-page="equip" onclick="showPage('equip',this)"><span class="ic">🗡️</span>裝備</button>
+<button data-page="bag" onclick="showPage('bag',this)"><span class="ic">🎒</span>背包</button>
+<button data-page="village" onclick="showPage('village',this)"><span class="ic">🏡</span>村莊</button>
+<button data-page="market" onclick="showPage('market',this)"><span class="ic">🏪</span>交易所</button>
+<button data-page="world" onclick="showPage('world',this)"><span class="ic">🌀</span>世界</button>
+<button data-page="editor" onclick="showPage('editor',this)"><span class="ic">🛠️</span>編輯器</button>
+<button data-page="settings" onclick="showPage('settings',this)"><span class="ic">⚙️</span>設定</button>
+</nav>
 <script>
 "use strict";
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a), ri=(a,b)=>Math.floor(rnd(a,b+1));
 const STATS=["力量","體質","敏捷","精神","智力","魅力"], ELEMS={fire:"火",ice:"冰",wind:"風",thunder:"雷",water:"水",earth:"土",poison:"毒",light:"光",dark:"暗"};
 const MAPS=[{name:"晨光原野",lv:1,elem:"fire",mon:"火尾狐"},{name:"腐敗邊境",lv:5,elem:"poison",mon:"毒霧狼"},{name:"裂隙荒原",lv:9,elem:"thunder",mon:"裂雷獸"}];
 let S=null,paused=false,monsters=[],shadows=[],heroPos={x:0,y:0},patrol={x:0,y:0},bagTab="材料",marketOpen=false,tickN=0;
-let session={start:Date.now(),exp:0,coins:0,kills:0,mats:{}},floats=[];
+let session={start:Date.now(),exp:0,coins:0,kills:0,mats:{}},floats=[],fx=[],particles=[],view={scale:1,ox:0,oy:0},heroAnim={atkAt:0,skill:"重擊",hurtAt:0},bossShowUntil=0,shakeUntil=0;
+let muted=false;try{muted=localStorage.getItem("zhutian-muted")==="1"}catch(e){}
+let AC=null;function beep(f,d,type,vol){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();let o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(vol||.05,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.12));o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.12))}catch(e){}}
+function toggleMute(){muted=!muted;try{localStorage.setItem("zhutian-muted",muted?"1":"0")}catch(e){}$("muteBtn").textContent=muted?"🔇":"🔊";if(!muted)beep(660,.1)}
+function showPage(name,btn){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll("#bottomnav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));beep(520,.05,"triangle",.02);if(name==="battle")draw()}
+function celebrate(text){let c=$("celebrate");c.textContent=text;c.classList.add("show");setTimeout(()=>c.classList.remove("show"),2200)}
+function burst(x,y,color,n){for(let i=0;i<(n||14);i++){let a=Math.random()*6.28,v=rnd(.4,1.8);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.7,t0:Date.now(),color})}}
+function bossBubble(text,ms){let b=$("bossBubble");b.textContent=text;b.classList.add("show");bossShowUntil=Date.now()+(ms||2600);setTimeout(()=>{if(Date.now()>=bossShowUntil)b.classList.remove("show")},ms||2600)}
 function addFloat(x,y,text,color){floats.push({x,y,text,color:color||"#fff",t0:Date.now()});if(floats.length>24)floats.shift()}
 function perMin(v){let m=Math.max((Date.now()-session.start)/60000,1/6);return (v/m).toFixed(1)}
 function closeOffline(){$("offlineModal").classList.add("hidden")}
@@ -78,7 +141,7 @@ rep:0,inWorld:false,auto:{healPct:35,autoSell:false,keep:10},creatorRevenue:0,ta
 function sign(o){let s=JSON.stringify(o)+o.personal,h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(16)}
 function save(){if(!S)return;S.last=Date.now();localStorage.setItem("zhutian-save",JSON.stringify({data:S,sig:sign(S)}));render()}
 function load(){try{let x=JSON.parse(localStorage.getItem("zhutian-save"));if(x&&x.sig===sign(x.data)){S=Object.assign(fresh(false),x.data);S.equip=Object.assign({weapon:0,armor:0,shield:0,acc:0},x.data.equip);S.elem=Object.assign({fire:0,ice:0,poison:0,thunder:0},x.data.elem);S.auto=Object.assign({healPct:35,autoSell:false,keep:10},x.data.auto);return true}}catch(e){}return false}
-function choose(bl){S=fresh(bl);$("start").classList.add("hidden");log(bl?"盲盒揭曉："+STATS.map((n,i)=>n+S.stats[i]).join("、")+"（總60）":"明牌人物：六項全10，共60點");offline();spawn();save()}
+function choose(bl){S=fresh(bl);$("start").classList.add("hidden");log(bl?"盲盒揭曉："+STATS.map((n,i)=>n+S.stats[i]).join("、")+"（總60）":"明牌人物：六項全10，共60點");offline();spawn();beep(784,.15,"triangle",.06);save()}
 function log(m){S.log.unshift(new Date().toLocaleTimeString()+" "+m);S.log=S.log.slice(0,40)}
 function atk(){return 8+S.stats[0]*1.2+S.equip.weapon*2+Object.values(S.elem).reduce((a,b)=>a+b,0)*.15+(S.graduated?0:6)}
 function def(){return 2+S.stats[1]*.5+S.equip.armor*1.5}
@@ -86,9 +149,9 @@ function worldline(){if(S.corruption>=85)return"裂隙";if(S.corruption>=65)retu
 function setMap(i){if(!S)return;S.map=i;S.mapElem=MAPS[i].elem;log("前往"+MAPS[i].name+"（主屬性 "+ELEMS[S.mapElem]+"）");monsters=[];spawn();save()}
 function spawn(){while(monsters.length<6){let m=MAPS[S.map];monsters.push({x:rnd(-5,5),y:rnd(-4,4),tx:rnd(-5,5),ty:rnd(-4,4),hp:30+m.lv*18+S.corruption*.4,max:30+m.lv*18,elem:S.mapElem,lv:m.lv+ri(0,2),name:m.mon,elite:Math.random()<.18,debuff:Math.random()<.25})}
 shadows=[{x:-3,y:2,name:"影子商人·阿衡"},{x:3,y:-2,name:"影子隊友·小滿"},{x:4,y:3,name:"影子旅人"}]}
-function gainExp(n,online){if(online!==false)session.exp+=n;S.exp+=n;while(S.exp>=S.lv*80){S.exp-=S.lv*80;S.lv++;S.free+=2;S.maxhp+=12;S.hp=S.maxhp;log("升級！Lv"+S.lv+"，自由點+2（行為成長為主、自由點為輔）");
-if(S.lv>=10&&!S.graduated){S.graduated=true;S.seed={fire:S.trial.fire/2,ice:S.trial.ice/2};S.elem.fire+=S.seed.fire;S.elem.ice+=S.seed.ice;S.genTier=2;log("10級新手畢業：試用屬性保留一半成種子，市場開放，生成權限升至二階。編年史已記錄。");S.chronicle.push("脫離新手期")}}}
-function kill(m){S.kills++;let weight=clamp(1+(m.lv-S.lv)*.25,.05,2)+(m.elite?.5:0);let fast=S.kills%20===0;
+function gainExp(n,online){if(online!==false)session.exp+=n;S.exp+=n;while(S.exp>=S.lv*80){S.exp-=S.lv*80;S.lv++;S.free+=2;S.maxhp+=12;S.hp=S.maxhp;burst(heroPos.x,heroPos.y,"#fde68a",26);fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:"#fde68a"});celebrate("🎉 升級 Lv"+S.lv+"！");beep(880,.18,"triangle",.07);setTimeout(()=>beep(1175,.22,"triangle",.07),130);log("升級！Lv"+S.lv+"，自由點+2（行為成長為主、自由點為輔）");
+if(S.lv>=10&&!S.graduated){S.graduated=true;S.seed={fire:S.trial.fire/2,ice:S.trial.ice/2};S.elem.fire+=S.seed.fire;S.elem.ice+=S.seed.ice;S.genTier=2;log("10級新手畢業：試用屬性保留一半成種子，市場開放，生成權限升至二階。編年史已記錄。");S.chronicle.push("脫離新手期");celebrate("🎓 新手畢業！市場與編輯器開放");burst(heroPos.x,heroPos.y,"#4ade80",40)}}}
+function kill(m){S.kills++;burst(m.x,m.y,m.elite?"#facc15":"#fca5a5",m.elite?30:16);beep(m.elite?330:440,.09,"square",.03);let weight=clamp(1+(m.lv-S.lv)*.25,.05,2)+(m.elite?.5:0);let fast=S.kills%20===0;
 let coins=Math.round(rnd(3,8)*m.lv*(fast?.5:1)),mat={fire:"火晶",ice:"冰晶",poison:"毒囊",thunder:"雷核"}[m.elem]||"木材";
 S.coins+=coins;session.coins+=coins;session.kills++;session.mats[mat]=(session.mats[mat]||0)+1;
 S.bag[mat]=(S.bag[mat]||0)+1;let wood=Math.random()<.4?1:0;S.bag["木材"]+=wood;if(wood)session.mats["木材"]=(session.mats["木材"]||0)+1;
@@ -108,16 +171,18 @@ monsters.forEach(m=>{let dx=m.tx-m.x,dy=m.ty-m.y;if(Math.hypot(dx,dy)<.2){m.tx=r
 heroPos.x+=(patrol.x-heroPos.x)*.05;heroPos.y+=(patrol.y-heroPos.y)*.05;
 let m=monsters[0];if(!m){spawn();return}
 let counter=S.skills["重擊"]>40?"怪物反演化：防禦升高、速度下降":"";
+let skill=["重擊","重矢","能量球","盾擊"][tickN%4];heroAnim.atkAt=Date.now();heroAnim.skill=skill;m.hitAt=Date.now();
+fx.push({kind:skill,x:heroPos.x,y:heroPos.y,tx:m.x,ty:m.y,t0:Date.now()});beep(skill==="能量球"?980:skill==="重矢"?740:220,.07,skill==="重擊"||skill==="盾擊"?"square":"sine",.025);
 let dmg=Math.max(1,atk()*rnd(.8,1.25)-(m.elite?4:0));m.hp-=dmg;addFloat(m.x,m.y-.8,"-"+Math.round(dmg),"#fff");
 if(m.debuff&&Math.random()<.25){log(m.name+"施放降攻／降抗 debuff；輔助技能自動淨化（精神影響判斷）")}
-else if(Math.random()<.3){let hurt=Math.max(0,(m.lv*2+S.corruption*.05)-def()*.4);S.hp=Math.max(1,S.hp-hurt);if(S.hp<S.maxhp*((S.auto&&S.auto.healPct)||35)/100){S.hp=Math.min(S.maxhp,S.hp+25);addFloat(heroPos.x,heroPos.y,"+25 補血","#4ade80");log("輔助技能自動補血／護盾（門檻 "+((S.auto&&S.auto.healPct)||35)+"%，無藥水、無卷軸）")}}
+else if(Math.random()<.3){let hurt=Math.max(0,(m.lv*2+S.corruption*.05)-def()*.4);S.hp=Math.max(1,S.hp-hurt);if(hurt>0)heroAnim.hurtAt=Date.now();if(S.hp<S.maxhp*((S.auto&&S.auto.healPct)||35)/100){S.hp=Math.min(S.maxhp,S.hp+25);addFloat(heroPos.x,heroPos.y,"+25 補血","#4ade80");log("輔助技能自動補血／護盾（門檻 "+((S.auto&&S.auto.healPct)||35)+"%，無藥水、無卷軸）")}}
 if(m.hp<=0){kill(m);monsters.shift();spawn()}
 if(tickN%10===0){S.corruption=clamp(S.corruption+(Math.random()<.5?.4:-.2),0,100);S.prosperity=clamp(S.prosperity+S.buildings.farm*.2-.1,0,100);if(counter)log(counter);save()}else render()}
 function fightBoss(){if(!S)return;let day=new Date().toDateString();if(S.lastBossDay===day){log("今日日王已挑戰；明天再來，王記得你。");render();return}
 S.lastBossDay=day;let power=atk()*8+S.lv*20,bossHp=power*(1.75+S.bossLadder*.12+S.corruption/250),win=power*rnd(.75,1.3)>bossHp*.55;
-log("日王登場（主屬性"+ELEMS[S.mapElem]+"，副屬性 ?）：「又是你們來打我。」");
-if(win){S.bossLadder=clamp(S.bossLadder+1,-5,20);S.bossWins++;S.week.wins++;S.week.maxLadder=Math.max(S.week.maxLadder,S.bossLadder);S.monthAcc++;S.yearAcc++;S.corruption=clamp(S.corruption-6,0,100);S.prosperity=clamp(S.prosperity+4,0,100);S.coins+=120+S.bossLadder*20;log("打贏日王！王說：「今天你打贏，我明天強一點」階梯升至"+S.bossLadder+"，勝敗累積進週／月／年王。")}
-else{S.bossLadder=clamp(S.bossLadder-1,-5,20);S.bossLosses++;S.week.losses++;S.monthAcc--;S.yearAcc--;S.corruption=clamp(S.corruption+6,0,100);log("打輸日王。王說：「今天你打輸，我明天弱一點」階梯降至"+S.bossLadder+"；我有"+ELEMS[S.mapElem]+"啊，只是帶毒。")}
+bossBubble("👑 日王：又是你們來打我。",2800);shakeUntil=Date.now()+450;beep(98,.5,"sawtooth",.09);burst(4.6,-3.4,"#ef4444",36);log("日王登場（主屬性"+ELEMS[S.mapElem]+"，副屬性 ?）：「又是你們來打我。」");
+if(win){S.bossLadder=clamp(S.bossLadder+1,-5,20);S.bossWins++;S.week.wins++;S.week.maxLadder=Math.max(S.week.maxLadder,S.bossLadder);S.monthAcc++;S.yearAcc++;S.corruption=clamp(S.corruption-6,0,100);S.prosperity=clamp(S.prosperity+4,0,100);S.coins+=120+S.bossLadder*20;bossBubble("👑 今天你打贏，我明天強一點！",3000);celebrate("🏆 擊敗日王！");log("打贏日王！王說：「今天你打贏，我明天強一點」階梯升至"+S.bossLadder+"，勝敗累積進週／月／年王。")}
+else{S.bossLadder=clamp(S.bossLadder-1,-5,20);S.bossLosses++;S.week.losses++;S.monthAcc--;S.yearAcc--;S.corruption=clamp(S.corruption+6,0,100);bossBubble("👑 今天你打輸，我明天弱一點。",3000);log("打輸日王。王說：「今天你打輸，我明天弱一點」階梯降至"+S.bossLadder+"；我有"+ELEMS[S.mapElem]+"啊，只是帶毒。")}
 S.chronicle.push(day+" 日王"+(win?"勝":"敗"));save()}
 function offline(){let hrs=clamp((Date.now()-S.last)/3600000,0,12);if(hrs<.05)return;let k=Math.floor(hrs*60),coins=k*4;S.coins+=coins;S.kills+=k;S.elem[S.mapElem]+=k*.2;S.corruption=clamp(S.corruption+Math.min(5,hrs),0,100);
 log("離線結算（上限12小時）：約"+hrs.toFixed(1)+"小時、擊殺"+k+"、遊戲幣+"+coins+"、屬性累積。生態報告：世界演化不分日夜，腐敗上升有上限。");gainExp(k*3,false);
@@ -139,40 +204,127 @@ function genTemplate(){if(!S)return;grid=grid.map(()=>Math.random()<.15?3:Math.r
 function certify(){if(!S)return;let r=+$("wreward").value||1,mon=grid.filter(g=>g===3).length;let ok=r<=2&&mon<=14;
 $("cert").innerHTML=ok?`<span class="good">平衡認證通過</span>：難度 ${mon>8?"中":"低"}、每小時獎勵上限 ${120+mon*15} 幣、可帶回特產上限 5。創作者收益欄位已預留（依真實遊玩/評分、上限防刷）。`
 :`<span class="warn">平衡認證未通過</span>：獎勵倍率或怪物區超額。只能生成平衡的一切，離譜名稱不能換超額強度。`;log($("cert").textContent)}
-function exportWorld(){let w={name:$("wname").value,theme:$("wtheme").value,tendency:$("wtend").value,grid,rules:"managed-by-evolution-system",creatorRevenue:0,taskPvpShadow:{enabled:false}};$("saveBox").value=JSON.stringify(w,null,2);log("世界 JSON 已匯出到下方文字框")}
+function exportWorld(){let w={name:$("wname").value,theme:$("wtheme").value,tendency:$("wtend").value,grid,rules:"managed-by-evolution-system",creatorRevenue:0,taskPvpShadow:{enabled:false}};$("saveBox").value=JSON.stringify(w,null,2);showPage("settings");log("世界 JSON 已匯出到下方文字框")}
 function exportSave(){if(!S)return;$("saveBox").value=btoa(unescape(encodeURIComponent(JSON.stringify({data:S,sig:sign(S)}))));log("存檔已匯出（個人碼簽章）")}
 function importSave(){try{let x=JSON.parse(decodeURIComponent(escape(atob($("saveBox").value.trim()))));if(x.sig!==sign(x.data))throw 0;if(S&&x.data.personal!==S.personal){log("個人碼不符：此存檔綁定其他個人碼，只能查看、不能匯入遊玩。");render();return}S=x.data;log("存檔還原成功");spawn();save()}catch(e){log("匯入失敗：簽章不符或格式錯誤，篡改存檔被擋下。");render()}}
 function resetGame(){localStorage.removeItem("zhutian-save");location.reload()}
 function togglePause(){paused=!paused;$("pauseBtn").textContent=paused?"繼續放置":"暫停放置"}
-function iso(x,y){return [450+(x-y)*42,205+(x+y)*21]}
-
-function monster(g,m,t){let[a,b]=iso(m.x,m.y),sc=m.elite?1.25:1,bob=Math.sin(t/180+m.x)*3;g.save();g.translate(a,b+bob);g.scale(sc,sc);
-g.fillStyle="rgba(0,0,0,.28)";g.beginPath();g.ellipse(0,20,24,8,0,0,7);g.fill();
+function iso(x,y){return [450+(x-y)*44,215+(x+y)*22]}
+function hash(x,y){let h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h)}
+function tile(g,x,y,fill){let[a,b]=iso(x,y);g.beginPath();g.moveTo(a,b-22);g.lineTo(a+44,b);g.lineTo(a,b+22);g.lineTo(a-44,b);g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle="rgba(20,40,20,.18)";g.stroke();return[a,b]}
+function tree(g,a,b,s,t){g.fillStyle="rgba(0,0,0,.22)";g.beginPath();g.ellipse(a,b+4,16*s,6*s,0,0,7);g.fill();g.fillStyle="#7c4a21";g.fillRect(a-3*s,b-16*s,6*s,18*s);
+let sway=Math.sin(t/700+a)*1.5;[[0,-34,19],[-13,-24,14],[13,-24,14]].forEach(c=>{g.fillStyle="#2f7d32";g.beginPath();g.arc(a+(c[0]+sway)*s,b+c[1]*s,c[2]*s,0,7);g.fill();g.fillStyle="#43a047";g.beginPath();g.arc(a+(c[0]-4+sway)*s,b+(c[1]-5)*s,c[2]*.62*s,0,7);g.fill()})}
+function rock(g,a,b,s){g.fillStyle="rgba(0,0,0,.2)";g.beginPath();g.ellipse(a,b+5,18*s,6*s,0,0,7);g.fill();g.fillStyle="#8d99ae";g.beginPath();g.moveTo(a-17*s,b+4*s);g.lineTo(a-8*s,b-13*s);g.lineTo(a+5*s,b-18*s);g.lineTo(a+17*s,b+3*s);g.closePath();g.fill();g.fillStyle="#b8c2d4";g.beginPath();g.moveTo(a-8*s,b-13*s);g.lineTo(a+5*s,b-18*s);g.lineTo(a+8*s,b-2*s);g.lineTo(a-3*s,b);g.closePath();g.fill()}
+function house(g,a,b,s,roof,lit){g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(a,b+16*s,34*s,10*s,0,0,7);g.fill();
+g.fillStyle="#f3e2c7";g.beginPath();g.moveTo(a-26*s,b+14*s);g.lineTo(a-26*s,b-12*s);g.lineTo(a,b-2*s);g.lineTo(a+26*s,b-12*s);g.lineTo(a+26*s,b+14*s);g.lineTo(a,b+24*s);g.closePath();g.fill();
+g.fillStyle="#e7cfab";g.beginPath();g.moveTo(a,b-2*s);g.lineTo(a+26*s,b-12*s);g.lineTo(a+26*s,b+14*s);g.lineTo(a,b+24*s);g.closePath();g.fill();
+g.fillStyle=roof;g.beginPath();g.moveTo(a-32*s,b-10*s);g.lineTo(a,b-34*s);g.lineTo(a+32*s,b-10*s);g.lineTo(a,b+2*s);g.closePath();g.fill();
+g.fillStyle="rgba(255,255,255,.25)";g.beginPath();g.moveTo(a-32*s,b-10*s);g.lineTo(a,b-34*s);g.lineTo(a,b+2*s);g.closePath();g.fill();
+g.fillStyle="#7c4a21";g.fillRect(a-5*s,b+2*s,10*s,18*s);g.fillStyle=lit?"#fde68a":"#334155";g.fillRect(a-19*s,b-4*s,8*s,8*s);g.fillRect(a+11*s,b-4*s,8*s,8*s)}
+function portal(g,a,b,t){g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(a,b+18,30,9,0,0,7);g.fill();
+for(let i=3;i>=0;i--){g.strokeStyle=["#7c3aed","#a78bfa","#38bdf8","#e0f2fe"][i];g.lineWidth=5-i;g.beginPath();g.ellipse(a,b-24,20-i*4,34-i*5,Math.sin(t/500)*.08,0,7);g.stroke()}
+g.fillStyle="rgba(167,139,250,.35)";g.beginPath();g.ellipse(a,b-24,15,28,0,0,7);g.fill();
+for(let i=0;i<6;i++){let ang=t/420+i*1.05;g.fillStyle="#e0f2fe";g.beginPath();g.arc(a+Math.cos(ang)*22,b-24+Math.sin(ang)*34,2.2,0,7);g.fill()}
+g.fillStyle="#fff";g.font="bold 12px sans-serif";g.textAlign="center";g.fillText("諸天中樞傳送門",a,b+34)}
+function monster(g,m,t){let[a,b]=iso(m.x,m.y),sc=(m.elite?1.28:1)*(m.name==="日王"?1.65:1);
+let moving=Math.hypot((m.tx||m.x)-m.x,(m.ty||m.y)-m.y)>.25,phase=t/110+m.x*3,bob=moving?Math.abs(Math.sin(phase))*4:Math.sin(t/320+m.x)*2;
+let hit=m.hitAt&&t-m.hitAt<180;g.save();g.translate(a+(hit?rnd(-3,3):0),b-bob);g.scale(sc,sc);
+g.fillStyle="rgba(0,0,0,.3)";g.beginPath();g.ellipse(0,22+bob,25,8,0,0,7);g.fill();
 let kind=m.name.includes("狐")?"fox":m.name.includes("狼")?"wolf":m.name.includes("獸")?"beast":"boss";
-let body={fox:"#f97316",wolf:"#475569",beast:"#7c3aed",boss:"#b91c1c"}[kind],belly={fox:"#ffedd5",wolf:"#cbd5e1",beast:"#ddd6fe",boss:"#fecaca"}[kind];
-if(kind==="fox"){g.fillStyle="#ea580c";g.beginPath();g.moveTo(18,8);g.quadraticCurveTo(48,-18,34,14);g.quadraticCurveTo(28,24,16,16);g.fill();g.fillStyle="#fbbf24";g.beginPath();g.arc(38,-6,7+Math.sin(t/90)*2,0,7);g.fill()}
-if(kind==="wolf"){g.fillStyle="rgba(74,222,128,.35)";for(let i=0;i<5;i++){g.beginPath();g.arc(-24+i*12,-24+Math.sin(t/200+i)*4,9,0,7);g.fill()}}
-if(kind==="beast"||kind==="boss"){g.strokeStyle="#facc15";g.lineWidth=3;g.beginPath();g.moveTo(-28,-28);g.lineTo(-16,-10);g.lineTo(-24,-8);g.lineTo(-8,8);g.moveTo(28,-30);g.lineTo(16,-12);g.lineTo(24,-10);g.lineTo(10,6);g.stroke()}
-g.fillStyle=body;g.beginPath();g.ellipse(0,4,24,19,0,0,7);g.fill();g.fillStyle=belly;g.beginPath();g.ellipse(0,10,14,11,0,0,7);g.fill();
-g.fillStyle=body;g.beginPath();g.moveTo(-16,-14);g.lineTo(-22,-34);g.lineTo(-4,-22);g.moveTo(16,-14);g.lineTo(22,-34);g.lineTo(4,-22);g.fill();
-g.fillStyle=kind==="fox"?"#fff7ed":belly;g.beginPath();g.ellipse(0,-8,17,14,0,0,7);g.fill();
-g.fillStyle="#111827";g.beginPath();g.arc(-6,-10,2.4,0,7);g.arc(6,-10,2.4,0,7);g.fill();g.fillStyle="#dc2626";g.beginPath();g.ellipse(0,-3,4,3,0,0,7);g.fill();
+let body=hit?"#ffffff":{fox:"#f97316",wolf:"#52627a",beast:"#7c3aed",boss:"#b91c1c"}[kind],belly={fox:"#ffedd5",wolf:"#cbd5e1",beast:"#ddd6fe",boss:"#fecaca"}[kind];
+let leg=moving?Math.sin(phase)*7:0;g.fillStyle=body;[[-14,leg],[-5,-leg],[7,-leg],[15,leg]].forEach(l=>{g.fillRect(l[0]-3,12,6,12+Math.max(0,l[1]*.4))});
+if(kind==="fox"){g.fillStyle="#ea580c";g.beginPath();g.moveTo(16,6);g.quadraticCurveTo(52,-26+Math.sin(t/160)*5,36,16);g.quadraticCurveTo(28,26,14,15);g.fill();g.fillStyle="#fbbf24";g.beginPath();g.arc(40,-9,8+Math.sin(t/90)*2.5,0,7);g.fill();g.fillStyle="#fff7ed";g.beginPath();g.arc(45,-13,4,0,7);g.fill()}
+if(kind==="wolf"){g.strokeStyle=body;g.lineWidth=7;g.beginPath();g.moveTo(20,4);g.quadraticCurveTo(38,-6+Math.sin(t/180)*4,34,12);g.stroke();g.fillStyle="rgba(74,222,128,.32)";for(let i=0;i<6;i++){g.beginPath();g.arc(-26+i*11,-26+Math.sin(t/210+i)*5,9,0,7);g.fill()}}
+if(kind==="beast"||kind==="boss"){g.strokeStyle="#facc15";g.lineWidth=3;g.beginPath();g.moveTo(-28,-30);g.lineTo(-16,-10);g.lineTo(-25,-8);g.lineTo(-8,8);g.moveTo(28,-32);g.lineTo(16,-12);g.lineTo(25,-10);g.lineTo(10,6);g.stroke();
+g.fillStyle="#fde68a";g.beginPath();g.moveTo(-20,-18);g.lineTo(-34,-38);g.lineTo(-9,-27);g.moveTo(20,-18);g.lineTo(34,-38);g.lineTo(9,-27);g.fill()}
+g.fillStyle=body;g.beginPath();g.ellipse(0,3,25,20,0,0,7);g.fill();g.fillStyle=belly;g.beginPath();g.ellipse(0,10,14,11,0,0,7);g.fill();
+g.fillStyle=body;g.beginPath();g.moveTo(-16,-13);g.lineTo(-23,-36);g.lineTo(-3,-22);g.moveTo(16,-13);g.lineTo(23,-36);g.lineTo(3,-22);g.fill();
+g.fillStyle="#fda4af";g.beginPath();g.moveTo(-16,-19);g.lineTo(-19,-30);g.lineTo(-9,-21);g.moveTo(16,-19);g.lineTo(19,-30);g.lineTo(9,-21);g.fill();
+g.fillStyle=hit?"#fff":belly;g.beginPath();g.ellipse(0,-8,17,14,0,0,7);g.fill();
+g.fillStyle="#111827";if(hit){g.font="bold 11px sans-serif";g.textAlign="center";g.fillText("><",0,-7)}else{g.beginPath();g.arc(-6,-10,2.6,0,7);g.arc(6,-10,2.6,0,7);g.fill();g.fillStyle="#fff";g.beginPath();g.arc(-5,-11,1,0,7);g.arc(7,-11,1,0,7);g.fill()}
+g.fillStyle="#dc2626";g.beginPath();g.ellipse(0,-3,4,3,0,0,7);g.fill();
 g.strokeStyle="#111827";g.lineWidth=2;g.beginPath();g.arc(0,1,7,.15*Math.PI,.85*Math.PI);g.stroke();
-g.fillStyle="#fff";g.beginPath();g.moveTo(-7,4);g.lineTo(-4,10);g.lineTo(-1,4);g.moveTo(7,4);g.lineTo(4,10);g.lineTo(1,4);g.fill();
-if(m.elite||kind==="boss"){g.fillStyle="#facc15";g.font="18px sans-serif";g.textAlign="center";g.fillText("♛",0,-38)}
-g.restore();g.fillStyle="#fff";g.font="12px sans-serif";g.textAlign="center";g.fillText((m.elite?"精英 ":"")+m.name+" "+ELEMS[m.elem]+" ?",a,b-52*sc);
-g.fillStyle="#334155";g.fillRect(a-24,b-48*sc,48,5);g.fillStyle="#ef4444";g.fillRect(a-24,b-48*sc,48*clamp(m.hp/m.max,0,1),5)}
-function draw(){let t=Date.now();let c=$("map"),g=c.getContext("2d");g.clearRect(0,0,900,430);
-for(let x=-6;x<6;x++)for(let y=-5;y<5;y++){let[a,b]=iso(x,y);g.beginPath();g.moveTo(a,b-21);g.lineTo(a+42,b);g.lineTo(a,b+21);g.lineTo(a-42,b);g.closePath();g.fillStyle=(x+y)%2?"#86c06c":"#77ad61";if(S&&S.corruption>60)g.fillStyle=(x+y)%2?"#6b5b73":"#594d63";g.fill();g.strokeStyle="rgba(255,255,255,.25)";g.stroke()}
-function person(x,y,color,label,scale){let[a,b]=iso(x,y);g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(a,b+18*scale,18*scale,7*scale,0,0,7);g.fill();
-g.fillStyle=color;g.beginPath();g.arc(a,b-18*scale,15*scale,0,7);g.fill();g.fillStyle="#ffe0bd";g.beginPath();g.arc(a,b-30*scale,11*scale,0,7);g.fill();
-g.fillStyle="#222";g.beginPath();g.arc(a-4*scale,b-31*scale,1.6,0,7);g.arc(a+4*scale,b-31*scale,1.6,0,7);g.fill();
-g.fillStyle="#fff";g.font="12px sans-serif";g.textAlign="center";g.fillText(label,a,b-48*scale)}
-if(S){person(-4.5,-3,"#f59e0b","諸天中樞傳送門",1.2);shadows.forEach(s=>person(s.x,s.y,"#64748b",s.name,.85));
-monsters.forEach(m=>monster(g,m,t));monster(g,{x:4.6,y:-3.4,name:"日王",elem:S.mapElem,elite:true,hp:100,max:100},t);
-person(heroPos.x,heroPos.y,"#2563eb","你 Lv"+S.lv,1);
-floats=floats.filter(f=>t-f.t0<1400);floats.forEach(f=>{let[a,b]=iso(f.x,f.y),age=(t-f.t0)/1400;g.save();g.globalAlpha=1-age;g.font="bold 15px sans-serif";g.textAlign="center";g.strokeStyle="rgba(0,0,0,.6)";g.lineWidth=3;g.strokeText(f.text,a,b-56-age*36);g.fillStyle=f.color;g.fillText(f.text,a,b-56-age*36);g.restore()})}}
-$("map").onclick=e=>{let r=e.target.getBoundingClientRect(),mx=(e.clientX-r.left)*900/r.width,my=(e.clientY-r.top)*430/r.height;patrol.x=clamp(((mx-450)/42+(my-205)/21)/2,-5,5);patrol.y=clamp(((my-205)/21-(mx-450)/42)/2,-4,4);log("巡邏點已改變")};
+g.fillStyle="#fff";g.beginPath();g.moveTo(-7,4);g.lineTo(-4,11);g.lineTo(-1,4);g.moveTo(7,4);g.lineTo(4,11);g.lineTo(1,4);g.fill();
+if(m.elite||kind==="boss"){g.fillStyle="#facc15";g.font="20px sans-serif";g.textAlign="center";g.fillText("♛",0,-40)}
+g.restore();g.fillStyle="#fff";g.font="bold 12px sans-serif";g.textAlign="center";g.strokeStyle="rgba(0,0,0,.55)";g.lineWidth=3;
+let label=(m.elite&&m.name!=="日王"?"精英 ":"")+m.name+" "+ELEMS[m.elem]+" ?";g.strokeText(label,a,b-56*sc);g.fillText(label,a,b-56*sc);
+g.fillStyle="rgba(15,23,42,.8)";g.fillRect(a-25,b-52*sc,50,6);g.fillStyle="#ef4444";g.fillRect(a-24,b-51*sc,48*clamp(m.hp/m.max,0,1),4)}
+function person(g,x,y,color,label,scale,t,isHero){let[a,b]=iso(x,y),moving=isHero?Math.hypot(patrol.x-heroPos.x,patrol.y-heroPos.y)>.15:true;
+let phase=t/115+x*2,bob=moving?Math.abs(Math.sin(phase))*4:Math.sin(t/420+x)*1.2,atk=isHero&&t-heroAnim.atkAt<260,ap=atk?(t-heroAnim.atkAt)/260:0;
+g.save();g.translate(a,b-bob);g.scale(scale,scale);
+g.fillStyle="rgba(0,0,0,.3)";g.beginPath();g.ellipse(0,24+bob,19,7,0,0,7);g.fill();
+if(isHero){g.fillStyle="#7c2d12";g.beginPath();g.moveTo(-8,-18);g.quadraticCurveTo(-26,4+Math.sin(t/200)*3,-14,22);g.lineTo(2,14);g.closePath();g.fill()}
+let leg=moving?Math.sin(phase)*8:0;g.strokeStyle="#334155";g.lineWidth=6;g.lineCap="round";
+g.beginPath();g.moveTo(-4,8);g.lineTo(-5+leg,22);g.moveTo(5,8);g.lineTo(6-leg,22);g.stroke();
+g.fillStyle=color;g.beginPath();g.ellipse(0,-4,15,17,0,0,7);g.fill();g.fillStyle="rgba(255,255,255,.35)";g.beginPath();g.ellipse(-5,-10,6,10,-.4,0,7);g.fill();
+g.fillStyle="#fbbf24";g.fillRect(-13,4,26,4);
+let armSwing=moving?Math.sin(phase)*6:0;
+g.strokeStyle="#ffe0bd";g.lineWidth=6;g.beginPath();g.moveTo(-12,-10);g.lineTo(-19,2-armSwing);g.stroke();
+if(isHero){let ang=atk?-2.2+ap*3.4:-.5;g.save();g.translate(12,-11);g.rotate(ang);g.strokeStyle="#ffe0bd";g.beginPath();g.moveTo(0,0);g.lineTo(10,4);g.stroke();
+g.strokeStyle="#e2e8f0";g.lineWidth=4;g.beginPath();g.moveTo(10,4);g.lineTo(34,-4);g.stroke();g.strokeStyle="#f59e0b";g.lineWidth=3;g.beginPath();g.moveTo(12,0);g.lineTo(12,9);g.stroke();g.restore();
+g.fillStyle="#b45309";g.beginPath();g.moveTo(-24,-14);g.lineTo(-11,-14);g.lineTo(-12,6);g.lineTo(-17,13);g.lineTo(-23,6);g.closePath();g.fill();g.fillStyle="#facc15";g.beginPath();g.arc(-17,-3,4,0,7);g.fill()}
+else{g.strokeStyle="#ffe0bd";g.beginPath();g.moveTo(12,-10);g.lineTo(19,2+armSwing);g.stroke()}
+g.fillStyle="#ffe0bd";g.beginPath();g.arc(0,-28,13,0,7);g.fill();
+g.fillStyle=isHero?"#3b2314":"#1f2937";g.beginPath();g.arc(0,-33,13,Math.PI,0);g.fill();g.beginPath();g.moveTo(-13,-33);g.lineTo(-7,-45);g.lineTo(-1,-35);g.lineTo(5,-46);g.lineTo(9,-35);g.lineTo(14,-42);g.lineTo(13,-31);g.closePath();g.fill();
+g.fillStyle="#111827";g.beginPath();g.arc(-4.5,-28,1.8,0,7);g.arc(4.5,-28,1.8,0,7);g.fill();
+g.fillStyle="rgba(244,114,182,.55)";g.beginPath();g.arc(-8,-23,3,0,7);g.arc(8,-23,3,0,7);g.fill();
+g.strokeStyle="#9a3412";g.lineWidth=1.6;g.beginPath();g.arc(0,-24,4,.2*Math.PI,.8*Math.PI);g.stroke();
+if(isHero&&t-heroAnim.hurtAt<200){g.fillStyle="rgba(239,68,68,.35)";g.beginPath();g.arc(0,-14,24,0,7);g.fill()}
+g.restore();g.fillStyle="#fff";g.font="bold 12px sans-serif";g.textAlign="center";g.strokeStyle="rgba(0,0,0,.55)";g.lineWidth=3;g.strokeText(label,a,b-56*scale);g.fillText(label,a,b-56*scale)}
+function drawFx(g,t){fx=fx.filter(f=>t-f.t0<520);fx.forEach(f=>{let p=(t-f.t0)/520,[a,b]=iso(f.x,f.y),[c,d]=iso(f.tx??f.x,f.ty??f.y);g.save();g.globalAlpha=1-p;
+if(f.kind==="重擊"){g.strokeStyle="#fff";g.lineWidth=6;g.beginPath();g.arc(c,d-18,30,-2.4+p*2.6,-1.2+p*2.6);g.stroke();g.strokeStyle="#38bdf8";g.lineWidth=3;g.beginPath();g.arc(c,d-18,38,-2.4+p*2.6,-1.2+p*2.6);g.stroke()}
+else if(f.kind==="盾擊"){g.strokeStyle="#f59e0b";g.lineWidth=5;g.beginPath();g.arc(c,d-16,12+p*30,0,7);g.stroke()}
+else if(f.kind==="ring"){g.strokeStyle=f.color;g.lineWidth=5;g.beginPath();g.ellipse(a,b+14,16+p*64,7+p*26,0,0,7);g.stroke();g.beginPath();g.ellipse(a,b-24-p*36,24,9,0,0,7);g.stroke()}
+else{let x=a+(c-a)*p,y=b-30+(d-24-(b-30))*p-Math.sin(p*Math.PI)*36;
+if(f.kind==="重矢"){g.save();g.translate(x,y);g.rotate(Math.atan2(d-b,c-a));g.strokeStyle="#92400e";g.lineWidth=3;g.beginPath();g.moveTo(-16,0);g.lineTo(14,0);g.stroke();g.fillStyle="#e2e8f0";g.beginPath();g.moveTo(14,-5);g.lineTo(24,0);g.lineTo(14,5);g.fill();g.fillStyle="#ef4444";g.beginPath();g.moveTo(-16,0);g.lineTo(-24,-6);g.lineTo(-22,0);g.lineTo(-24,6);g.fill();g.restore()}
+else{let gr=g.createRadialGradient(x,y,1,x,y,18);gr.addColorStop(0,"#fff");gr.addColorStop(.4,"#c084fc");gr.addColorStop(1,"rgba(124,58,237,0)");g.fillStyle=gr;g.beginPath();g.arc(x,y,18,0,7);g.fill()}}
+g.restore()});
+particles=particles.filter(p=>t-p.t0<800);particles.forEach(p=>{let age=(t-p.t0)/1000,[a,b]=iso(p.x+p.vx*age,p.y+p.vy*age);g.save();g.globalAlpha=1-age/.8;g.fillStyle=p.color;g.beginPath();g.arc(a,b-24+age*age*90,3.2,0,7);g.fill();g.restore()})}
+function draw(){let t=Date.now(),c=$("map");if(!c||!c.clientWidth)return;let dpr=Math.min(devicePixelRatio||1,2);
+if(c.width!==Math.round(c.clientWidth*dpr)||c.height!==Math.round(c.clientHeight*dpr)){c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr}
+let g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);let W=c.clientWidth,H=c.clientHeight;
+let wl=S?worldline():"重生",cor=S?S.corruption:25;
+let sky=g.createLinearGradient(0,0,0,H);let skies={"光":["#7dd3fc","#fef9c3"],"重生":["#8fd3ff","#e0f2fe"],"混沌":["#a78bfa","#fbcfe8"],"災厄":["#7f1d1d","#f59e0b"],"裂隙":["#1e1b4b","#7c3aed"],"廢墟":["#64748b","#cbd5e1"]};
+sky.addColorStop(0,skies[wl][0]);sky.addColorStop(.55,skies[wl][1]);sky.addColorStop(.56,"#5d8a4e");sky.addColorStop(1,"#3d6634");g.fillStyle=sky;g.fillRect(0,0,W,H);
+g.fillStyle="rgba(255,255,255,.85)";for(let i=0;i<5;i++){let cx=((i*230+t/90)%(W+220))-110,cy=26+i*17;g.beginPath();g.ellipse(cx,cy,42,13,0,0,7);g.ellipse(cx+30,cy+4,32,10,0,0,7);g.fill()}
+g.fillStyle=wl==="裂隙"||wl==="災厄"?"rgba(30,20,50,.75)":"rgba(71,105,140,.55)";
+g.beginPath();g.moveTo(0,H*.56);for(let i=0;i<=8;i++)g.lineTo(W*i/8,H*.56-34-Math.abs(Math.sin(i*2.3))*64);g.lineTo(W,H*.56);g.fill();
+view.scale=Math.max(W/980,H/560);view.ox=W/2-450*view.scale;view.oy=H*.52-215*view.scale;
+g.save();g.translate(view.ox+(t<shakeUntil?rnd(-5,5):0),view.oy+(t<shakeUntil?rnd(-4,4):0));g.scale(view.scale,view.scale);
+let deco=[];
+for(let x=-7;x<7;x++)for(let y=-6;y<6;y++){let h=hash(x,y),base;
+if(wl==="災厄"||wl==="裂隙")base=(x+y)%2?"#5b4a63":"#4c3d57";else if(wl==="廢墟")base=(x+y)%2?"#8a8f6a":"#7a8060";else if(wl==="光")base=(x+y)%2?"#8fd06f":"#7cbf5e";else base=(x+y)%2?"#84bd68":"#74ab5a";
+if(S&&S.map===1)base=(x+y)%2?"#6f7d4f":"#5f6e45";if(S&&S.map===2)base=(x+y)%2?"#7a6a8f":"#695a82";
+let[a,b]=tile(g,x,y,base);
+if(h<.06&&Math.abs(x)>1){g.fillStyle="rgba(56,189,248,.75)";g.beginPath();g.ellipse(a,b,30,14,0,0,7);g.fill();g.strokeStyle="rgba(255,255,255,.7)";g.beginPath();g.ellipse(a,b,18+Math.sin(t/400+x)*3,8,0,0,7);g.stroke()}
+else if(h<.2)deco.push({k:"tree",a,b,s:.8+h});else if(h<.27)deco.push({k:"rock",a,b,s:.7+h});
+else if(h<.42){g.fillStyle=["#fda4af","#fde68a","#fff","#c4b5fd"][Math.floor(h*97)%4];for(let i=0;i<3;i++){g.beginPath();g.arc(a-14+i*13,b-4+((i*7)%9),2.4,0,7);g.fill()}}}
+if(S){let lit=wl==="光"||S.prosperity>45;
+deco.push({k:"house",a:iso(-5.4,-1.6)[0],b:iso(-5.4,-1.6)[1],s:1,roof:"#b45309",lit});
+deco.push({k:"house",a:iso(-4.2,-2.8)[0],b:iso(-4.2,-2.8)[1],s:.85,roof:"#7c3aed",lit});
+if(S.prosperity>30)deco.push({k:"house",a:iso(-5.8,.2)[0],b:iso(-5.8,.2)[1],s:.8,roof:"#0369a1",lit});
+if(S.buildings.farm>0)for(let i=0;i<Math.min(3,S.buildings.farm);i++){let[a,b]=iso(-3.4+i*.9,3.4);deco.push({k:"farm",a,b,s:1})}
+if(S.buildings.temple>0){let[a,b]=iso(-2.6,-4);deco.push({k:"temple",a,b,s:1.15})}
+if(S.buildings.wall>0)for(let i=0;i<Math.min(6,2+S.buildings.wall);i++){let[a,b]=iso(-4.6+i*.75,2.2-i*.12);deco.push({k:"wall",a,b,s:1})}
+let[pa,pb]=iso(-4.5,-3.6);deco.push({k:"portal",a:pa,b:pb,s:1})}
+deco.sort((p,q)=>p.b-q.b).forEach(d=>{
+if(d.k==="tree")tree(g,d.a,d.b,d.s,t);else if(d.k==="rock")rock(g,d.a,d.b,d.s);else if(d.k==="house")house(g,d.a,d.b,d.s,d.roof,d.lit);else if(d.k==="portal")portal(g,d.a,d.b,t);
+else if(d.k==="farm"){g.fillStyle="#a16207";g.beginPath();g.ellipse(d.a,d.b,36,17,0,0,7);g.fill();g.strokeStyle="#facc15";g.lineWidth=2;for(let i=-2;i<3;i++){g.beginPath();g.moveTo(d.a+i*12,d.b+8);g.quadraticCurveTo(d.a+i*12+Math.sin(t/300+i)*3,d.b-12,d.a+i*12+5,d.b-20);g.stroke()}}
+else if(d.k==="temple"){house(g,d.a,d.b,d.s,"#0f766e",true);g.fillStyle="#fde68a";g.font="20px sans-serif";g.textAlign="center";g.fillText("✦",d.a,d.b-58)}
+else if(d.k==="wall"){g.fillStyle="#94a3b8";g.fillRect(d.a-24,d.b-30,48,36);g.fillStyle="#cbd5e1";for(let i=0;i<4;i++)g.fillRect(d.a-24+i*13,d.b-40,9,12);g.strokeStyle="#64748b";g.strokeRect(d.a-24,d.b-30,48,36)}});
+if(S){let ents=[];
+shadows.forEach((s,i)=>{s.x+=Math.sin(t/2400+i*2)*.0016;s.y+=Math.cos(t/2900+i)*.0012;ents.push({y:s.x+s.y,f:()=>person(g,s.x,s.y,["#d97706","#059669","#64748b"][i%3],s.name,.88,t,false)})});
+monsters.forEach(m=>ents.push({y:m.x+m.y,f:()=>monster(g,m,t)}));
+ents.push({y:4.6-3.4,f:()=>monster(g,{x:4.6,y:-3.4,name:"日王",elem:S.mapElem,elite:true,hp:100,max:100},t)});
+ents.push({y:heroPos.x+heroPos.y,f:()=>person(g,heroPos.x,heroPos.y,"#2563eb","你 Lv"+S.lv,1.05,t,true)});
+ents.sort((p,q)=>p.y-q.y).forEach(e=>e.f());drawFx(g,t);
+floats=floats.filter(f=>t-f.t0<1400);floats.forEach(f=>{let[a,b]=iso(f.x,f.y),age=(t-f.t0)/1400;g.save();g.globalAlpha=1-age;g.font="bold 16px sans-serif";g.textAlign="center";g.strokeStyle="rgba(0,0,0,.65)";g.lineWidth=4;g.strokeText(f.text,a,b-62-age*40);g.fillStyle=f.color;g.fillText(f.text,a,b-62-age*40);g.restore()})}
+g.restore();
+if(cor>35){let fog=g.createLinearGradient(0,H*.35,0,H);fog.addColorStop(0,"rgba(88,28,135,0)");fog.addColorStop(1,`rgba(59,20,80,${clamp((cor-35)/130,0,.5)})`);g.fillStyle=fog;g.fillRect(0,0,W,H);
+g.fillStyle="rgba(216,180,254,.16)";for(let i=0;i<6;i++){let fx2=((i*260+t/55)%(W+300))-150;g.beginPath();g.ellipse(fx2,H*.68+i*22,130,24,0,0,7);g.fill()}}
+let vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.78);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.34)");g.fillStyle=vg;g.fillRect(0,0,W,H)}
+$("map").onclick=e=>{if(!S)return;let r=e.target.getBoundingClientRect(),mx=(e.clientX-r.left-view.ox)/view.scale,my=(e.clientY-r.top-view.oy)/view.scale;
+patrol.x=clamp(((mx-450)/44+(my-215)/22)/2,-5.5,5.5);patrol.y=clamp(((my-215)/22-(mx-450)/44)/2,-4.5,4.5);burst(patrol.x,patrol.y,"#7dd3fc",8);beep(660,.06,"triangle",.03);log("巡邏點已改變")};
 function render(){if(!S)return;draw();let wl=worldline();
 $("top").innerHTML=`Lv${S.lv}｜遊戲幣 ${S.coins}｜擊殺 ${S.kills}｜世界線 <b>${wl}</b>`;
 $("statusbar").innerHTML=`<b>Lv${S.lv}</b><span class="expwrap"><span class="expbar"><i style="width:${clamp(S.exp/(S.lv*80)*100,0,100)}%"></i></span></span><span>經驗 ${S.exp}/${S.lv*80}</span><span>🪙 ${S.coins}</span><span>⚔️ 擊殺 ${S.kills}</span><span>📈 每分鐘 經驗 ${perMin(session.exp)}／幣 ${perMin(session.coins)}／擊殺 ${perMin(session.kills)}</span><span>世界線 <b>${wl}</b></span>`;
@@ -207,5 +359,5 @@ $("world").innerHTML=`目前：${S.inWorld?"範例世界「星砂玄幻界」":"
 $("saveInfo").textContent="個人碼："+S.personal+"｜簽章存檔於瀏覽器；複製給他人個人碼不符只能查看。純前端無法百分百防改，目標是篡改污染不了公開世界。";
 $("log").innerHTML=S.log.map(x=>"<div>"+x+"</div>").join("")}
 if(load()){offline();spawn();render()}else{$("start").classList.remove("hidden");draw()}
-drawGrid();setInterval(battleTick,900);setInterval(draw,120);
+$("muteBtn").textContent=muted?"🔇":"🔊";drawGrid();addEventListener("resize",draw);setInterval(battleTick,900);setInterval(draw,50);
 </script></body></html>

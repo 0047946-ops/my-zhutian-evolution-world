@@ -161,3 +161,12 @@ input,select,textarea{background:#0d1018;border:1px solid var(--line);color:#f0e
 .npcCard{background:rgba(20,14,8,.94);border:2px solid #c9a227;border-radius:14px;padding:12px 14px;color:#fff7ed;box-shadow:0 10px 30px rgba(0,0,0,.55)}
 .npcCard b{color:#facc15;font-size:16px}.npcCard p{margin:8px 0;line-height:1.55}
 #npcBtns{display:flex;gap:8px;flex-wrap:wrap}#npcBtns button{flex:1;padding:10px}
+
+/* 精英目標血條框精緻化：單行名稱+血量、細血條，不擋畫面 */
+#targetBar{width:min(232px,56vw);min-width:0;padding:3px 8px 5px;font-size:11px;line-height:1.25;border-radius:8px}
+.tgtHead{display:flex;gap:6px;align-items:baseline;white-space:nowrap;overflow:hidden}
+.tgtName{overflow:hidden;text-overflow:ellipsis;font-weight:900}
+.tgtElem{color:var(--gold2);flex:none;font-size:10px}
+.tgtHp{margin-left:auto;flex:none;font-variant-numeric:tabular-nums;font-weight:900}
+#targetBar .bar{height:7px;margin-top:2px;border-radius:99px}
+@media(max-width:640px){#targetBar{width:min(218px,54vw);font-size:10.5px;padding:3px 7px 4px}}

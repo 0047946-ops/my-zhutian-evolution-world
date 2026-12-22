@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="css/editor.css">
 <link rel="stylesheet" href="css/ui.css">
 <link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/theme.css">
 </head><body>
 <div id="titleScreen"><div class="titleCard"><div class="crest">🌌</div><h1>我的諸天演化世界</h1>
 <div class="motto">什麼都能應付，但什麼都應付不完。<br>沒人知道結局是什麼。<br>玩家以為自己是作者，沒想到世界也是作者。</div>
@@ -41,8 +42,8 @@
 <section class="page active" id="page-battle">
 <div id="mapBar"><span id="mapTitle">🗺️ 諸天中樞</span><span class="small" id="mapEff"></span></div>
 <div id="mapwrap"><canvas id="map"></canvas><div id="hud"><div id="targetBar">尚未選擇人物</div><div id="statusIcons"></div></div><div id="bossBubble"></div>
-<div id="mapControls"><button onclick="openWorldMap()">🗺️ 地圖選單</button><button id="portalBtn" onclick="usePortal()" title="點地圖上的諸天中樞傳送門也可以傳送">🌀 傳送門</button><button class="gold" onclick="fightBoss()">👑 挑戰日王</button><button class="alt" onclick="togglePause()" id="pauseBtn">⏸ 暫停</button></div></div>
-<div id="battleLog"><span class="logfilter"><button id="lf-all" class="active" onclick="setLogFilter('all')">全部</button><button id="lf-drop" onclick="setLogFilter('drop')">掉落</button><button id="lf-boss" onclick="setLogFilter('boss')">王怪</button></span> <span class="logtabs"><button id="logtab-combat" class="active" onclick="showLog('combat')">⚔️ 戰鬥</button><button id="logtab-sys" onclick="showLog('sys')">📜 系統／生態</button></span><div id="skillbar"></div><div id="log"></div></div>
+<div id="orbHud"><div class="orb hpOrb"><i id="hpFill"></i><b id="hpText">HP</b></div><div class="orbCore"><span id="orbLv">Lv-</span><small id="orbWl">諸天中樞</small></div><div class="orb mpOrb"><i id="mpFill"></i><b id="mpText">MP</b></div></div><div id="skillbar"></div><div id="mapControls"><button onclick="openWorldMap()">🗺️ 地圖選單</button><button id="portalBtn" onclick="usePortal()" title="點地圖上的諸天中樞傳送門也可以傳送">🌀 傳送門</button><button class="gold" onclick="fightBoss()">👑 挑戰日王</button><button class="alt" onclick="togglePause()" id="pauseBtn">⏸ 暫停</button></div></div>
+<div id="battleLog"><span class="logfilter"><button id="lf-all" class="active" onclick="setLogFilter('all')">全部</button><button id="lf-drop" onclick="setLogFilter('drop')">掉落</button><button id="lf-boss" onclick="setLogFilter('boss')">王怪</button></span> <span class="logtabs"><button id="logtab-combat" class="active" onclick="showLog('combat')">⚔️ 戰鬥</button><button id="logtab-sys" onclick="showLog('sys')">📜 系統／生態</button></span><div id="log"></div></div>
 </section>
 <div id="rightcol">
 <section class="page" id="page-hero">

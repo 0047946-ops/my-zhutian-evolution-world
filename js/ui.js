@@ -22,7 +22,7 @@ $("phHp").style.width=hpP+"%";$("phHpTxt").textContent=`HP ${Math.ceil(S.hp)} / 
 $("phMp").style.width=mpP+"%";$("phMpTxt").textContent=`MP ${mpNow} / ${mpMax}`;
 let exP=clamp(S.exp/expNeed(S.lv)*100,0,100);$("phExp").style.width=exP+"%";$("phExpTxt").textContent="EXP "+exP.toFixed(1)+"%";
 $("minimapTitle").textContent=S.inWorld?"🌀 星砂玄幻界":currentPlace()==="village"?"🏠 諸天中樞村莊":MAPS[S.map].name;let pb=$("portalBtn");if(pb)pb.textContent=S.inWorld?"🌀 回諸天中樞村莊":currentPlace()==="village"?"🌀 傳送：星砂玄幻界":"🏠 回諸天中樞村莊"}
-let tgt=monsters[0];$("targetBar").innerHTML=currentPlace()==="village"?`<div class="tgtHead"><span class="tgtName">🏠 諸天中樞村莊 · 休息中</span></div>`:tgt?`<div class="tgtHead"><span class="tgtName">${tgt.elite?"👑精英 ":"🎯 "}${tgt.name} Lv${tgt.lv}</span><span class="tgtElem">${ELEMS[tgt.elem]}·副?${tgt.mutant?" · 🧬變異":""} · ${tgt.wl||wl}之線 傷×${(tgt.dmgMul||1).toFixed(2)} 掉×${(tgt.dropMul||1).toFixed(2)}</span><span class="tgtHp">${Math.max(0,Math.ceil(tgt.hp))}/${tgt.max}</span></div><div class="bar"><i style="width:${clamp(tgt.hp/tgt.max*100,0,100)}%"></i></div>`:`<div class="tgtHead"><span class="tgtName">🎯 尋找怪物中…</span></div>`;
+let tgt=heroTargetMonster();$("targetBar").innerHTML=currentPlace()==="village"?`<div class="tgtHead"><span class="tgtName">🏠 諸天中樞村莊 · 休息中</span></div>`:tgt?`<div class="tgtHead"><span class="tgtName">${tgt.elite?"👑精英 ":"🎯 "}${tgt.name} Lv${tgt.lv}</span><span class="tgtElem">${ELEMS[tgt.elem]}·副?${tgt.mutant?" · 🧬變異":""} · ${tgt.wl||wl}之線 傷×${(tgt.dmgMul||1).toFixed(2)} 掉×${(tgt.dropMul||1).toFixed(2)}</span><span class="tgtHp">${Math.max(0,Math.ceil(tgt.hp))}/${tgt.max}</span></div><div class="bar"><i style="width:${clamp(tgt.hp/tgt.max*100,0,100)}%"></i></div>`:`<div class="tgtHead"><span class="tgtName">🎯 尋找怪物中…</span></div>`;
 $("statusIcons").innerHTML=[`🌍 ${wl}之線 怪傷×${wlEffect(wl).dmg} 掉落×${wlEffect(wl).drop}`,`🩸 腐敗 ${S.corruption.toFixed(0)}`,`🏡 繁榮 ${S.prosperity.toFixed(0)}`,S.fusions&&S.fusions.length?"✨ "+S.fusions[S.fusions.length-1]:"",heroTitle()?"🏷️ "+heroTitle():"",expGainMul(S.lv)<1?"📉 50後經驗獲取×"+expGainMul(S.lv)+"（需求封頂）":"",boostMul("exp")>1?"🧪 經驗×"+boostMul("exp")+" 剩"+boostRemainMin("exp")+"分":"",boostMul("elem")>1?"🌈 屬性×"+boostMul("elem")+" 剩"+boostRemainMin("elem")+"分":"",boostMul("equip")>1?"🗡️ 成長×"+boostMul("equip")+" 剩"+boostRemainMin("equip")+"分":""].filter(Boolean).map(x=>`<span>${x}</span>`).join("");
 if(window._skillBtnsFor!==heroAnim.skill){window._skillBtnsFor=heroAnim.skill;$("skillBtns").innerHTML=["重擊","重矢","能量球","盾擊"].map(k=>`<button class="skillBtn ${heroAnim.skill===k?"on":""}" onclick="castSkill('${k}')" title="${k}"><span>${{重擊:"⚔️",重矢:"🏹",能量球:"🔮",盾擊:"🛡️"}[k]}</span><small>${k}</small></button>`).join("")}
 $("sessionStats").innerHTML=`上線 ${Math.max(1,Math.round((Date.now()-session.start)/60000))} 分鐘｜經驗 +${session.exp}｜遊戲幣 +${session.coins}｜擊殺 ${session.kills}<br>材料 ${Object.entries(session.mats).map(([k,v])=>k+"×"+v).join("、")||"尚無"}<br><span class="small">每分鐘：經驗 ${perMin(session.exp)}、幣 ${perMin(session.coins)}、擊殺 ${perMin(session.kills)}｜效率：經驗 ${Math.round(perMin(session.exp)*10)}／10分、幣 ${Math.round(perMin(session.coins)*10)}／10分</span>`;
@@ -101,13 +101,15 @@ addEventListener("pagehide",()=>{if(S)save()});document.addEventListener&&docume
 
 /* ===== 影片組織操作：搖桿 / 攻擊鈕 / 技能鈕 / 紅水 / 聊天（呈現層，存檔不動） ===== */
 let potionN=10;
-function attackNow(){if(!S||!monsters.length)return;let m=monsters[0];
+function attackNow(){if(!S||!monsters.length)return;let m=heroTargetMonster();if(!m)return;
+ if(heroDistTo(m)>MELEE_RANGE){log("⚔️ 還沒走近"+m.name+"，人物正在走過去…");return}
  heroAnim.atkAt=Date.now();heroAnim.skill="重擊";m.hitAt=Date.now();
  let dmg=Math.max(1,Math.round(atk()*(0.9+Math.random()*.3)));m.hp-=dmg;
  fx.push({kind:"重擊",x:heroPos.x,y:heroPos.y,tx:m.x,ty:m.y,t0:Date.now()});
  addFloat(m.x,m.y,dmg+"!","#fde68a");beep(220,.07,"square",.03);
  log("⚔️ 你揮劍攻擊 "+m.name+"，造成 "+dmg+" 傷害")}
-function castSkill(k){if(!S||!monsters.length)return;let m=monsters[0];
+function castSkill(k){if(!S||!monsters.length)return;let m=heroTargetMonster();if(!m)return;
+ if(heroDistTo(m)>skillRange(k)){log("✨ 距離不夠，人物先走近"+m.name+"…");return}
  if(k==="能量球"||k==="重矢")heroAnim.castAt=Date.now();else heroAnim.atkAt=Date.now();heroAnim.skill=k;m.hitAt=Date.now();S.skills[k]=(S.skills[k]||0)+1;
  let dmg=Math.max(1,Math.round(atk()*(k==="盾擊"?.7:1.15)*(0.9+Math.random()*.3)));m.hp-=dmg;
  fx.push({kind:k,x:heroPos.x,y:heroPos.y,tx:m.x,ty:m.y,t0:Date.now()});

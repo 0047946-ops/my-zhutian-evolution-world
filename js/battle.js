@@ -67,16 +67,19 @@ if(currentPlace()==="village"){/* 村莊休息：無怪、緩慢回血回魔，�
 if(S.hp<S.maxhp)S.hp=Math.min(S.maxhp,S.hp+Math.max(1,S.maxhp*.01));
 updateWorldline(.015);if(tickN%10===0)save();else render();return}if(S.auto&&S.auto.autoBoss&&S.lastBossDay!==new Date().toDateString())fightBoss();
 if(S.announced&&S.announceDay&&S.announceDay!==new Date().toDateString()){S.mapElem=S.tomorrowElem;S.announced=false;S.announceDay="";monsters=[];spawn();log("地圖演化完成：主屬性翻轉為"+ELEMS[S.mapElem]+"，新怪物遷入。公告說中了方向，王的修飾屬性仍不劇透。")}
-/* 移動由 updateMovement 每幀推進，戰鬥 tick 只結算戰鬥 */
-let m=monsters[0];if(!m){spawn();return}
+/* 移動由 updateMovement 每幀推進（自動巡邏走近目標），戰鬥 tick 只結算戰鬥；
+   距離不夠就不出手——先走過去，走近才揮刀，不再定點隔空打（Zhang 回報） */
+let m=heroTargetMonster();if(!m){spawn();return}
 let counter=S.skills["重擊"]>40?"怪物反演化：防禦升高、速度下降":"";
-let skill=["重擊","重矢","能量球","盾擊"][tickN%4];if(skill==="能量球"||skill==="重矢")heroAnim.castAt=Date.now();else heroAnim.atkAt=Date.now();heroAnim.skill=skill;m.hitAt=Date.now();
+let skill=["重擊","重矢","能量球","盾擊"][tickN%4];
+if(heroDistTo(m)>skillRange(skill)){autoHeal();updateWorldline(.015);render();return}
+if(skill==="能量球"||skill==="重矢")heroAnim.castAt=Date.now();else heroAnim.atkAt=Date.now();heroAnim.skill=skill;m.hitAt=Date.now();
 fx.push({kind:skill,x:heroPos.x,y:heroPos.y,tx:m.x,ty:m.y,t0:Date.now()});beep(skill==="能量球"?980:skill==="重矢"?740:220,.07,skill==="重擊"||skill==="盾擊"?"square":"sine",.025);
 let dmg=Math.max(1,atk()*rnd(.8,1.25)-(m.elite?4:0));m.hp-=dmg;addFloat(m.x,m.y-.8,"-"+Math.round(dmg),"#fff");
 if(m.debuff&&Math.random()<.25){log(m.name+"施放降攻／降抗 debuff；輔助技能自動淨化（精神影響判斷）")}
 else if(Math.random()<.3){let hurt=Math.max(0,((m.lv*1.7+S.corruption*.05)*(m.dmgMul||1))-def()*.4);S.hp=Math.max(1,S.hp-hurt);if(hurt>0)heroAnim.hurtAt=Date.now()}
 autoHeal();
-if(m.hp<=0){kill(m);monsters.shift();spawn()}
+if(m.hp<=0){kill(m);monsters=monsters.filter(x=>x!==m);heroTarget=null;spawn()}
 updateWorldline(.015); /* 每 tick 0.9 秒 = 0.015 分鐘，累積世界線慣性 */
 if(tickN%100===0){S.corruption=clamp(S.corruption+(Math.random()<.5?.02:-.01),0,100);S.prosperity=clamp(S.prosperity+clamp(S.buildings.farm*.01-.005,-.01,.0125),0,100)}
 if(tickN%10===0){if(counter)log(counter);save()}else render()}

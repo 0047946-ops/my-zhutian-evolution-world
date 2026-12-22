@@ -170,7 +170,7 @@ if(assetImage(charAsset)){
    else if(t-heroAnim.castAt<425){pState="cast";pProg=clamp((t-heroAnim.castAt)/425,0,1)}
    else if(atk){pState="attack";pProg=ap}
    else if(t-heroAnim.victoryAt<650){pState="victory";pProg=clamp((t-heroAnim.victoryAt)/650,0,1)}
-   else if(dist>2.3)pState="run";else if(moving)pState="walk";
+   else if(dist>3.45)pState="run";else if(moving)pState="walk"; /* 自動巡邏速度3.0播走路幀，手動大推才跑 */
    /* 朝向由 updateMovement 依螢幕速度設定 */
  }else pState=(Math.floor(t/2400+x)%3===0)?"idle":"walk";
  let pf=spriteFrame(pState,t,x*.13,pProg,isHero&&(pState==="walk"||pState==="run")?walkDist:null);

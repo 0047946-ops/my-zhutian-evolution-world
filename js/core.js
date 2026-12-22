@@ -8,7 +8,21 @@ let S=null,paused=false,monsters=[],shadows=[],dying=[],heroPos={x:0,y:0},patrol
    朝向依螢幕速度方向，行走相位依實際走過距離累積，腳步與位移同步。 */
 let heroVel={x:0,y:0},joyVec={x:0,y:0,active:false},keyVec={x:0,y:0},moveTarget=null,walkDist=0,heroMoving=false,heroSpeedNow=0;
 const HERO_MAX_SPEED=4.4; /* 等角座標單位/秒，螢幕約 150px/s */
-function stopHeroMotion(){heroVel.x=0;heroVel.y=0;moveTarget=null;joyVec.active=false;joyVec.x=0;joyVec.y=0}
+/* 自動巡邏找怪（Zhang：人物沒走動、定點揮刀）：
+   舊版主角只在搖桿/鍵盤/點地圖時才動，戰鬥 tick 不管距離直接打 monsters[0]，
+   所以人物站定點隔空揮刀。改為：無手動操作時主角自己鎖定最近的怪、
+   走路幀依實際移動播放、走近到攻擊距離才出手；殺完自動走向下一隻。
+   手動搖桿/鍵盤/點地圖永遠優先，放開後恢復自動巡邏。村莊無怪，緩步散步。 */
+const AUTO_SEEK_SPEED=3.0,AUTO_STOP_DIST=1.15,MELEE_RANGE=1.55,RANGED_RANGE=2.7;
+let heroTarget=null,strollTarget=null,strollPauseUntil=0;
+function heroTargetMonster(){
+ if(heroTarget&&monsters.includes(heroTarget)&&heroTarget.hp>0)return heroTarget;
+ heroTarget=null;let best=1e9;
+ monsters.forEach(m=>{if(m.hp<=0)return;let d=Math.hypot(m.x-heroPos.x,m.y-heroPos.y);if(d<best){best=d;heroTarget=m}});
+ return heroTarget}
+function heroDistTo(m){return m?Math.hypot(m.x-heroPos.x,m.y-heroPos.y):1e9}
+function skillRange(skill){return (skill==="重矢"||skill==="能量球")?RANGED_RANGE:MELEE_RANGE}
+function stopHeroMotion(){heroVel.x=0;heroVel.y=0;moveTarget=null;joyVec.active=false;joyVec.x=0;joyVec.y=0;heroTarget=null;strollTarget=null}
 function updateMovement(dt,now){
  if(!S||paused)return;
  dt=Math.min(Math.max(dt,0),.05); if(dt<=0)return;
@@ -28,6 +42,32 @@ function updateMovement(dt,now){
    if(dist<.05){moveTarget=null}
    else{let sp=HERO_MAX_SPEED*Math.min(1,dist/.85); /* 接近目標平滑減速，不急停 */
      desX=dx/dist*sp;desY=dy/dist*sp}
+ }else if(currentPlace()==="village"){
+   /* 村莊散步巡邏：走到一點停一下再換下一點，不再站著不動 */
+   let tNow=now||Date.now();
+   if(tNow>=strollPauseUntil){
+     if(!strollTarget)strollTarget={x:rnd(-4.2,4.2),y:rnd(-3.2,3.6)};
+     let dx=strollTarget.x-heroPos.x,dy=strollTarget.y-heroPos.y,dist=Math.hypot(dx,dy);
+     if(dist<.18){strollTarget=null;strollPauseUntil=tNow+rnd(1400,3000)}
+     else{let sp=1.35*Math.min(1,dist/.7+.25);desX=dx/dist*sp;desY=dy/dist*sp}
+   }
+ }else{
+   /* 自動找怪：鎖定最近的怪走過去，進入停步距離就站定面向牠揮刀；
+      怪巡邏走遠就跟上去，不定點隔空打 */
+   let m=heroTargetMonster();
+   if(m){
+     let dx=m.x-heroPos.x,dy=m.y-heroPos.y,dist=Math.hypot(dx,dy);
+     if(dist>AUTO_STOP_DIST){
+       let sp=AUTO_SEEK_SPEED*Math.min(1,(dist-AUTO_STOP_DIST)/.9+.35);
+       desX=dx/dist*sp;desY=dy/dist*sp;
+     }else if(dist<.55&&dist>.01){
+       /* 怪刷在腳邊就退半步拉開身位，不疊在一起揮刀 */
+       desX=-dx/dist*.9;desY=-dy/dist*.9;
+     }else{
+       let sdx=dx-dy;if(Math.abs(sdx)>.08)heroAnim.dir=sdx>=0?1:-1;
+       heroAnim.back=(dx+dy)/2<-.35;
+     }
+   }
  }
  /* 指數平滑加減速：起步快反應、停步帶一點滑行，像影片手感 */
  let rate=(desX||desY)?17:19,k=1-Math.exp(-rate*dt);

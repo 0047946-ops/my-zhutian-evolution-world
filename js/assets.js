@@ -3,10 +3,10 @@
 let currentVisualMode="q";try{currentVisualMode=localStorage.getItem("zhutian-visual-mode")==="normal"?"normal":"q"}catch(e){}
 function visualMode(){return currentVisualMode==="normal"?"normal":"q"}
 function assetForMode(path,mode){if(!path)return path;mode=mode||visualMode();return path.replace(/^assets\/(q|normal)\//,"assets/"+mode+"/")}
-function characterAsset(key){return assetForMode(ASSET_PATHS.characters[key])}
-function bossAsset(){return assetForMode(ASSET_PATHS.boss)}
-function monsterAssetPath(m){return assetForMode(m&&m.asset?m.asset:ASSET_PATHS.boss)}
-function syncVisualModeUI(){if(typeof document==="undefined")return;document.querySelectorAll("[data-visual-mode]").forEach(b=>{let on=b.dataset.visualMode===visualMode();b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false")});let el=document.getElementById("visualModeNow");if(el)el.textContent=visualMode()==="normal"?"正常比例":"Q 版偏精緻"}
+function characterAsset(key){if(typeof AI_ART!=="undefined"&&AI_ART.characters[visualMode()]&&AI_ART.characters[visualMode()][key])return AI_ART.characters[visualMode()][key];return assetForMode(ASSET_PATHS.characters[key])}
+function bossAsset(){if(typeof AI_ART!=="undefined"&&AI_ART.boss)return AI_ART.boss;return assetForMode(ASSET_PATHS.boss)}
+function monsterAssetPath(m){if(typeof AI_ART!=="undefined"&&m&&m.asset){let mm=/monster-(\d+)/.exec(m.asset);if(mm&&AI_ART.monsters[+mm[1]-1])return AI_ART.monsters[+mm[1]-1]}return assetForMode(m&&m.asset?m.asset:ASSET_PATHS.boss)}
+function syncVisualModeUI(){if(typeof document==="undefined")return;document.querySelectorAll("[data-visual-mode]").forEach(b=>{let on=b.dataset.visualMode===visualMode();b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false");let im=b.querySelector("img");if(im&&typeof AI_ART!=="undefined"&&AI_ART.characters[b.dataset.visualMode])im.src=AI_ART.characters[b.dataset.visualMode].hero});let el=document.getElementById("visualModeNow");if(el)el.textContent=visualMode()==="normal"?"正常比例":"Q 版偏精緻"}
 function applyVisualMode(mode,persist){currentVisualMode=mode==="normal"?"normal":"q";try{localStorage.setItem("zhutian-visual-mode",currentVisualMode)}catch(e){}
  if(persist&&typeof S!=="undefined"&&S){S.visualMode=currentVisualMode;if(typeof save==="function")save()}
  preloadVisualAssets(currentVisualMode);syncVisualModeUI();if(typeof draw==="function")draw();return currentVisualMode}
@@ -33,7 +33,7 @@ function assetImage(path){
   img=new Image();ASSET_IMAGES[path]=img;
   img.onload=()=>{window.__assetGen=(window.__assetGen||0)+1;if(typeof draw==="function")draw()};
   img.onerror=()=>{ASSET_FAILED.add(path);delete ASSET_IMAGES[path];if(typeof draw==="function")draw()};
-  img.decoding="async";img.src=path+"?v=20261222n";
+  img.decoding="async";img.src=path.startsWith("data:")?path:path+"?v=20261222q";
  }
  return img.complete&&img.naturalWidth>0?img:null;
 }
@@ -51,13 +51,16 @@ function assetBitmap(path,img,qw,qh){
 function drawAsset(g,path,x,y,w,h,alpha){
  let img=assetImage(path);if(!img)return false;
  g.save();if(alpha!==undefined)g.globalAlpha=alpha;
- try{let qw=Math.max(8,Math.round(w/8)*8),qh=Math.max(8,Math.round(h/8)*8);
-  g.drawImage(assetBitmap(path,img,qw,qh),x-(qw-w)/2,y-(qh-h)/2,qw,qh)}catch(e){ASSET_FAILED.add(path);g.restore();return false}
+ try{if(path.startsWith("data:image/webp")&&img.naturalWidth&&img.naturalHeight){let sc=Math.min(w/img.naturalWidth,h/img.naturalHeight),dw=img.naturalWidth*sc,dh=img.naturalHeight*sc;
+   let qw=Math.max(8,Math.round(dw/8)*8),qh=Math.max(8,Math.round(dh/8)*8);
+   g.drawImage(assetBitmap(path,img,qw,qh),x+(w-qw)/2,y+h-qh,qw,qh)}
+  else{let qw=Math.max(8,Math.round(w/8)*8),qh=Math.max(8,Math.round(h/8)*8);
+   g.drawImage(assetBitmap(path,img,qw,qh),x-(qw-w)/2,y-(qh-h)/2,qw,qh)}}catch(e){ASSET_FAILED.add(path);g.restore();return false}
  g.restore();return true;
 }
 function preloadVisualAssets(mode){
  if(typeof Image==="undefined")return;
- let paths=[...Object.values(ASSET_PATHS.characters).map(p=>assetForMode(p,mode)),assetForMode(ASSET_PATHS.boss,mode),...MONSTERS.map(m=>assetForMode(m.asset,mode))];
+ let paths=[...Object.keys(ASSET_PATHS.characters).map(k=>{let keep=currentVisualMode;currentVisualMode=mode;let v=characterAsset(k);currentVisualMode=keep;return v}),bossAsset(),...MONSTERS.map(m=>monsterAssetPath(m))];
  paths.forEach(assetImage);
 }
 function preloadAssets(){

@@ -15,7 +15,7 @@ $("mapTitle").textContent=currentPlace()==="village"?`🏠 諸天中樞村莊 ·
 $("mapEff").textContent=`效率 經驗${Math.round(perMin(session.exp)*10)}/10分 · 幣${Math.round(perMin(session.coins)*10)}/10分`;
 $("top").innerHTML=`Lv${S.lv}｜遊戲幣 ${S.coins}｜擊殺 ${S.kills}｜世界線 <b>${wl}</b>`;
 $("statusbar").innerHTML=`<b>Lv${S.lv}</b><span class="expwrap"><span class="expbar"><i style="width:${clamp(S.exp/(expNeed(S.lv))*100,0,100)}%"></i></span></span><span>經驗 ${S.exp}/${expNeed(S.lv)}</span><span>🪙 ${S.coins}</span><span>⚔️ 擊殺 ${S.kills}</span><span>📈 每分鐘 經驗 ${perMin(session.exp)}／幣 ${perMin(session.coins)}／擊殺 ${perMin(session.kills)}</span><span>世界線 <b>${wl}</b></span>`;
-{let pi=$("portraitImg");if(pi){let src=characterAsset("hero");let psrc=src+"?v=20261222p";if(pi.getAttribute("src")!==psrc)pi.src=psrc}
+{let pi=$("portraitImg");if(pi){let src=characterAsset("hero");let psrc=src.startsWith("data:")?src:src+"?v=20261222q";if(pi.getAttribute("src")!==psrc)pi.src=psrc}
 $("phName").textContent=S.inWorld?"玩家世界旅人":currentPlace()==="village"?"諸天中樞村民":"諸天旅人";$("phLv").textContent="Lv"+S.lv;
 let hpP=clamp(S.hp/S.maxhp*100,0,100),mpP=clamp(mpNow/mpMax*100,0,100);
 $("phHp").style.width=hpP+"%";$("phHpTxt").textContent=`HP ${Math.ceil(S.hp)} / ${S.maxhp}`;

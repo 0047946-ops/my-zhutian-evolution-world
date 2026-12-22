@@ -56,7 +56,7 @@ $("market").innerHTML=!S.graduated?`<span class="warn">先打後商：10級新�
 `<button onclick="marketOpen=!marketOpen;render()">${marketOpen?"收起交易所":"點開交易所全樣"}</button>`+
 (marketOpen?mats.map(m=>`<div>${m} 行情 ${price(m)} <button onclick="trade('${m}',true)">買</button><button onclick="trade('${m}',false)">賣</button></div>`).join("")+'<div class="small">影子攤位、公告連動、我的上架預留；系統補貨錨定價格，無法囤貨壟斷。</div>'
 :`<div>簡易走勢：${mats.map(m=>m+" "+price(m)).join("｜")}</div><div class="small">未點開：簡易走勢圖＋簡單拍賣（點上方展開全樣）</div>`);
-$("village").innerHTML=`繁榮 ${S.prosperity.toFixed(0)}｜腐敗 ${S.corruption.toFixed(0)}｜世界線 ${wl}｜城牆 ${S.buildings.wall} 農田 ${S.buildings.farm} 神殿 ${S.buildings.temple}<br>`+
+$("village").innerHTML=`繁榮 ${S.prosperity.toFixed(0)}｜腐敗 ${S.corruption.toFixed(0)}｜世界線 ${wl}${S.wlCandidate?`（正往${S.wlCandidate}之線演化，慣性 ${(S.wlCandidateMin/60).toFixed(1)}/8 小時）`:""}｜城牆 ${S.buildings.wall} 農田 ${S.buildings.farm} 神殿 ${S.buildings.temple}<br>`+
 (wl==="光"?"村民擺攤、孩童奔跑、農田豐收，村莊熱鬧。":S.corruption>60?"村民閉門躲避，只剩哨塔燈光，氣氛緊張。":"村民日常耕作巡邏，偶爾談起明日地圖演化。")+
 `<br><span class="small">日王階梯 ${S.bossLadder}（勝${S.bossWins}/敗${S.bossLosses}）｜週王累積 勝${S.week.wins} 敗${S.week.losses} 最高階梯${S.week.maxLadder}｜月累積 ${S.monthAcc}｜年累積 ${S.yearAcc}（年王是這一年的鏡子）</span>`;
 $("world").innerHTML=`目前：${S.inWorld?"範例世界「星砂玄幻界」":"諸天中樞"}｜世界獨立聲望 ${S.rep}${S.rep>=30?"（已解鎖商店/勢力任務）":"（30解鎖商店）"}<br><span class="small">創作收益欄位：${S.creatorRevenue}（預留）｜任務PvP影子版：對手 ${S.taskPvp.shadowTeam}，最佳成績 ${S.taskPvp.best}（預留，不強制PvP）</span>`;

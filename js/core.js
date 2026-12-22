@@ -23,7 +23,7 @@ function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a
 function fresh(bl){let st=bl?blind():Array(6).fill(10);return {v:1,personal:code(),blind:bl,stats:st,free:0,lv:1,exp:0,coins:50,hp:100,maxhp:100,kills:0,map:0,paused:false,
 skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
 bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:{"諸天特產·星砂":0},collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],
-corruption:25,prosperity:35,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
+corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
 rep:0,inWorld:false,mapVersion:2,auto:{healPct:35,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞。先打怪，商人與市場之後才長出來。"],chronicle:[]}}
 function sign(o){let s=JSON.stringify(o)+o.personal,h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(16)}
 function save(){if(!S)return;S.last=Date.now();localStorage.setItem("zhutian-save",JSON.stringify({data:S,sig:sign(S)}));render()}
@@ -35,6 +35,7 @@ if(!out.fusions)out.fusions=out.fusion?[out.fusion]:[];if(!out.offHist)out.offHi
 if(data.mapVersion!==2){out.map=[0,3,6][data.map]||0;out.mapVersion=2;out.mapElem=MAPS[out.map].elem}
 if(!MAPS[out.map])out.map=0;
 if(!data.equipFixV1){out.equipFixV1=true;let avg=Math.floor((out.equip.weapon+out.equip.armor)/2);["shield","acc"].forEach(k=>{if(out.equip[k]<avg)out.equip[k]=avg})}
+if(!out.wlLine)out.wlLine=rawWorldline(out);if(out.wlCandidate===undefined)out.wlCandidate="";if(!(out.wlCandidateMin>=0))out.wlCandidateMin=0;
 return out}
 function load(){try{let x=JSON.parse(localStorage.getItem("zhutian-save"));if(x&&x.sig===sign(x.data)){S=normalizeSave(x.data);return true}}catch(e){}return false}
 let pendingOffline=false;
@@ -68,4 +69,15 @@ if(/畢業|升級|建成|公告|離線結算|學會|融合/.test(m))toast(m.leng
 function expNeed(lv){if(lv<=10)return lv*100;let seg=Math.floor((lv-1)/10);return Math.round(lv*100*20*Math.pow(4,seg-1))}
 function atk(){return 8+S.stats[0]*1.2+S.equip.weapon*2+S.equip.acc*.8+Object.values(S.elem).reduce((a,b)=>a+b,0)*.15+(S.graduated?0:6)}
 function def(){return 2+S.stats[1]*.5+S.equip.armor*1.5+S.equip.shield*1.2}
-function worldline(){if(S.corruption>=85)return"裂隙";if(S.corruption>=65)return"災厄";if(S.corruption>=45)return"混沌";if(S.prosperity<20)return"廢墟";if(S.corruption<=15&&S.prosperity>=55)return"光";return"重生"}
+/* 世界線慣性（Zhang：一個下午跑過重生/混沌/光太快）：
+   腐敗/繁榮只決定「候選線」，候選須持續累積 8 小時遊戲時間（在線+離線）才正式切線；
+   中途回到原線或改向其他線，累積歸零。一個人練功一天通常 0–1 次切線。 */
+const WL_INERTIA_MIN=480;
+function rawWorldline(st){st=st||S;if(st.corruption>=85)return"裂隙";if(st.corruption>=65)return"災厄";if(st.corruption>=45)return"混沌";if(st.prosperity<20)return"廢墟";if(st.corruption<=15&&st.prosperity>=55)return"光";return"重生"}
+function worldline(){return S.wlLine||rawWorldline()}
+function updateWorldline(minutes){if(!S)return;if(!S.wlLine)S.wlLine=rawWorldline();let raw=rawWorldline();
+if(raw===S.wlLine){S.wlCandidate="";S.wlCandidateMin=0;return}
+if(S.wlCandidate!==raw){S.wlCandidate=raw;S.wlCandidateMin=0;return}
+S.wlCandidateMin+=Math.max(0,minutes||0);
+if(S.wlCandidateMin>=WL_INERTIA_MIN){let from=S.wlLine;S.wlLine=raw;S.wlCandidate="";S.wlCandidateMin=0;
+S.chronicle.push(new Date().toDateString()+" 世界線 "+from+"→"+raw);log("🌍 世界線演化完成："+from+"之線 → "+raw+"之線（候選持續 8 小時才切線，世界有慣性）")}}

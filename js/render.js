@@ -28,7 +28,22 @@ g.font="bold 13px sans-serif";let tw=g.measureText(label).width,bobY=Math.sin(t/
 g.fillStyle="rgba(76,29,149,.92)";g.beginPath();g.roundRect(a-tw/2-10,b+26+bobY,tw+20,24,12);g.fill();
 g.strokeStyle="#d8b4fe";g.lineWidth=2;g.stroke();
 g.fillStyle="#fff";g.textAlign="center";g.fillText(label,a,b+43+bobY)}
-function monster(g,m,t){let[a,b]=iso(m.x,m.y),sc=(m.scale||1)*(m.elite?1.22:1)*(m.name==="日王"?1.65:1);
+/* 怪物顯示尺寸：物種體型只保留小幅差異，避免大體型物種佔半屏。
+   主角圖檔約 101px；小怪約 78–90px、精英約 92–106px、日王約 140px。 */
+function monsterTier(m){if(m.name==="日王"||m.tier==="boss"||m.boss)return 1.7;if(m.tier==="bigBoss"||m.bigBoss)return 1.45;if(m.tier==="miniBoss"||m.miniBoss)return 1.3;if(m.elite)return 1.18;return 1}
+function monsterScale(m){let species=clamp(m.scale||1,.78,1.5),speciesFactor=.92+(species-.78)*.18,asset=.72*speciesFactor*monsterTier(m);return{asset,fallback:asset*1.28}}
+/* 畫面站位分離：怪物巡邏座標不變，只調整繪製位置，避免彼此、主角與影子人物重疊遮擋。 */
+function layoutMonsters(list){let pts=list.map((m,i)=>{let[a,b]=iso(m.x,m.y);return{m,i,a,b,r:118*monsterScale(m).asset/2,labelDy:0}});
+let obstacles=[{a:iso(heroPos.x,heroPos.y)[0],b:iso(heroPos.x,heroPos.y)[1],r:52},...shadows.map(s=>{let[a,b]=iso(s.x,s.y);return{a,b,r:44}})];
+for(let iter=0;iter<28;iter++){let moved=false;
+pts.forEach((p,i)=>{obstacles.forEach(o=>{let dx=p.a-o.a,dy=(p.b-o.b)*1.55,d=Math.hypot(dx,dy),min=p.r+o.r;if(d<min){if(d<.01){dx=(i%2?1:-1);dy=.4;d=Math.hypot(dx,dy)}let push=(min-d)/d;p.a+=dx*push;p.b+=dy*push/1.55;moved=true}});
+for(let j=i+1;j<pts.length;j++){let q=pts[j],dx=q.a-p.a,dy=(q.b-p.b)*1.55,d=Math.hypot(dx,dy),min=p.r+q.r+8;if(d<min){if(d<.01){dx=(j%2?1:-1);dy=.45;d=Math.hypot(dx,dy)}let push=(min-d)/d/2;p.a-=dx*push;p.b-=dy*push/1.55;q.a+=dx*push;q.b+=dy*push/1.55;moved=true}}
+p.a=clamp(p.a,58,842);p.b=clamp(p.b,58,438)});
+if(!moved)break}
+/* 標籤錯層：中心接近時依序抬高，避免名稱與血條互相覆蓋。 */
+[...pts].sort((p,q)=>p.a-q.a||p.b-q.b).forEach((p,i,arr)=>{let level=0;for(let j=0;j<i;j++){let q=arr[j];if(Math.abs(p.a-q.a)<145&&Math.abs((p.b-p.labelDy)-(q.b-q.labelDy))<34)level=Math.max(level,q.labelDy/20+1)}p.labelDy=Math.min(level,3)*20});
+return pts.map(p=>{let da=p.a-450,db=p.b-215;return{...p.m,x:(da/44+db/22)/2,y:(db/22-da/44)/2,labelDy:p.labelDy}})}
+function monster(g,m,t){let[a,b]=iso(m.x,m.y),ms=monsterScale(m),sc=ms.asset;
 let moving=Math.hypot((m.tx||m.x)-m.x,(m.ty||m.y)-m.y)>.25,phase=t/115+(m.x+m.y)*2.4,bob=moving?Math.abs(Math.sin(phase))*4:Math.sin(t/340+m.x)*1.8;
 let hit=m.hitAt&&t-m.hitAt<180,kind=m.shape||(m.name.includes("狐")?"fox":m.name.includes("狼")?"wolf":"beast");
 let body=hit?"#ffffff":(m.color||"#7c3aed"),belly=m.belly||"#ede9fe",accent=ELEM_COLOR[m.elem]||"#facc15";
@@ -38,12 +53,12 @@ if(assetImage(monsterAsset)){
  g.fillStyle="rgba(0,0,0,.32)";g.beginPath();g.ellipse(a,b+25*sc,30*sc,9*sc,0,0,7);g.fill();
  drawAsset(g,monsterAsset,x,y,w,h);
  if(hit){g.save();g.globalAlpha=.45;g.fillStyle="#fff";g.beginPath();g.ellipse(a,y+h*.55,w*.36,h*.38,0,0,7);g.fill();g.restore()}
- if(m.elite||m.name==="日王"){g.fillStyle="#facc15";g.font=`${Math.round(21*sc)}px sans-serif`;g.textAlign="center";g.fillText("♛",a,y+8*sc)}
- let ly2=b-(58*sc)-(m.labelDy||0);g.fillStyle="rgba(2,6,23,.62)";let label2=(m.elite&&m.name!=="日王"?"精英 ":"")+m.name+" Lv"+m.lv+" "+ELEMS[m.elem]+"?";
+ if(m.elite||m.name==="日王"){g.fillStyle="#facc15";g.font=`${Math.round(18*sc)}px sans-serif`;g.textAlign="center";g.fillText("♛",a+w*.34,y+18*sc)}
+ let ly2=y-10-(m.labelDy||0);g.fillStyle="rgba(2,6,23,.62)";let label2=(m.elite&&m.name!=="日王"?"精英 ":"")+m.name+" Lv"+m.lv+" "+ELEMS[m.elem]+"?";
  g.font="bold 11px sans-serif";let tw2=g.measureText(label2).width;g.beginPath();g.roundRect(a-tw2/2-6,ly2-13,tw2+12,17,8);g.fill();
  g.fillStyle="#fff";g.textAlign="center";g.fillText(label2,a,ly2);
  g.fillStyle="rgba(15,23,42,.85)";g.fillRect(a-25,ly2+5,50,6);g.fillStyle="#ef4444";g.fillRect(a-24,ly2+6,48*clamp(m.hp/m.max,0,1),4);return}
-g.save();g.translate(a+(hit?rnd(-3,3):0),b-bob);g.scale(sc,sc);
+sc=ms.fallback;g.save();g.translate(a+(hit?rnd(-3,3):0),b-bob);g.scale(sc,sc);
 g.fillStyle="rgba(0,0,0,.32)";g.beginPath();g.ellipse(0,23+bob,26,8,0,0,7);g.fill();
 let leg=moving?Math.sin(phase)*7:0;
 /* 尾巴/翅膀/背飾先畫，依物種分輪廓 */
@@ -86,7 +101,7 @@ g.fillStyle="#fff";g.beginPath();g.moveTo(-7,hy+10);g.lineTo(-4,hy+17);g.lineTo(
 g.fillStyle="rgba(244,114,182,.5)";g.beginPath();g.arc(-12,hy+5,3.5,0,7);g.arc(12,hy+5,3.5,0,7);g.fill();
 if(m.elite||m.name==="日王"){g.fillStyle="#facc15";g.font="21px sans-serif";g.textAlign="center";g.fillText("♛",0,hy-31)}
 g.restore();
-let ly=b-(58*sc)-(m.labelDy||0);g.fillStyle="rgba(2,6,23,.62)";let label=(m.elite&&m.name!=="日王"?"精英 ":"")+m.name+" Lv"+m.lv+" "+ELEMS[m.elem]+"?";
+let ly=b-(52*sc)-(m.labelDy||0);g.fillStyle="rgba(2,6,23,.62)";let label=(m.elite&&m.name!=="日王"?"精英 ":"")+m.name+" Lv"+m.lv+" "+ELEMS[m.elem]+"?";
 g.font="bold 11px sans-serif";let tw=g.measureText(label).width;g.beginPath();g.roundRect(a-tw/2-6,ly-13,tw+12,17,8);g.fill();
 g.fillStyle="#fff";g.textAlign="center";g.fillText(label,a,ly);
 g.fillStyle="rgba(15,23,42,.85)";g.fillRect(a-25,ly+5,50,6);g.fillStyle="#ef4444";g.fillRect(a-24,ly+6,48*clamp(m.hp/m.max,0,1),4)}
@@ -205,8 +220,8 @@ else if(d.k==="temple"){house(g,d.a,d.b,d.s,"#0f766e",true);g.fillStyle="#fde68a
 else if(d.k==="wall"){g.fillStyle="#94a3b8";g.fillRect(d.a-24,d.b-30,48,36);g.fillStyle="#cbd5e1";for(let i=0;i<4;i++)g.fillRect(d.a-24+i*13,d.b-40,9,12);g.strokeStyle="#64748b";g.strokeRect(d.a-24,d.b-30,48,36)}});
 if(S){let ents=[];
 shadows.forEach((s,i)=>{s.x+=Math.sin(t/2400+i*2)*.0016;s.y+=Math.cos(t/2900+i)*.0012;ents.push({y:s.x+s.y,f:()=>person(g,s.x,s.y,["#d97706","#059669","#64748b"][i%3],s.name,.88,t,false,s.style)})});
-monsters.forEach(m=>ents.push({y:m.x+m.y,f:()=>monster(g,m,t)}));
-ents.push({y:4.6-3.4,f:()=>monster(g,{x:4.6,y:-3.4,name:"日王",shape:"dragon",asset:ASSET_PATHS.boss,color:"#b91c1c",belly:"#fecaca",scale:1.15,elem:S.mapElem,sub:"chaos",lv:S.lv,elite:true,hp:100,max:100,labelDy:0},t)});
+let dayBoss={x:4.6,y:-3.4,name:"日王",shape:"dragon",asset:ASSET_PATHS.boss,color:"#b91c1c",belly:"#fecaca",scale:1.15,elem:S.mapElem,sub:"chaos",lv:S.lv,elite:true,hp:100,max:100,labelDy:0};
+layoutMonsters([...monsters,dayBoss]).forEach(m=>ents.push({y:m.x+m.y,f:()=>monster(g,m,t)}));
 ents.push({y:heroPos.x+heroPos.y,f:()=>person(g,heroPos.x,heroPos.y,"#2563eb","你 Lv"+S.lv,1.05,t,true)});
 ents.sort((p,q)=>p.y-q.y).forEach(e=>e.f());drawFx(g,t);
 floats=floats.filter(f=>t-f.t0<1400);floats.forEach(f=>{let[a,b]=iso(f.x,f.y),age=(t-f.t0)/1400;g.save();g.globalAlpha=1-age;g.font="bold 16px sans-serif";g.textAlign="center";g.strokeStyle="rgba(0,0,0,.65)";g.lineWidth=4;g.strokeText(f.text,a,b-62-age*40);g.fillStyle=f.color;g.fillText(f.text,a,b-62-age*40);g.restore()})}

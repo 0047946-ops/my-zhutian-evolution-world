@@ -20,7 +20,7 @@ function setAutoBoss(v){if(!S)return;S.auto.autoBoss=!!v;log(v?"自動挑戰日�
 function setPowersave(v){if(!S)return;S.auto.powersave=!!v;log(v?"省電模式開：粒子與刷新減少，收益不變":"省電模式關");save()}
 function code(){return "P815-"+Math.random().toString(36).slice(2,10).toUpperCase()}
 function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a[i]<16){a[i]++;left--}}return a}
-function fresh(bl){let st=bl?blind():Array(6).fill(10);return {v:1,personal:code(),blind:bl,stats:st,free:0,lv:1,exp:0,coins:50,hp:100,maxhp:100,kills:0,map:0,paused:false,
+function fresh(bl){let st=bl?blind():Array(6).fill(10);return {v:1,personal:code(),blind:bl,visualMode:visualMode(),stats:st,free:0,lv:1,exp:0,coins:50,hp:100,maxhp:100,kills:0,map:0,paused:false,
 skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
 bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:{"諸天特產·星砂":0},collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,until:0},elem:{mul:1,until:0},equip:{mul:1,until:0}}},
 corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
@@ -37,12 +37,13 @@ if(!MAPS[out.map])out.map=0;
 if(!data.equipFixV1){out.equipFixV1=true;let avg=Math.floor((out.equip.weapon+out.equip.armor)/2);["shield","acc"].forEach(k=>{if(out.equip[k]<avg)out.equip[k]=avg})}
 if(!out.repQuest||typeof out.repQuest!=="object")out.repQuest={day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0};
 if(typeof ensureShop==="function"){S=out;ensureShop()}else if(!out.shop)out.shop={owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,until:0},elem:{mul:1,until:0},equip:{mul:1,until:0}}};
+out.visualMode=(data.visualMode==="normal"||data.visualMode==="q")?data.visualMode:visualMode();applyVisualMode(out.visualMode,false);
 if(!out.wlLine)out.wlLine=rawWorldline(out);if(out.wlCandidate===undefined)out.wlCandidate="";if(!(out.wlCandidateMin>=0))out.wlCandidateMin=0;
 return out}
 function load(){try{let x=JSON.parse(localStorage.getItem("zhutian-save"));if(x&&x.sig===sign(x.data)){S=normalizeSave(x.data);return true}}catch(e){}return false}
 let pendingOffline=false;
 function progressText(){return S?`既有進度：Lv${S.lv} · ${MAPS[S.map].name}（${MAPS[S.map].lvMin}–${MAPS[S.map].lvMax}級）· 擊殺 ${S.kills} · 遊戲幣 ${S.coins}${S.graduated?" · 已畢業":" · 新手期"}`:"尚無既有進度，進入遊戲將建立新人物。"}
-function showTitle(){$("titleProgress").textContent=progressText();$("readSummary").textContent=progressText();$("enterHint").textContent=S?"繼續 Lv"+S.lv+" 的冒險":"建立新人物（明牌／盲盒）";$("titleScreen").classList.remove("hidden")}
+function showTitle(){syncVisualModeUI();$("titleProgress").textContent=progressText();$("readSummary").textContent=progressText();$("enterHint").textContent=S?"繼續 Lv"+S.lv+" 的冒險":"建立新人物（明牌／盲盒）";$("titleScreen").classList.remove("hidden")}
 function enterGame(){$("titleScreen").classList.add("hidden");if(!S){$("start").classList.remove("hidden");draw();return}
 $("start").classList.add("hidden");showPage("battle");if(pendingOffline){pendingOffline=false;offline()}if(!monsters.length)spawn();render()}
 function toggleReadPanel(){$("readSummary").textContent=progressText();$("readPanel").classList.toggle("hidden")}

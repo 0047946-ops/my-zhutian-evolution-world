@@ -47,9 +47,9 @@ function monster(g,m,t){let[a,b]=iso(m.x,m.y),ms=monsterScale(m),sc=ms.asset;
 let moving=Math.hypot((m.tx||m.x)-m.x,(m.ty||m.y)-m.y)>.25,phase=t/115+(m.x+m.y)*2.4,bob=moving?Math.abs(Math.sin(phase))*4:Math.sin(t/340+m.x)*1.8;
 let hit=m.hitAt&&t-m.hitAt<180,kind=m.shape||(m.name.includes("狐")?"fox":m.name.includes("狼")?"wolf":"beast");
 let body=hit?"#ffffff":(m.color||"#7c3aed"),belly=m.belly||"#ede9fe",accent=ELEM_COLOR[m.elem]||"#facc15";
-let monsterAsset=m.asset||(m.name==="日王"?ASSET_PATHS.boss:null);
+let monsterAsset=monsterAssetPath(m);
 if(assetImage(monsterAsset)){
- let w=118*sc,h=118*sc,x=a-w/2+(hit?rnd(-3,3):0),y=b+30*sc-h-bob;
+ let normal=visualMode()==="normal",w=(normal?104:118)*sc,h=(normal?98:118)*sc,x=a-w/2+(hit?rnd(-3,3):0),y=b+30*sc-h-bob;
  g.fillStyle="rgba(0,0,0,.32)";g.beginPath();g.ellipse(a,b+25*sc,30*sc,9*sc,0,0,7);g.fill();
  drawAsset(g,monsterAsset,x,y,w,h);
  if(hit){g.save();g.globalAlpha=.45;g.fillStyle="#fff";g.beginPath();g.ellipse(a,y+h*.55,w*.36,h*.38,0,0,7);g.fill();g.restore()}
@@ -58,7 +58,7 @@ if(assetImage(monsterAsset)){
  g.font="bold 11px sans-serif";let tw2=g.measureText(label2).width;g.beginPath();g.roundRect(a-tw2/2-6,ly2-13,tw2+12,17,8);g.fill();
  g.fillStyle="#fff";g.textAlign="center";g.fillText(label2,a,ly2);
  g.fillStyle="rgba(15,23,42,.85)";g.fillRect(a-25,ly2+5,50,6);g.fillStyle="#ef4444";g.fillRect(a-24,ly2+6,48*clamp(m.hp/m.max,0,1),4);return}
-sc=ms.fallback;g.save();g.translate(a+(hit?rnd(-3,3):0),b-bob);g.scale(sc,sc);
+sc=ms.fallback;g.save();g.translate(a+(hit?rnd(-3,3):0),b-bob);g.scale(sc,sc*(visualMode()==="normal"?1.18:1));
 g.fillStyle="rgba(0,0,0,.32)";g.beginPath();g.ellipse(0,23+bob,26,8,0,0,7);g.fill();
 let leg=moving?Math.sin(phase)*7:0;
 /* 尾巴/翅膀/背飾先畫，依物種分輪廓 */
@@ -110,18 +110,18 @@ function person(g,x,y,color,label,scale,t,isHero,style){let[a,b]=iso(x,y),moving
 let phase=t/115+x*2.2,bob=moving?Math.abs(Math.sin(phase))*4:Math.sin(t/420+x)*1.2,atk=isHero&&t-heroAnim.atkAt<260,ap=atk?(t-heroAnim.atkAt)/260:0;
 let skins=["#ffe0bd","#f1c27d","#ffdbac","#e0ac69"],skin=isHero?"#ffe0bd":skins[(style||0)%skins.length];
 let hairs=["#1f2937","#6b3410","#374151","#92400e"],hair=isHero?"#3b2314":hairs[(style||0)%hairs.length];
-let charAsset=isHero?ASSET_PATHS.characters.hero:[ASSET_PATHS.characters.merchant,ASSET_PATHS.characters.mage,ASSET_PATHS.characters.traveler][(style||0)%3];
+let charAsset=characterAsset(isHero?"hero":["merchant","mage","traveler"][(style||0)%3]);
 if(assetImage(charAsset)){
- let w=96*scale,h=96*scale,x=a-w/2,y=b+30*scale-h-bob;
+ let normal=visualMode()==="normal",w=(normal?70:96)*scale,h=(normal?126:96)*scale,x=a-w/2,y=b+30*scale-h-bob;
  g.fillStyle="rgba(0,0,0,.32)";g.beginPath();g.ellipse(a,b+27*scale,24*scale,8*scale,0,0,7);g.fill();
  if(isHero)drawHeroCosmetic(g,a,b,scale,t,true);
  g.save();g.translate(a,y+h/2);if(atk)g.rotate(-.12+ap*.24);g.translate(-a,-(y+h/2));drawAsset(g,charAsset,x,y,w,h);g.restore();
  if(isHero)drawHeroCosmetic(g,a,b,scale,t,false);
  if(isHero&&t-heroAnim.hurtAt<200){g.fillStyle="rgba(239,68,68,.28)";g.beginPath();g.arc(a,b-18*scale,30*scale,0,7);g.fill()}
- g.font="bold 11px sans-serif";let tw3=g.measureText(label).width;g.fillStyle="rgba(2,6,23,.58)";g.beginPath();g.roundRect(a-tw3/2-6,b-58*scale-12,tw3+12,16,8);g.fill();
- g.fillStyle="#fff";g.textAlign="center";g.fillText(label,a,b-58*scale);return}
+ g.font="bold 11px sans-serif";let tw3=g.measureText(label).width;g.fillStyle="rgba(2,6,23,.58)";g.beginPath();g.roundRect(a-tw3/2-6,b-(visualMode()==="normal"?104:58)*scale-12,tw3+12,16,8);g.fill();
+ g.fillStyle="#fff";g.textAlign="center";g.fillText(label,a,b-(visualMode()==="normal"?104:58)*scale);return}
 if(isHero)drawHeroCosmetic(g,a,b,scale,t,true);
-g.save();g.translate(a,b-bob);g.scale(scale,scale);
+g.save();g.translate(a,b-bob);g.scale(scale,scale*(visualMode()==="normal"?1.32:1));
 g.fillStyle="rgba(0,0,0,.32)";g.beginPath();g.ellipse(0,25+bob,20,7,0,0,7);g.fill();
 if(isHero){let wave=Math.sin(t/190)*3;g.fillStyle="#7c2d12";g.beginPath();g.moveTo(-7,-19);g.quadraticCurveTo(-29,2+wave,-17,24);g.lineTo(1,15);g.closePath();g.fill();g.fillStyle="#991b1b";g.beginPath();g.moveTo(-7,-19);g.quadraticCurveTo(-20,1+wave,-13,20);g.lineTo(0,13);g.closePath();g.fill()}
 else if(style===1){g.fillStyle="#065f46";g.beginPath();g.moveTo(-8,-16);g.quadraticCurveTo(-22,6,-13,22);g.lineTo(0,13);g.closePath();g.fill()}
@@ -159,8 +159,8 @@ g.fillStyle="rgba(244,114,182,.55)";g.beginPath();g.arc(-8.5,-22.5,3.2,0,7);g.ar
 g.strokeStyle="#9a3412";g.lineWidth=1.7;g.beginPath();g.arc(0,-23.5,4.2,.2*Math.PI,.8*Math.PI);g.stroke();
 if(isHero&&t-heroAnim.hurtAt<200){g.fillStyle="rgba(239,68,68,.32)";g.beginPath();g.arc(0,-14,25,0,7);g.fill()}
 g.restore();if(isHero)drawHeroCosmetic(g,a,b,scale,t,false);
-g.font="bold 11px sans-serif";let tw=g.measureText(label).width;g.fillStyle="rgba(2,6,23,.58)";g.beginPath();g.roundRect(a-tw/2-6,b-58*scale-12,tw+12,16,8);g.fill();
-g.fillStyle="#fff";g.textAlign="center";g.fillText(label,a,b-58*scale)}
+g.font="bold 11px sans-serif";let tw=g.measureText(label).width;g.fillStyle="rgba(2,6,23,.58)";g.beginPath();g.roundRect(a-tw/2-6,b-(visualMode()==="normal"?104:58)*scale-12,tw+12,16,8);g.fill();
+g.fillStyle="#fff";g.textAlign="center";g.fillText(label,a,b-(visualMode()==="normal"?104:58)*scale)}
 
 function drawFx(g,t){let fc=fxColors();fx=fx.filter(f=>t-f.t0<520);fx.forEach(f=>{let p=(t-f.t0)/520,[a,b]=iso(f.x,f.y),[c,d]=iso(f.tx??f.x,f.ty??f.y);g.save();g.globalAlpha=1-p;
 if(f.kind==="重擊"){g.strokeStyle=fc[0];g.lineWidth=6;g.beginPath();g.arc(c,d-18,30,-2.4+p*2.6,-1.2+p*2.6);g.stroke();g.strokeStyle=fc[1];g.lineWidth=3;g.beginPath();g.arc(c,d-18,38,-2.4+p*2.6,-1.2+p*2.6);g.stroke()}
@@ -223,7 +223,7 @@ else if(d.k==="temple"){house(g,d.a,d.b,d.s,"#0f766e",true);g.fillStyle="#fde68a
 else if(d.k==="wall"){g.fillStyle="#94a3b8";g.fillRect(d.a-24,d.b-30,48,36);g.fillStyle="#cbd5e1";for(let i=0;i<4;i++)g.fillRect(d.a-24+i*13,d.b-40,9,12);g.strokeStyle="#64748b";g.strokeRect(d.a-24,d.b-30,48,36)}});
 if(S){let ents=[];
 shadows.forEach((s,i)=>{s.x+=Math.sin(t/2400+i*2)*.0016;s.y+=Math.cos(t/2900+i)*.0012;ents.push({y:s.x+s.y,f:()=>person(g,s.x,s.y,["#d97706","#059669","#64748b"][i%3],s.name,.88,t,false,s.style)})});
-let dayBoss={x:4.6,y:-3.4,name:"日王",shape:"dragon",asset:ASSET_PATHS.boss,color:"#b91c1c",belly:"#fecaca",scale:1.15,elem:S.mapElem,sub:"chaos",lv:S.lv,elite:true,hp:100,max:100,labelDy:0};
+let dayBoss={x:4.6,y:-3.4,name:"日王",shape:"dragon",asset:bossAsset(),color:"#b91c1c",belly:"#fecaca",scale:1.15,elem:S.mapElem,sub:"chaos",lv:S.lv,elite:true,hp:100,max:100,labelDy:0};
 layoutMonsters([...monsters,dayBoss]).forEach(m=>ents.push({y:m.x+m.y,f:()=>monster(g,m,t)}));
 ents.push({y:heroPos.x+heroPos.y,f:()=>person(g,heroPos.x,heroPos.y,"#2563eb",heroLabel(),1.05,t,true)});
 ents.sort((p,q)=>p.y-q.y).forEach(e=>e.f());drawFx(g,t);

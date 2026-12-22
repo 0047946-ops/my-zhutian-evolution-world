@@ -69,16 +69,16 @@ function heroLabel(){let t=heroTitle();return (t?"【"+t+"】":"")+"你 Lv"+(S?S
 function fxColors(){let f=S&&equippedItem("fx");return f?[f.color,f.color2||f.color]:["#38bdf8","#c084fc"]}
 /* 人物外觀實際繪製：光環在身後、配件在身前（Canvas，圖檔載入與否都看得到） */
 function drawHeroCosmetic(g,a,b,scale,t,behind){if(!S)return;let o=equippedItem("outfit");if(!o||o.id==="outfit-novice")return;
-let col=o.color||"#a78bfa",pulse=1+Math.sin(t/320)*.06;
-if(behind){g.save();let gr=g.createRadialGradient(a,b-24*scale,4,a,b-24*scale,52*scale*pulse);
-gr.addColorStop(0,col+"55");gr.addColorStop(1,col+"00");g.fillStyle=gr;g.beginPath();g.arc(a,b-24*scale,52*scale*pulse,0,7);g.fill();
+let col=o.color||"#a78bfa",pulse=1+Math.sin(t/320)*.06,normal=visualMode()==="normal",cy=normal?-48:-24;
+if(behind){g.save();let gr=g.createRadialGradient(a,b+cy*scale,4,a,b+cy*scale,52*scale*pulse);
+gr.addColorStop(0,col+"55");gr.addColorStop(1,col+"00");g.fillStyle=gr;g.beginPath();g.arc(a,b+cy*scale,52*scale*pulse,0,7);g.fill();
 g.strokeStyle=col;g.globalAlpha=.75;g.lineWidth=2.5;g.beginPath();g.ellipse(a,b+27*scale,30*scale*pulse,10*scale*pulse,0,0,7);g.stroke();g.globalAlpha=1;
 if(o.id==="outfit-angel"){g.fillStyle="rgba(254,249,195,.92)";
-[[-1,-1],[1,-1]].forEach(s=>{g.save();g.translate(a+s[0]*20*scale,b-30*scale);g.rotate(s[0]*(-.5+Math.sin(t/260)*.08));
+[[-1,-1],[1,-1]].forEach(s=>{g.save();g.translate(a+s[0]*20*scale,b+(normal?-56:-30)*scale);g.rotate(s[0]*(-.5+Math.sin(t/260)*.08));
 g.beginPath();g.ellipse(s[0]*17*scale,-8*scale,21*scale,9*scale,s[0]*-.55,0,7);g.fill();
 g.beginPath();g.ellipse(s[0]*13*scale,3*scale,16*scale,7*scale,s[0]*-.35,0,7);g.fill();g.restore()})}
 g.restore();return}
-g.save();g.translate(a,b);g.scale(scale,scale);
+g.save();g.translate(a,b+(normal?-36*scale:0));g.scale(scale,scale);
 if(o.id==="outfit-fox"){g.fillStyle="#f97316";
 g.beginPath();g.moveTo(-13,-52);g.lineTo(-19,-74);g.lineTo(-2,-58);g.closePath();g.fill();
 g.beginPath();g.moveTo(13,-52);g.lineTo(19,-74);g.lineTo(2,-58);g.closePath();g.fill();

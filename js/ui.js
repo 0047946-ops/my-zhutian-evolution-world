@@ -1,7 +1,7 @@
 /* 圖鑑、介面渲染與啟動（須最後載入） */
 const DEX=[...MONSTERS.map(m=>({n:m.name,d:"主屬性"+ELEMS[m.elem]+" · 隱藏副屬性 ? · 材料"+ELEM_MAT[m.elem]+" · "+(m.habitat==="all"?"各類型地圖":MAP_TYPE[m.habitat].label)})),...MAPS.map(m=>({n:m.name,d:m.lvMin+"–"+m.lvMax+"級"+MAP_TYPE[m.type].label+" · 主屬性"+ELEMS[m.elem]+" · 怪傷害×"+m.dmgMul+" · 獎勵×"+m.rewardMul})),...Object.entries(ELEMS).map(([k,v])=>({n:v+"屬性",d:"打"+v+"屬性怪累積，材料"+ELEM_MAT[k]+"，可與其他屬性疊加融合"})),{n:"日王",d:"每天挑戰一次 · 勝階梯升、敗階梯降 · 公告不保證牠的招式"},{n:"極寒之焰",d:"火屬性15＋冰屬性10 疊加融合（疊加不覆蓋）"},{n:"六條世界線",d:"光／重生／廢墟／混沌／災厄／裂隙，由腐敗與繁榮推移"},{n:"影子交易所",d:"10級畢業開放 · 系統補貨錨定價格，商人無法囤貨"}];
 function renderDex(){let q=($("dexQ")&&$("dexQ").value||"").trim();let list=DEX.filter(x=>!q||x.n.includes(q)||x.d.includes(q));$("dex").innerHTML=list.length?list.map(x=>`<div class="listrow"><b>${x.n}</b><span class="small">${x.d}</span></div>`).join(""):'<div class="small">查無此項，換個關鍵字試試。</div>'}
-function render(){if(!S)return;draw();let wl=worldline();
+function render(){syncVisualModeUI();if(!S)return;draw();let wl=worldline();
 let mpMax=50+S.stats[3]*5,mpNow=Math.round(mpMax*(0.55+0.45*Math.sin(Date.now()/4000)**2));
 $("leftBody").innerHTML=`<b>Lv${S.lv}</b> ${S.blind?"盲盒人物":"明牌人物"}${S.graduated?" · 🎓已畢業":" · 🌱新手期"}
 <div class="vital">❤️ 生命 ${Math.ceil(S.hp)}/${S.maxhp}<div class="bar"><i style="width:${clamp(S.hp/S.maxhp*100,0,100)}%"></i></div></div>

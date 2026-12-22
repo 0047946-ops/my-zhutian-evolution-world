@@ -1,7 +1,22 @@
-/* 圖檔資產載入：人物／怪物／地圖 SVG；載入失敗時由 render.js 的 Canvas 繪製 fallback */
+/* 圖檔資產載入：人物／怪物分 Q 版（assets/q/）與正常比例（assets/normal/）兩套，地圖共用；
+   載入失敗時由 render.js 的 Canvas 繪製 fallback。遊玩模式由使用者自選，只換圖、不改數值。 */
+let currentVisualMode="q";try{currentVisualMode=localStorage.getItem("zhutian-visual-mode")==="normal"?"normal":"q"}catch(e){}
+function visualMode(){return currentVisualMode==="normal"?"normal":"q"}
+function assetForMode(path,mode){if(!path)return path;mode=mode||visualMode();return path.replace(/^assets\/(q|normal)\//,"assets/"+mode+"/")}
+function characterAsset(key){return assetForMode(ASSET_PATHS.characters[key])}
+function bossAsset(){return assetForMode(ASSET_PATHS.boss)}
+function monsterAssetPath(m){return assetForMode(m&&m.asset?m.asset:ASSET_PATHS.boss)}
+function syncVisualModeUI(){if(typeof document==="undefined")return;document.querySelectorAll("[data-visual-mode]").forEach(b=>{let on=b.dataset.visualMode===visualMode();b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false")});let el=document.getElementById("visualModeNow");if(el)el.textContent=visualMode()==="normal"?"正常比例":"Q 版偏精緻"}
+function applyVisualMode(mode,persist){currentVisualMode=mode==="normal"?"normal":"q";try{localStorage.setItem("zhutian-visual-mode",currentVisualMode)}catch(e){}
+ if(persist&&typeof S!=="undefined"&&S){S.visualMode=currentVisualMode;if(typeof save==="function")save()}
+ preloadVisualAssets(currentVisualMode);syncVisualModeUI();if(typeof draw==="function")draw();return currentVisualMode}
+function setVisualMode(mode){let before=visualMode();applyVisualMode(mode,true);
+ if(typeof toast==="function")toast(mode==="normal"?"🎭 遊玩模式：正常比例（數值與進度不變）":"🎭 遊玩模式：Q 版偏精緻（數值與進度不變）");
+ if(before!==visualMode()&&typeof S!=="undefined"&&S&&typeof log==="function"){log("🎭 遊玩模式切換為"+(visualMode()==="normal"?"正常比例":"Q 版偏精緻")+"（只換人物／怪物圖檔，數值與存檔進度不變）");if(typeof save==="function")save()}
+ if(typeof render==="function"&&typeof S!=="undefined"&&S)render();syncVisualModeUI()}
 const ASSET_PATHS={
- characters:{hero:"assets/characters/hero.svg",merchant:"assets/characters/shadow-merchant.svg",mage:"assets/characters/shadow-mage.svg",traveler:"assets/characters/shadow-traveler.svg"},
- boss:"assets/monsters/boss-dragon.svg",
+ characters:{hero:"assets/q/characters/hero.svg",merchant:"assets/q/characters/shadow-merchant.svg",mage:"assets/q/characters/shadow-mage.svg",traveler:"assets/q/characters/shadow-traveler.svg"},
+ boss:"assets/q/monsters/boss-dragon.svg",
  maps:{
   backgroundField:"assets/maps/background-field.svg",backgroundCave:"assets/maps/background-cave.svg",backgroundTower:"assets/maps/background-tower.svg",
   tileField:"assets/maps/tile-field.svg",tileCave:"assets/maps/tile-cave.svg",tileTower:"assets/maps/tile-tower.svg",
@@ -28,9 +43,14 @@ function drawAsset(g,path,x,y,w,h,alpha){
  try{g.drawImage(img,x,y,w,h)}catch(e){ASSET_FAILED.add(path);g.restore();return false}
  g.restore();return true;
 }
+function preloadVisualAssets(mode){
+ if(typeof Image==="undefined")return;
+ let paths=[...Object.values(ASSET_PATHS.characters).map(p=>assetForMode(p,mode)),assetForMode(ASSET_PATHS.boss,mode),...MONSTERS.map(m=>assetForMode(m.asset,mode))];
+ paths.forEach(assetImage);
+}
 function preloadAssets(){
  if(typeof Image==="undefined")return;
- let paths=[...Object.values(ASSET_PATHS.characters),ASSET_PATHS.boss,...Object.values(ASSET_PATHS.maps),...MONSTERS.map(m=>m.asset)];
- paths.forEach(assetImage);
+ preloadVisualAssets(visualMode());
+ Object.values(ASSET_PATHS.maps).forEach(assetImage);
 }
 preloadAssets();

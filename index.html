@@ -47,31 +47,64 @@ main{flex:1;position:relative;min-height:0}
 #bottomnav button.active{color:#fff;background:linear-gradient(180deg,#4c1d95,#2a1458);box-shadow:inset 0 3px 0 #a78bfa}
 #bottomnav button:active{transform:none;filter:brightness(1.5)}
 input[type=range]{vertical-align:middle}
+#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%) translateY(-8px);background:rgba(12,20,40,.94);border:1px solid #a78bfa;color:#fff;font-size:13px;font-weight:700;padding:9px 16px;border-radius:99px;box-shadow:0 10px 28px #000a;opacity:0;pointer-events:none;transition:.25s;z-index:10;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#hud{position:absolute;top:8px;left:8px;right:8px;display:flex;flex-direction:column;gap:5px;pointer-events:none;z-index:2}
+#targetBar{align-self:center;background:rgba(8,12,24,.82);border:1px solid #7f1d1d;border-radius:12px;padding:5px 12px;font-size:12.5px;font-weight:700;min-width:min(320px,80vw);text-align:center}
+#targetBar .bar{margin-top:3px}#targetBar .bar i{background:linear-gradient(90deg,#dc2626,#f87171)}
+#statusIcons{display:flex;gap:5px;flex-wrap:wrap}
+#statusIcons span{background:rgba(8,12,24,.82);border:1px solid #36507e;border-radius:99px;padding:3px 9px;font-size:11.5px;font-weight:700}
+#skillbar{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+#skillbar span{background:rgba(8,12,24,.85);border:1px solid #8b5cf6;border-radius:10px;padding:4px 10px;font-size:12px;font-weight:700}
+#skillbar span.on{background:linear-gradient(180deg,#7c3aed,#4c1d95);box-shadow:0 0 12px #8b5cf6aa}
+.logtabs button{padding:4px 12px;font-size:12px}.logtabs button.active{background:linear-gradient(180deg,#a78bfa,#7c3aed)}
+.listrow{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-bottom:1px solid #2c4470;font-size:14px}
+.listrow:last-child{border-bottom:0}
+#leftPanel{display:none}
+#mapBar{flex:none;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;background:rgba(8,12,24,.96);border-bottom:1px solid #334766;padding:6px 12px;font-size:13px;font-weight:700}
+.logfilter button{padding:3px 10px;font-size:11.5px}.logfilter button.active{background:linear-gradient(180deg,#f59e0b,#b45309)}
+.vital{margin:8px 0}.vital .bar{height:14px}.vital.mp .bar i{background:linear-gradient(90deg,#2563eb,#38bdf8)}.vital.exp .bar i{background:linear-gradient(90deg,#38bdf8,#a78bfa,#f472b6)}
+.attr{font-size:11px;opacity:.75;line-height:1.6;margin-top:10px}
+@media(min-width:901px){
+ main{display:grid;grid-template-columns:250px minmax(0,1fr) 350px;gap:0}
+ #leftPanel{display:block;overflow-y:auto;background:linear-gradient(180deg,#16223c,#0d1526);border-right:2px solid #36507e;padding:14px}
+ #page-battle{position:relative;display:flex!important;border-right:2px solid #36507e}
+ #rightcol{position:relative;min-height:0;background:radial-gradient(120% 100% at 50% 0%,#1b2a4a,#0b1020)}
+ #rightcol .page{position:absolute;inset:0}
+ main:has(#page-battle.active) #page-hero{display:block}
+ #statusbar{display:none}
+}
+@media(max-width:900px){#rightcol{display:contents}}
 @media(max-width:640px){.sub{display:none}#top{display:none}#battleLog{max-height:84px}}
 </style></head><body>
 <div id="start" class="hidden"><div class="choice"><h2>⚔️ 選擇人物</h2><p>什麼都能應付，但什麼都應付不完。沒人知道結局是什麼。<br>玩家以為自己是作者，沒想到世界也是作者。</p>
 <div class="grid"><div><div class="face">🧑‍🎨</div><h3>明牌人物</h3><p>力量／體質／敏捷／精神／智力／魅力<br><b>六項全 10，共 60 點</b></p><button onclick="choose(false)">選明牌</button></div>
 <div><div class="face">🎁</div><h3>盲盒人物</h3><p>六項亂數配比（每項 5–16）<br><b>總和同為 60，進遊戲才揭曉</b></p><button onclick="choose(true)">賭盲盒</button></div></div></div></div>
 <div id="offlineModal" class="hidden"><div class="choice"><h2>🌙 回來了 — 離線結算摘要</h2><div id="offlineBody"></div><button onclick="closeOffline()">收下，繼續演化</button></div></div>
-<div id="celebrate"></div>
+<div id="celebrate"></div><div id="toast"></div>
 <header id="topbar"><h1>🌌 我的諸天演化世界</h1><div class="sub">中央主世界：諸天中樞 · V0.1</div><div id="top"></div><button id="muteBtn" class="alt" onclick="toggleMute()" title="音效開關">🔊</button></header>
 <div id="statusbar"><span>尚未選擇人物</span></div>
 <div id="announceBar">📣 <b id="announce">世界公告：演化不分日夜。</b></div>
 <main>
+<aside id="leftPanel"><h3 style="margin:2px 0">🧑 冒險者狀態</h3><div id="leftBody">尚未選擇人物</div>
+<div class="attr">介面架構參考《放置天堂》（作者：秋玥）之放置玩法骨架，演化系統為 P815R 原創；不使用天堂圖像／名稱／怪物（NCSoft IP）。非營利、不收真現金。</div></aside>
 <section class="page active" id="page-battle">
-<div id="mapwrap"><canvas id="map"></canvas><div id="bossBubble"></div>
+<div id="mapBar"><span id="mapTitle">🗺️ 諸天中樞</span><span class="small" id="mapEff"></span></div>
+<div id="mapwrap"><canvas id="map"></canvas><div id="hud"><div id="targetBar">尚未選擇人物</div><div id="statusIcons"></div></div><div id="bossBubble"></div>
 <div id="mapControls"><button onclick="setMap(0)">🌿 晨光原野</button><button onclick="setMap(1)">☠️ 腐敗邊境</button><button onclick="setMap(2)">⚡ 裂隙荒原</button><button class="gold" onclick="fightBoss()">👑 挑戰日王</button><button class="alt" onclick="togglePause()" id="pauseBtn">⏸ 暫停放置</button></div></div>
-<div id="battleLog"><b>⚔️ 戰鬥與生態報告</b><div id="log"></div></div>
+<div id="battleLog"><span class="logfilter"><button id="lf-all" class="active" onclick="setLogFilter('all')">全部</button><button id="lf-drop" onclick="setLogFilter('drop')">掉落</button><button id="lf-boss" onclick="setLogFilter('boss')">王怪</button></span> <span class="logtabs"><button id="logtab-combat" class="active" onclick="showLog('combat')">⚔️ 戰鬥</button><button id="logtab-sys" onclick="showLog('sys')">📜 系統／生態</button></span><div id="skillbar"></div><div id="log"></div></div>
 </section>
+<div id="rightcol">
 <section class="page" id="page-hero">
 <div class="card"><h3>🧑 人物</h3><div id="hero"></div><div id="stats"></div><div id="skills"></div></div>
+<div class="card"><h3>📚 諸天圖鑑</h3><input id="dexQ" placeholder="搜尋怪物／地圖／屬性，例：火、狐、裂隙" style="width:min(420px,100%)" oninput="renderDex()"><div id="dex"></div></div>
 <div class="card"><h3>📊 本次上線掛機統計</h3><div id="sessionStats">尚未開始</div><div class="small">只算本次上線的在線收益；離線收益另在回來結算摘要顯示。</div></div>
 </section>
 <section class="page" id="page-equip">
 <div class="card" id="equipCard"><h3>⚔️ 裝備（武器／防具／盾牌／飾品）</h3><div id="equip"></div><div class="small">裝備靠擊殺成長 +1～3，不用武防卷、不失敗不爆裝；屬性累積疊加、融合與銘刻都在這裡看。</div></div>
 </section>
 <section class="page" id="page-bag">
-<div class="card tabs"><h3>🎒 背包</h3><div id="bagTabs"></div><div id="bag"></div></div>
+<div class="card tabs"><h3>🎒 背包</h3><div id="bagTabs"></div><input id="bagQ" placeholder="🔍 搜尋物品名稱" style="width:min(320px,100%)" oninput="render()"><div id="bag"></div></div>
 </section>
 <section class="page" id="page-village">
 <div class="card"><h3>🏡 村莊與村民生活</h3><div id="village"></div><button onclick="build('wall')">🧱 建城牆（木材×5）</button><button onclick="build('farm')">🌾 建農田（木材×3）</button><button onclick="build('temple')">⛩️ 淨化神殿（10級/繁榮40）</button><div class="small">建設會真的出現在戰鬥地圖上：城牆、農田、神殿與房屋隨村莊成長。</div></div>
@@ -94,11 +127,16 @@ input[type=range]{vertical-align:middle}
 <div class="card"><h3>🤖 自動化設定</h3>
 <label>輔助補血門檻：生命低於 <input id="healPct" type="range" min="10" max="90" step="5" value="35" oninput="setHealPct(this.value)"> <b id="healPctVal">35%</b> 自動補血／護盾</label><br>
 <label><input id="autoSell" type="checkbox" onchange="setAutoSell(this.checked)"> 材料自動上架影子交易所（畢業後生效，每種材料保留 <input id="autoKeep" type="number" min="0" max="99" value="10" style="width:60px" onchange="setAutoKeep(this.value)"> 個，超過自動賣出）</label>
+<label><input id="autoBoss" type="checkbox" onchange="setAutoBoss(this.checked)"> 自動挑戰日王（每天一次，預設關；王會記得勝敗階梯）</label><br>
+<label><input id="powersave" type="checkbox" onchange="setPowersave(this.checked)"> 🔋 省電模式（減少粒子與畫面刷新，掛機收益不變）</label>
 <div class="small">你定門檻，系統自動執行；不賣裝備、不賣特產。音效用右上角 🔊 開關。</div></div>
+<div class="card"><h3>🌙 離線掛機歷史（最近 5 筆）</h3><div id="offHist" class="small">尚無離線結算紀錄。關掉瀏覽器也會結算（上限 12 小時），撐不住會撤退、只結算到撤退前。</div></div>
+<div class="card"><h3>📜 關於</h3><div class="small">《我的諸天演化世界》以《放置天堂》（秋玥）驗證過的介面骨架／放置玩法／離線掛機為地基，套上 P815R 演化系統（世界線、腐敗度、日王階梯、屬性疊加融合、裝備擊殺成長、公告演化、影子交易所、玩家世界、編輯器）。介面架構參考放置天堂（秋玥）；天堂圖像／名稱／怪物名不使用，皆為諸天中樞原創。非營利、不收真現金。舊存檔直接相容，新欄位自動補齊。</div></div>
 <div class="card"><h3>💾 存檔／個人碼</h3><div id="saveInfo" class="small"></div>
 <button onclick="exportSave()">匯出存檔</button><button onclick="importSave()">匯入存檔</button><button class="alt" onclick="resetGame()">重開</button>
 <textarea id="saveBox" rows="4" style="width:100%" placeholder="存檔文字貼這裡"></textarea></div>
 </section>
+</div>
 </main>
 <nav id="bottomnav">
 <button class="active" data-page="battle" onclick="showPage('battle',this)"><span class="ic">⚔️</span>戰鬥</button>
@@ -118,12 +156,13 @@ const STATS=["力量","體質","敏捷","精神","智力","魅力"], ELEMS={fire
 const MAPS=[{name:"晨光原野",lv:1,elem:"fire",mon:"火尾狐"},{name:"腐敗邊境",lv:5,elem:"poison",mon:"毒霧狼"},{name:"裂隙荒原",lv:9,elem:"thunder",mon:"裂雷獸"}];
 let S=null,paused=false,monsters=[],shadows=[],heroPos={x:0,y:0},patrol={x:0,y:0},bagTab="材料",marketOpen=false,tickN=0;
 let session={start:Date.now(),exp:0,coins:0,kills:0,mats:{}},floats=[],fx=[],particles=[],view={scale:1,ox:0,oy:0},heroAnim={atkAt:0,skill:"重擊",hurtAt:0},bossShowUntil=0,shakeUntil=0;
+let logTab="combat",logFilter="all",toastUntil=0,resetArmed=0;
 let muted=false;try{muted=localStorage.getItem("zhutian-muted")==="1"}catch(e){}
 let AC=null;function beep(f,d,type,vol){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();let o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(vol||.05,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.12));o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.12))}catch(e){}}
 function toggleMute(){muted=!muted;try{localStorage.setItem("zhutian-muted",muted?"1":"0")}catch(e){}$("muteBtn").textContent=muted?"🔇":"🔊";if(!muted)beep(660,.1)}
 function showPage(name,btn){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll("#bottomnav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));beep(520,.05,"triangle",.02);if(name==="battle")draw()}
 function celebrate(text){let c=$("celebrate");c.textContent=text;c.classList.add("show");setTimeout(()=>c.classList.remove("show"),2200)}
-function burst(x,y,color,n){for(let i=0;i<(n||14);i++){let a=Math.random()*6.28,v=rnd(.4,1.8);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.7,t0:Date.now(),color})}}
+function burst(x,y,color,n){if(S&&S.auto&&S.auto.powersave)n=Math.min(n||14,4);for(let i=0;i<(n||14);i++){let a=Math.random()*6.28,v=rnd(.4,1.8);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.7,t0:Date.now(),color})}}
 function bossBubble(text,ms){let b=$("bossBubble");b.textContent=text;b.classList.add("show");bossShowUntil=Date.now()+(ms||2600);setTimeout(()=>{if(Date.now()>=bossShowUntil)b.classList.remove("show")},ms||2600)}
 function addFloat(x,y,text,color){floats.push({x,y,text,color:color||"#fff",t0:Date.now()});if(floats.length>24)floats.shift()}
 function perMin(v){let m=Math.max((Date.now()-session.start)/60000,1/6);return (v/m).toFixed(1)}
@@ -131,18 +170,26 @@ function closeOffline(){$("offlineModal").classList.add("hidden")}
 function setHealPct(v){if(!S)return;S.auto.healPct=+v;$("healPctVal").textContent=v+"%";save()}
 function setAutoSell(v){if(!S)return;S.auto.autoSell=!!v;log(v?"自動上架已開：超過保留量的材料自動賣到影子交易所":"自動上架已關");save()}
 function setAutoKeep(v){if(!S)return;S.auto.keep=clamp(+v||0,0,99);save()}
+function setAutoBoss(v){if(!S)return;S.auto.autoBoss=!!v;log(v?"自動挑戰日王已開：每天自動打一次，王記得你":"自動挑戰日王已關");save()}
+function setPowersave(v){if(!S)return;S.auto.powersave=!!v;log(v?"省電模式開：粒子與刷新減少，收益不變":"省電模式關");save()}
 function code(){return "P815-"+Math.random().toString(36).slice(2,10).toUpperCase()}
 function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a[i]<16){a[i]++;left--}}return a}
 function fresh(bl){let st=bl?blind():Array(6).fill(10);return {v:1,personal:code(),blind:bl,stats:st,free:0,lv:1,exp:0,coins:50,hp:100,maxhp:100,kills:0,map:0,paused:false,
 skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:{fire:0,ice:0,poison:0,thunder:0},fusion:"",equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,trial:{fire:20,ice:10},graduated:false,seed:{},
 bag:{"木材":3,"火晶":0,"冰晶":0,"毒囊":0,"雷核":0},special:{"諸天特產·星砂":0},collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],
 corruption:25,prosperity:35,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
-rep:0,inWorld:false,auto:{healPct:35,autoSell:false,keep:10},creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞。先打怪，商人與市場之後才長出來。"],chronicle:[]}}
+rep:0,inWorld:false,auto:{healPct:35,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞。先打怪，商人與市場之後才長出來。"],chronicle:[]}}
 function sign(o){let s=JSON.stringify(o)+o.personal,h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(16)}
 function save(){if(!S)return;S.last=Date.now();localStorage.setItem("zhutian-save",JSON.stringify({data:S,sig:sign(S)}));render()}
-function load(){try{let x=JSON.parse(localStorage.getItem("zhutian-save"));if(x&&x.sig===sign(x.data)){S=Object.assign(fresh(false),x.data);S.equip=Object.assign({weapon:0,armor:0,shield:0,acc:0},x.data.equip);S.elem=Object.assign({fire:0,ice:0,poison:0,thunder:0},x.data.elem);S.auto=Object.assign({healPct:35,autoSell:false,keep:10},x.data.auto);return true}}catch(e){}return false}
+function load(){try{let x=JSON.parse(localStorage.getItem("zhutian-save"));if(x&&x.sig===sign(x.data)){S=Object.assign(fresh(false),x.data);S.equip=Object.assign({weapon:0,armor:0,shield:0,acc:0},x.data.equip);S.elem=Object.assign({fire:0,ice:0,poison:0,thunder:0},x.data.elem);S.auto=Object.assign({healPct:35,autoSell:false,keep:10,autoBoss:false,powersave:false},x.data.auto);if(!S.offHist)S.offHist=[];if(!S.sysLog)S.sysLog=[];return true}}catch(e){}return false}
 function choose(bl){S=fresh(bl);$("start").classList.add("hidden");log(bl?"盲盒揭曉："+STATS.map((n,i)=>n+S.stats[i]).join("、")+"（總60）":"明牌人物：六項全10，共60點");offline();spawn();beep(784,.15,"triangle",.06);save()}
-function log(m){S.log.unshift(new Date().toLocaleTimeString()+" "+m);S.log=S.log.slice(0,40)}
+function toast(m){let t=$("toast");if(!t)return;t.textContent=m;t.classList.add("show");toastUntil=Date.now()+2600;setTimeout(()=>{if(Date.now()>=toastUntil)t.classList.remove("show")},2600)}
+function setLogFilter(f){logFilter=f;["all","drop","boss"].forEach(k=>$("lf-"+k).classList.toggle("active",k===f));render()}
+function showLog(tab){logTab=tab;$("logtab-combat").classList.toggle("active",tab==="combat");$("logtab-sys").classList.toggle("active",tab==="sys");render()}
+const SYS_RE=/公告|畢業|升級|建成|交易所|市場|存檔|離線|認證|模板|聲望|傳送|巡邏|自動上架|個人碼|匯入|匯出|學會|融合|裝備靠|條件不足|自由點|編年史|地圖演化|前往|補血/;
+function log(m){let line=new Date().toLocaleTimeString()+" "+m;S.log.unshift(line);S.log=S.log.slice(0,40);
+if(SYS_RE.test(m)){if(!S.sysLog)S.sysLog=[];S.sysLog.unshift(line);S.sysLog=S.sysLog.slice(0,40)}
+if(/畢業|升級|建成|公告|離線結算|學會|融合/.test(m))toast(m.length>46?m.slice(0,46)+"…":m)}
 function atk(){return 8+S.stats[0]*1.2+S.equip.weapon*2+Object.values(S.elem).reduce((a,b)=>a+b,0)*.15+(S.graduated?0:6)}
 function def(){return 2+S.stats[1]*.5+S.equip.armor*1.5}
 function worldline(){if(S.corruption>=85)return"裂隙";if(S.corruption>=65)return"災厄";if(S.corruption>=45)return"混沌";if(S.prosperity<20)return"廢墟";if(S.corruption<=15&&S.prosperity>=55)return"光";return"重生"}
@@ -165,7 +212,7 @@ if(S.auto&&S.auto.autoSell&&S.graduated){Object.keys(S.bag).forEach(k=>{let exce
 gainExp(6*m.lv);log("擊敗"+m.name+"，遊戲幣+"+coins+"、"+mat+"+1、"+ELEMS[m.elem]+"屬性累積+"+weight.toFixed(1)+(fast?"（狩獵壓制：殺太快掉落衰減）":""));
 if(S.kills%25===0){S.corruption=clamp(S.corruption+2,0,100);if(!S.announced){S.tomorrowElem=S.mapElem==="fire"?"ice":"fire";S.announced=true;S.announceDay=new Date().toDateString();log("世界公告：今天打太兇，明天地圖開始演化，主屬性可能翻轉為"+ELEMS[S.tomorrowElem]+"。公告歸公告，王不一定出公告的招。")}}
 if(S.inWorld&&Math.random()<.3){S.special["諸天特產·星砂"]++;log("範例世界特產「星砂」+1，可帶回諸天中樞")}}
-function battleTick(){if(paused||!S)return;tickN++;
+function battleTick(){if(paused||!S)return;tickN++;if(S.auto&&S.auto.autoBoss&&S.lastBossDay!==new Date().toDateString())fightBoss();
 if(S.announced&&S.announceDay&&S.announceDay!==new Date().toDateString()){S.mapElem=S.tomorrowElem;S.announced=false;S.announceDay="";monsters=[];spawn();log("地圖演化完成：主屬性翻轉為"+ELEMS[S.mapElem]+"，新怪物遷入。公告說中了方向，王的修飾屬性仍不劇透。")}
 monsters.forEach(m=>{let dx=m.tx-m.x,dy=m.ty-m.y;if(Math.hypot(dx,dy)<.2){m.tx=rnd(-5,5);m.ty=rnd(-4,4)}else{m.x+=dx*.03;m.y+=dy*.03}});
 heroPos.x+=(patrol.x-heroPos.x)*.05;heroPos.y+=(patrol.y-heroPos.y)*.05;
@@ -184,9 +231,18 @@ bossBubble("👑 日王：又是你們來打我。",2800);shakeUntil=Date.now()+
 if(win){S.bossLadder=clamp(S.bossLadder+1,-5,20);S.bossWins++;S.week.wins++;S.week.maxLadder=Math.max(S.week.maxLadder,S.bossLadder);S.monthAcc++;S.yearAcc++;S.corruption=clamp(S.corruption-6,0,100);S.prosperity=clamp(S.prosperity+4,0,100);S.coins+=120+S.bossLadder*20;bossBubble("👑 今天你打贏，我明天強一點！",3000);celebrate("🏆 擊敗日王！");log("打贏日王！王說：「今天你打贏，我明天強一點」階梯升至"+S.bossLadder+"，勝敗累積進週／月／年王。")}
 else{S.bossLadder=clamp(S.bossLadder-1,-5,20);S.bossLosses++;S.week.losses++;S.monthAcc--;S.yearAcc--;S.corruption=clamp(S.corruption+6,0,100);bossBubble("👑 今天你打輸，我明天弱一點。",3000);log("打輸日王。王說：「今天你打輸，我明天弱一點」階梯降至"+S.bossLadder+"；我有"+ELEMS[S.mapElem]+"啊，只是帶毒。")}
 S.chronicle.push(day+" 日王"+(win?"勝":"敗"));save()}
-function offline(){let hrs=clamp((Date.now()-S.last)/3600000,0,12);if(hrs<.05)return;let k=Math.floor(hrs*60),coins=k*4;S.coins+=coins;S.kills+=k;S.elem[S.mapElem]+=k*.2;S.corruption=clamp(S.corruption+Math.min(5,hrs),0,100);
-log("離線結算（上限12小時）：約"+hrs.toFixed(1)+"小時、擊殺"+k+"、遊戲幣+"+coins+"、屬性累積。生態報告：世界演化不分日夜，腐敗上升有上限。");gainExp(k*3,false);
-$("offlineBody").innerHTML=`你不在的 <b>${hrs.toFixed(1)} 小時</b>，世界照樣演化：<br>⚔️ 擊殺 ${k}　🪙 遊戲幣 +${coins}　✨ 經驗 +${k*3}　${ELEMS[S.mapElem]}屬性累積 +${(k*.2).toFixed(1)}<br>🌍 生態報告：世界線「${worldline()}」、腐敗 ${S.corruption.toFixed(0)}（離線上升有上限）、繁榮 ${S.prosperity.toFixed(0)}、地圖主屬性 ${ELEMS[S.mapElem]}${S.announced?"、公告：明天可能翻轉為"+ELEMS[S.tomorrowElem]:""}。<br><span class="small">王記得你，村民也守了一夜。回來先看這張，再決定今天怎麼打。</span>`;
+function offline(){let hrs=clamp((Date.now()-S.last)/3600000,0,12);if(hrs<.05)return;
+let mins=Math.floor(hrs*60),m=MAPS[S.map],mobHp=30+m.lv*18,kpm=clamp(atk()/mobHp,.3,2);
+let hp=S.hp,k=0,coins=0,exp=0,retreat=false,danger=Math.max(0,(m.lv*2+S.corruption*.05)-def()*.4);
+for(let i=0;i<mins;i++){let kk=kpm*(0.85+Math.random()*.3);k+=kk;coins+=kk*rnd(3,8)*m.lv;exp+=kk*3*m.lv;
+hp-=danger*2;if(hp<S.maxhp*((S.auto&&S.auto.healPct)||35)/100)hp=Math.min(S.maxhp,hp+18);
+if(hp<=1){retreat=true;mins=i+1;break}}
+k=Math.floor(k);coins=Math.round(coins);exp=Math.round(exp);S.hp=retreat?Math.round(S.maxhp*.3):Math.max(1,Math.round(hp));
+S.coins+=coins;S.kills+=k;S.elem[S.mapElem]+=k*.2;S.corruption=clamp(S.corruption+Math.min(5,hrs),0,100);
+let eff10=mins>0?Math.round(exp/mins*10):0,coin10=mins>0?Math.round(coins/mins*10):0;
+if(!S.offHist)S.offHist=[];S.offHist.unshift({t:new Date().toLocaleString(),hrs:+hrs.toFixed(1),kills:k,coins,exp,retreat});S.offHist=S.offHist.slice(0,5);
+log("離線結算（逐分鐘模擬、上限12小時）：約"+hrs.toFixed(1)+"小時、擊殺"+k+"、遊戲幣+"+coins+(retreat?"；撐不住撤退回村，只結算到撤退前":"")+"。生態報告：演化不分日夜，腐敗上升有上限。");gainExp(exp,false);
+$("offlineBody").innerHTML=`你不在的 <b>${hrs.toFixed(1)} 小時</b>，世界照樣演化（逐分鐘模擬你的打法）：<br>⚔️ 擊殺 ${k}　🪙 遊戲幣 +${coins}　✨ 經驗 +${exp}　${ELEMS[S.mapElem]}屬性累積 +${(k*.2).toFixed(1)}<br>📊 平均效率：經驗 ${eff10}／10分、遊戲幣 ${coin10}／10分${retreat?'<br><span class="warn">⚠️ 這張地圖撐不住，角色撤退回村，收益只結算到撤退前。先把裝備與補血門檻調好再掛。</span>':""}<br>🌍 生態報告：世界線「${worldline()}」、腐敗 ${S.corruption.toFixed(0)}（離線上升有上限）、繁榮 ${S.prosperity.toFixed(0)}、地圖主屬性 ${ELEMS[S.mapElem]}${S.announced?"、公告：明天可能翻轉為"+ELEMS[S.tomorrowElem]:""}。<br><span class="small">王記得你，村民也守了一夜。回來先看這張，再決定今天怎麼打。</span>`;
 $("offlineModal").classList.remove("hidden")}
 function build(k){if(!S)return;if(k==="wall"&&S.bag["木材"]>=5){S.bag["木材"]-=5;S.buildings.wall++;S.prosperity+=5;log("城牆建成：襲村時擋在前面，光之線村莊不會太快滅村")}
 else if(k==="farm"&&S.bag["木材"]>=3){S.bag["木材"]-=3;S.buildings.farm++;S.prosperity+=4;log("農田建成，村民開始收成")}
@@ -207,7 +263,7 @@ $("cert").innerHTML=ok?`<span class="good">平衡認證通過</span>：難度 ${
 function exportWorld(){let w={name:$("wname").value,theme:$("wtheme").value,tendency:$("wtend").value,grid,rules:"managed-by-evolution-system",creatorRevenue:0,taskPvpShadow:{enabled:false}};$("saveBox").value=JSON.stringify(w,null,2);showPage("settings");log("世界 JSON 已匯出到下方文字框")}
 function exportSave(){if(!S)return;$("saveBox").value=btoa(unescape(encodeURIComponent(JSON.stringify({data:S,sig:sign(S)}))));log("存檔已匯出（個人碼簽章）")}
 function importSave(){try{let x=JSON.parse(decodeURIComponent(escape(atob($("saveBox").value.trim()))));if(x.sig!==sign(x.data))throw 0;if(S&&x.data.personal!==S.personal){log("個人碼不符：此存檔綁定其他個人碼，只能查看、不能匯入遊玩。");render();return}S=x.data;log("存檔還原成功");spawn();save()}catch(e){log("匯入失敗：簽章不符或格式錯誤，篡改存檔被擋下。");render()}}
-function resetGame(){localStorage.removeItem("zhutian-save");location.reload()}
+function resetGame(){if(Date.now()-resetArmed>4000){resetArmed=Date.now();toast("⚠️ 再按一次「重開」才會刪除存檔");log("防手滑：重開需要再按一次確認");render();return}localStorage.removeItem("zhutian-save");location.reload()}
 function togglePause(){paused=!paused;$("pauseBtn").textContent=paused?"繼續放置":"暫停放置"}
 function iso(x,y){return [450+(x-y)*44,215+(x+y)*22]}
 function hash(x,y){let h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h)}
@@ -325,13 +381,33 @@ g.fillStyle="rgba(216,180,254,.16)";for(let i=0;i<6;i++){let fx2=((i*260+t/55)%(
 let vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.78);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.34)");g.fillStyle=vg;g.fillRect(0,0,W,H)}
 $("map").onclick=e=>{if(!S)return;let r=e.target.getBoundingClientRect(),mx=(e.clientX-r.left-view.ox)/view.scale,my=(e.clientY-r.top-view.oy)/view.scale;
 patrol.x=clamp(((mx-450)/44+(my-215)/22)/2,-5.5,5.5);patrol.y=clamp(((my-215)/22-(mx-450)/44)/2,-4.5,4.5);burst(patrol.x,patrol.y,"#7dd3fc",8);beep(660,.06,"triangle",.03);log("巡邏點已改變")};
+const DEX=[...MAPS.map(m=>({n:m.mon+"（"+m.name+"）",d:"Lv"+m.lv+"起 · 主屬性"+ELEMS[m.elem]+" · 打牠累積"+ELEMS[m.elem]+"屬性、學"+ELEMS[m.elem]+"系技能"})),{n:"日王",d:"每天挑戰一次 · 勝階梯升、敗階梯降 · 公告不保證牠的招式"},{n:"極寒之焰",d:"火屬性15＋冰屬性10 疊加融合（疊加不覆蓋）"},{n:"六條世界線",d:"光／重生／廢墟／混沌／災厄／裂隙，由腐敗與繁榮推移"},{n:"影子交易所",d:"10級畢業開放 · 系統補貨錨定價格，商人無法囤貨"}];
+function renderDex(){let q=($("dexQ")&&$("dexQ").value||"").trim();let list=DEX.filter(x=>!q||x.n.includes(q)||x.d.includes(q));$("dex").innerHTML=list.length?list.map(x=>`<div class="listrow"><b>${x.n}</b><span class="small">${x.d}</span></div>`).join(""):'<div class="small">查無此項，換個關鍵字試試。</div>'}
 function render(){if(!S)return;draw();let wl=worldline();
+let mpMax=50+S.stats[3]*5,mpNow=Math.round(mpMax*(0.55+0.45*Math.sin(Date.now()/4000)**2));
+$("leftBody").innerHTML=`<b>Lv${S.lv}</b> ${S.blind?"盲盒人物":"明牌人物"}${S.graduated?" · 🎓已畢業":" · 🌱新手期"}
+<div class="vital">❤️ 生命 ${Math.ceil(S.hp)}/${S.maxhp}<div class="bar"><i style="width:${clamp(S.hp/S.maxhp*100,0,100)}%"></i></div></div>
+<div class="vital mp">🔷 精神力 ${mpNow}/${mpMax}<div class="bar"><i style="width:${mpNow/mpMax*100}%"></i></div></div>
+<div class="vital exp">✨ 經驗 ${S.exp}/${S.lv*80}<div class="bar"><i style="width:${clamp(S.exp/(S.lv*80)*100,0,100)}%"></i></div></div>
+🪙 遊戲幣 ${S.coins}　⚔️ 擊殺 ${S.kills}<br>攻擊 ${atk().toFixed(1)}　防禦 ${def().toFixed(1)}<br>
+🌍 世界線 <b>${wl}</b>　腐敗 ${S.corruption.toFixed(0)}　繁榮 ${S.prosperity.toFixed(0)}<br>
+👑 日王階梯 ${S.bossLadder}（勝${S.bossWins}/敗${S.bossLosses}）<br>
+<span class="small">${STATS.map((n,i)=>n+S.stats[i].toFixed(0)).join(" · ")}</span>`;
+$("mapTitle").textContent=`🗺️ ${S.inWorld?"星砂玄幻界（範例玩家世界）":MAPS[S.map].name} · 主屬性 ${ELEMS[S.mapElem]}${S.announced?" · 📣明日演化":""}`;
+$("mapEff").textContent=`效率 經驗${Math.round(perMin(session.exp)*10)}/10分 · 幣${Math.round(perMin(session.coins)*10)}/10分`;
 $("top").innerHTML=`Lv${S.lv}｜遊戲幣 ${S.coins}｜擊殺 ${S.kills}｜世界線 <b>${wl}</b>`;
 $("statusbar").innerHTML=`<b>Lv${S.lv}</b><span class="expwrap"><span class="expbar"><i style="width:${clamp(S.exp/(S.lv*80)*100,0,100)}%"></i></span></span><span>經驗 ${S.exp}/${S.lv*80}</span><span>🪙 ${S.coins}</span><span>⚔️ 擊殺 ${S.kills}</span><span>📈 每分鐘 經驗 ${perMin(session.exp)}／幣 ${perMin(session.coins)}／擊殺 ${perMin(session.kills)}</span><span>世界線 <b>${wl}</b></span>`;
-$("sessionStats").innerHTML=`上線 ${Math.max(1,Math.round((Date.now()-session.start)/60000))} 分鐘｜經驗 +${session.exp}｜遊戲幣 +${session.coins}｜擊殺 ${session.kills}<br>材料 ${Object.entries(session.mats).map(([k,v])=>k+"×"+v).join("、")||"尚無"}<br><span class="small">每分鐘：經驗 ${perMin(session.exp)}、幣 ${perMin(session.coins)}、擊殺 ${perMin(session.kills)}</span>`;
+let tgt=monsters[0];$("targetBar").innerHTML=tgt?`🎯 ${tgt.elite?"👑 精英 ":""}${tgt.name} Lv${tgt.lv} · ${ELEMS[tgt.elem]}屬性<div class="bar"><i style="width:${clamp(tgt.hp/tgt.max*100,0,100)}%"></i></div>${Math.max(0,Math.ceil(tgt.hp))}/${tgt.max}`:"🎯 尋找怪物中…";
+$("statusIcons").innerHTML=[`🌍 ${wl}之線`,`🩸 腐敗 ${S.corruption.toFixed(0)}`,`🏡 繁榮 ${S.prosperity.toFixed(0)}`,S.graduated?"🎓 已畢業":"🌱 新手試用裝",S.fusion?"🔥❄️ "+S.fusion:"",`💚 補血門檻 ${(S.auto&&S.auto.healPct)||35}%`,S.announced?"📣 明天地圖演化":""].filter(Boolean).map(x=>`<span>${x}</span>`).join("");
+$("skillbar").innerHTML=["重擊","重矢","能量球","盾擊"].map(k=>`<span class="${heroAnim.skill===k?"on":""}">${{重擊:"⚔️",重矢:"🏹",能量球:"🔮",盾擊:"🛡️"}[k]} ${k} ×${S.skills[k]||0}</span>`).join("");
+$("sessionStats").innerHTML=`上線 ${Math.max(1,Math.round((Date.now()-session.start)/60000))} 分鐘｜經驗 +${session.exp}｜遊戲幣 +${session.coins}｜擊殺 ${session.kills}<br>材料 ${Object.entries(session.mats).map(([k,v])=>k+"×"+v).join("、")||"尚無"}<br><span class="small">每分鐘：經驗 ${perMin(session.exp)}、幣 ${perMin(session.coins)}、擊殺 ${perMin(session.kills)}｜效率：經驗 ${Math.round(perMin(session.exp)*10)}／10分、幣 ${Math.round(perMin(session.coins)*10)}／10分</span>`;
 if(document.activeElement!==$("healPct")){$("healPct").value=(S.auto&&S.auto.healPct)||35;$("healPctVal").textContent=((S.auto&&S.auto.healPct)||35)+"%"}
 if(document.activeElement!==$("autoSell"))$("autoSell").checked=!!(S.auto&&S.auto.autoSell);
 if(document.activeElement!==$("autoKeep"))$("autoKeep").value=(S.auto&&S.auto.keep!=null)?S.auto.keep:10;
+if(document.activeElement!==$("autoBoss"))$("autoBoss").checked=!!(S.auto&&S.auto.autoBoss);
+if(document.activeElement!==$("powersave"))$("powersave").checked=!!(S.auto&&S.auto.powersave);
+$("offHist").innerHTML=(S.offHist&&S.offHist.length)?S.offHist.map(h=>`<div class="listrow"><span>${h.t}（${h.hrs}小時${h.retreat?" · 撤退":""}）</span><span>擊殺 ${h.kills} · 幣 +${h.coins} · 經驗 +${h.exp}</span></div>`).join(""):"尚無離線結算紀錄。關掉瀏覽器也會結算（上限 12 小時），撐不住會撤退、只結算到撤退前。";
+renderDex();
 $("editorLock").classList.toggle("hidden",!!S.graduated);$("editorBody").classList.toggle("hidden",!S.graduated);
 $("announce").textContent=S.announced?`世界公告：明天地圖開始演化，主屬性可能翻轉為${ELEMS[S.tomorrowElem]}（王的修飾屬性不劇透）`:"世界公告：演化不分日夜，快慢都會影響。";
 $("hero").innerHTML=`生命 <div class="bar"><i style="width:${clamp(S.hp/S.maxhp*100,0,100)}%"></i></div>${Math.ceil(S.hp)}/${S.maxhp}　攻擊 ${atk().toFixed(1)}　防禦 ${def().toFixed(1)}　經驗 ${S.exp}/${S.lv*80}<br>
@@ -344,7 +420,8 @@ let eqNeed=12+Math.max(...Object.values(S.equip))*4,eqPct=clamp(S.equipProg/eqNe
 let eqItems=[["🗡️","武器","起始武器·諸天劍",S.equip.weapon,"攻擊 +"+(S.equip.weapon*2)],["🛡️","防具","新手防具·守村甲",S.equip.armor,"防禦 +"+(S.equip.armor*1.5).toFixed(1)],["🔰","盾牌","重擊盾·鎮門盾",S.equip.shield,"盾擊／格擋成長"],["💎","飾品","星砂飾品",S.equip.acc,"屬性共鳴成長"]];
 $("equip").innerHTML='<div class="equipGrid">'+eqItems.map(e=>`<div class="equip"><div class="equipIcon">${e[0]}</div><b>${e[1]} +${e[3]}</b><br>${e[2]}<br><span class="small">${e[4]}<br>屬性累積：${Object.entries(S.elem).map(([k,v])=>ELEMS[k]+v.toFixed(1)).join("、")}<br>融合：${S.fusion||"尚未融合（火15＋冰10→極寒之焰）"}<br>銘刻：本人養成（個人碼 ${S.personal}）<br>成長進度 ${S.equipProg.toFixed(1)}/${eqNeed}</span><div class="bar"><i style="width:${eqPct}%"></i></div></div>`).join("")+"</div>";
 let tabs=["材料","特產","收集裝備","外觀"];$("bagTabs").innerHTML=tabs.map(t=>`<button class="${bagTab===t?"active":""}" onclick="bagTab='${t}';render()">${t}</button>`).join("");
-$("bag").innerHTML=bagTab==="材料"?Object.entries(S.bag).map(([k,v])=>`<div>${k} ×${v} <span class="small">行情 ${price(k)} 幣</span></div>`).join(""):
+let bagQ=($("bagQ")&&$("bagQ").value||"").trim();
+$("bag").innerHTML=bagTab==="材料"?Object.entries(S.bag).filter(([k])=>!bagQ||k.includes(bagQ)).map(([k,v])=>`<div class="listrow"><b>${k} ×${v}</b><span class="small">行情 ${price(k)} 幣</span></div>`).join("")||'<div class="small">查無此材料。</div>':
 bagTab==="特產"?Object.entries(S.special).map(([k,v])=>k+" ×"+v).join("<br>"):
 bagTab==="收集裝備"?S.collection.join("<br>")+'<div class="small">銘刻來歷與養成進度預留；養好裝備正式流通等開放打造後。</div>':S.cosmetic.join("<br>");
 let mats=Object.keys(S.bag);
@@ -357,7 +434,9 @@ $("village").innerHTML=`繁榮 ${S.prosperity.toFixed(0)}｜腐敗 ${S.corruptio
 `<br><span class="small">日王階梯 ${S.bossLadder}（勝${S.bossWins}/敗${S.bossLosses}）｜週王累積 勝${S.week.wins} 敗${S.week.losses} 最高階梯${S.week.maxLadder}｜月累積 ${S.monthAcc}｜年累積 ${S.yearAcc}（年王是這一年的鏡子）</span>`;
 $("world").innerHTML=`目前：${S.inWorld?"範例世界「星砂玄幻界」":"諸天中樞"}｜世界獨立聲望 ${S.rep}${S.rep>=30?"（已解鎖商店/勢力任務）":"（30解鎖商店）"}<br><span class="small">創作收益欄位：${S.creatorRevenue}（預留）｜任務PvP影子版：對手 ${S.taskPvp.shadowTeam}，最佳成績 ${S.taskPvp.best}（預留，不強制PvP）</span>`;
 $("saveInfo").textContent="個人碼："+S.personal+"｜簽章存檔於瀏覽器；複製給他人個人碼不符只能查看。純前端無法百分百防改，目標是篡改污染不了公開世界。";
-$("log").innerHTML=S.log.map(x=>"<div>"+x+"</div>").join("")}
+let logLines=(logTab==="sys"?(S.sysLog||[]):S.log).filter(x=>logFilter==="all"||(logFilter==="drop"?/遊戲幣\+|\+1|掉落|特產/.test(x):/日王|精英|反演化|debuff/.test(x)));
+$("log").innerHTML=logLines.map(x=>"<div>"+x+"</div>").join("")||'<div class="small">尚無紀錄。</div>'}
 if(load()){offline();spawn();render()}else{$("start").classList.remove("hidden");draw()}
-$("muteBtn").textContent=muted?"🔇":"🔊";drawGrid();addEventListener("resize",draw);setInterval(battleTick,900);setInterval(draw,50);
+$("muteBtn").textContent=muted?"🔇":"🔊";drawGrid();addEventListener("resize",draw);setInterval(battleTick,900);setInterval(()=>{if(S&&S.auto&&S.auto.powersave&&tickN%4)return;draw()},50);
+addEventListener("pagehide",()=>{if(S)save()});document.addEventListener&&document.addEventListener("visibilitychange",()=>{if(document.hidden&&S)save()});
 </script></body></html>

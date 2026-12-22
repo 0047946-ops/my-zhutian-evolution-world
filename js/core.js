@@ -99,6 +99,9 @@ function updateMovement(dt,now){
    s.x=s.hx+Math.sin(now/2600+i*2.1)*.22;
    s.y=s.hy+Math.cos(now/3100+i*1.3)*.16;
  });
+ /* 影子人物不與主角疊圖：太近就讓開（顯示位置每幀由家點重算，推開不累積） */
+ shadows.forEach(s=>{let dx=s.x-heroPos.x,dy=s.y-heroPos.y,d=Math.hypot(dx,dy);
+   if(d<.95){if(d<.01){dx=.7;dy=.7;d=1}s.x=heroPos.x+dx/d*.95;s.y=heroPos.y+dy/d*.95}});
 }
 let session={start:Date.now(),exp:0,coins:0,kills:0,mats:{}},floats=[],fx=[],particles=[],view={scale:1,ox:0,oy:0},heroAnim={atkAt:0,castAt:0,victoryAt:0,skill:"重擊",hurtAt:0,deathAt:0,dir:1,back:false},bossShowUntil=0,shakeUntil=0;
 const PORTAL={x:-4.5,y:-3.6};

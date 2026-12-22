@@ -91,7 +91,7 @@ function drawHeroCosmetic(g,a,b,scale,t,behind){if(!S)return;let o=equippedItem(
 let col=o.color||"#a78bfa",pulse=1+Math.sin(t/320)*.06,normal=visualMode()==="normal",cy=normal?-48:-24;
 if(behind){g.save();let gr=g.createRadialGradient(a,b+cy*scale,4,a,b+cy*scale,40*scale*pulse);
 gr.addColorStop(0,col+"2b");gr.addColorStop(1,col+"00");g.fillStyle=gr;g.beginPath();g.arc(a,b+cy*scale,40*scale*pulse,0,7);g.fill();
-g.strokeStyle=col;g.globalAlpha=.75;g.lineWidth=2.5;g.beginPath();g.ellipse(a,b+27*scale,30*scale*pulse,10*scale*pulse,0,0,7);g.stroke();g.globalAlpha=1;
+g.strokeStyle=col;g.globalAlpha=.4;g.lineWidth=2;g.beginPath();g.ellipse(a,b+27*scale,24*scale*pulse,8*scale*pulse,0,0,7);g.stroke();g.globalAlpha=1;
 if(o.id==="outfit-angel"){g.fillStyle="rgba(254,249,195,.92)";
 [[-1,-1],[1,-1]].forEach(s=>{g.save();g.translate(a+s[0]*20*scale,b+(normal?-56:-30)*scale);g.rotate(s[0]*(-.5+Math.sin(t/260)*.08));
 g.beginPath();g.ellipse(s[0]*17*scale,-8*scale,21*scale,9*scale,s[0]*-.55,0,7);g.fill();
@@ -103,8 +103,8 @@ g.beginPath();g.moveTo(-13,-52);g.lineTo(-19,-74);g.lineTo(-2,-58);g.closePath()
 g.beginPath();g.moveTo(13,-52);g.lineTo(19,-74);g.lineTo(2,-58);g.closePath();g.fill();
 g.fillStyle="#ffedd5";g.beginPath();g.moveTo(-12,-57);g.lineTo(-15,-68);g.lineTo(-6,-59);g.closePath();g.fill();
 g.beginPath();g.moveTo(12,-57);g.lineTo(15,-68);g.lineTo(6,-59);g.closePath();g.fill()}
-else if(o.id==="outfit-frost"){g.fillStyle="#e0f2fe";g.font="13px sans-serif";g.textAlign="center";
-for(let i=0;i<5;i++){let ang=t/700+i*1.26;g.fillText("❄",Math.cos(ang)*34,-26+Math.sin(ang)*16)}}
+else if(o.id==="outfit-frost"){g.fillStyle="#e0f2fe";g.font="11px sans-serif";g.textAlign="center";g.globalAlpha=.85;
+for(let i=0;i<5;i++){let ang=t/700+i*1.26;g.fillText("❄",Math.cos(ang)*26,-30+Math.sin(ang)*20)}g.globalAlpha=1}
 else if(o.id==="outfit-angel"){g.strokeStyle="#facc15";g.lineWidth=3.5;
 g.beginPath();g.ellipse(0,-66+Math.sin(t/300)*2,14,5,0,0,7);g.stroke()}
 else if(o.id==="outfit-void"){g.fillStyle="#e9d5ff";g.font="12px sans-serif";g.textAlign="center";

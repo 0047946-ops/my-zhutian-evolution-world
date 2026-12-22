@@ -186,9 +186,7 @@ if(assetImage(charAsset)){
  drawSpriteAura(g,a,b,w,h,pState,t,scale);
  g.save();g.translate(a+pf.dx*scale*facing,b+30*scale+pf.dy*scale);g.rotate(pf.rot*facing);g.scale(facing*pf.sx,pf.sy);
  drawAsset(g,charAsset,-w/2,-h,w,h);
- if(isHero&&heroAnim.back&&!["attack","cast","death","victory"].includes(pState)){/* 背面方向：披風覆蓋，區分正/背/側 */
-   g.fillStyle="rgba(124,45,18,.88)";g.beginPath();g.moveTo(-w*.30,-h*.78);g.quadraticCurveTo(0,-h*.92,w*.30,-h*.78);g.quadraticCurveTo(w*.36,-h*.28,w*.18,-h*.04);g.lineTo(-w*.18,-h*.04);g.quadraticCurveTo(-w*.36,-h*.28,-w*.30,-h*.78);g.fill();
-   g.fillStyle="rgba(250,204,21,.9)";g.font="bold "+Math.round(15*scale)+"px sans-serif";g.textAlign="center";g.fillText("✦",0,-h*.42)}
+ /* 背面方向不再畫披風覆蓋：AI 立繪本身有披風，舊覆蓋會把整個人蓋成紅色大方塊（Zhang 截圖） */
  g.restore();
  if(isHero)drawHeroCosmetic(g,a,b,scale,t,false);
  if(isHero&&t-heroAnim.hurtAt<200){g.fillStyle="rgba(239,68,68,.28)";g.beginPath();g.arc(a,b-18*scale,30*scale,0,7);g.fill()}

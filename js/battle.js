@@ -32,6 +32,7 @@ if(S.auto&&S.auto.autoSell&&S.graduated){Object.keys(S.bag).forEach(k=>{let exce
 gainExp(Math.round(6*m.lv*(m.rewardMul||1)));log("擊敗"+m.name+"，遊戲幣+"+coins+"、"+mat+"+1、"+ELEMS[m.elem]+"屬性累積+"+weight.toFixed(1)+(fast?"（狩獵壓制：殺太快掉落衰減）":""));
 if(S.kills%100===0)S.corruption=clamp(S.corruption+.02,0,100);
 if(S.kills%25===0){if(!S.announced){let ek=Object.keys(ELEMS);S.tomorrowElem=ek[(ek.indexOf(S.mapElem)+ri(1,ek.length-1))%ek.length];S.announced=true;S.announceDay=new Date().toDateString();log("世界公告：今天打太兇，明天地圖開始演化，主屬性可能翻轉為"+ELEMS[S.tomorrowElem]+"。公告歸公告，王不一定出公告的招。")}}
+let rq=S.repQuest;if(rq&&rq.active&&rq.active.type==="kill"&&S.inWorld&&m.elem===rq.active.elem&&rq.active.progress<rq.active.need){rq.active.progress++;if(rq.active.progress>=rq.active.need)log("📜 居民委託完成條件達成：回世界頁交付領聲望")}
 if(S.inWorld&&Math.random()<.3){S.special["諸天特產·星砂"]++;log("範例世界特產「星砂」+1，可帶回諸天中樞")}}
 function battleTick(){if(paused||!S)return;tickN++;if(S.auto&&S.auto.autoBoss&&S.lastBossDay!==new Date().toDateString())fightBoss();
 if(S.announced&&S.announceDay&&S.announceDay!==new Date().toDateString()){S.mapElem=S.tomorrowElem;S.announced=false;S.announceDay="";monsters=[];spawn();log("地圖演化完成：主屬性翻轉為"+ELEMS[S.mapElem]+"，新怪物遷入。公告說中了方向，王的修飾屬性仍不劇透。")}
@@ -82,4 +83,52 @@ burst(PORTAL.x,PORTAL.y,"#c084fc",26);burst(heroPos.x,heroPos.y,"#7dd3fc",18);
 fx.push({kind:"ring",x:PORTAL.x,y:PORTAL.y,t0:Date.now(),color:"#c084fc"});
 beep(523,.12,"sine",.05);setTimeout(()=>beep(784,.14,"sine",.05),110);setTimeout(()=>beep(1047,.2,"triangle",.06),230);
 enterWorld()}
-function helpWorld(){if(!S)return;S.rep+=10;S.stats[5]+=0.1;log("幫助居民，世界聲望+10"+(S.rep>=30?"，解鎖該世界商店與勢力任務":""));save()}
+/* 居民委託制聲望（Zhang：點幫助居民直接給聲望可刷，改任務制）：
+   交材料／擊殺指定屬性怪／花遊戲幣修繕，完成才給聲望；
+   完成後冷卻 30 分鐘、每日上限（聲望解鎖提高），放棄冷卻 10 分鐘防刷委託。 */
+const REP_COOLDOWN_MS=30*60000,REP_ABANDON_MS=10*60000;
+function repDailyCap(){return S.rep>=400?10:S.rep>=100?7:5}
+function repReward(){return S.rep>=400?20:S.rep>=100?15:10}
+function repDiscount(){return S.rep>=200?.8:1}
+function ensureRepQuest(){if(!S.repQuest)S.repQuest={day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0};
+let today=new Date().toDateString(),q=S.repQuest;
+if(q.day!==today){q.day=today;q.done=0;if(q.cooldownUntil<Date.now())q.cooldownUntil=0}
+if(!q.active&&!q.offer&&q.done<repDailyCap()&&Date.now()>=q.cooldownUntil)q.offer=genCommission();
+return q}
+function genCommission(){let seed=[...new Date().toDateString()].reduce((a,c)=>a+c.charCodeAt(0),0)+(S.repQuest.done||0)*7+(S.repQuest.completed||0)*13;
+let type=["mat","kill","coins"][seed%3],lv=S.lv||1,disc=repDiscount();
+if(type==="mat"){let mats=Object.values(ELEM_MAT),mat=mats[seed%mats.length];
+return{type,mat,need:Math.max(1,Math.round((3+Math.floor(lv/5))*disc)),progress:0,title:"居民委託：收集"+mat,desc:"星砂玄幻界居民需要材料修補結界，交付材料換取信任。"}}
+if(type==="kill"){let eks=Object.keys(ELEMS),elem=eks[seed%eks.length];
+return{type,elem,need:8+Math.floor(lv/3),progress:0,title:"居民委託：驅逐"+ELEMS[elem]+"屬性怪物",desc:"在範例世界擊殺指定屬性怪物（接取後計算），保護居民聚落。"}}
+return{type,need:Math.round((100+lv*20)*disc),progress:0,title:"居民委託：出資修繕聚落",desc:"花遊戲幣修繕星砂玄幻界的房屋與傳送陣基座。"}}
+function commissionText(c){if(!c)return"";
+if(c.type==="mat")return c.title+" ×"+c.need+"（背包現有 "+(S.bag[c.mat]||0)+"）";
+if(c.type==="kill")return c.title+" "+Math.min(c.progress||0,c.need)+"/"+c.need+" 隻";
+return c.title+"："+c.need+" 遊戲幣（現有 "+S.coins+"）"}
+function acceptCommission(){if(!S)return;let q=ensureRepQuest();
+if(!S.inWorld){toast("先傳送進範例世界「星砂玄幻界」，才能接居民委託");log("居民委託需在範例世界接取：先用傳送門進入星砂玄幻界");save();return}
+if(q.active){toast("已有進行中的委託，先完成或放棄");return}
+if(q.done>=repDailyCap()){toast("今日委託已達上限 "+repDailyCap()+" 件，明天再來");return}
+if(Date.now()<q.cooldownUntil){toast("居民委託冷卻中，還要 "+Math.ceil((q.cooldownUntil-Date.now())/60000)+" 分鐘");return}
+if(!q.offer)q.offer=genCommission();
+q.active=q.offer;q.offer=null;log("📜 接取"+commissionText(q.active)+"（完成獎勵聲望+"+repReward()+"）");toast("已接取委託："+q.active.title);save()}
+function completeCommission(){if(!S)return;let q=ensureRepQuest(),c=q.active;
+if(!c){toast("沒有進行中的委託");return}
+if(!S.inWorld){toast("回範例世界交付委託");return}
+if(c.type==="mat"){if((S.bag[c.mat]||0)<c.need){toast("材料不足："+c.mat+" 需要 "+c.need+"，現有 "+(S.bag[c.mat]||0));log("委託交付失敗："+c.mat+"不足，不給聲望");save();return}S.bag[c.mat]-=c.need}
+else if(c.type==="coins"){if(S.coins<c.need){toast("遊戲幣不足：需要 "+c.need);log("委託交付失敗：遊戲幣不足，不給聲望");save();return}S.coins-=c.need}
+else if((c.progress||0)<c.need){toast("擊殺進度未滿："+(c.progress||0)+"/"+c.need);return}
+let before=S.rep,gain=repReward();S.rep+=gain;S.stats[5]+=0.1;q.done++;q.completed=(q.completed||0)+1;q.active=null;q.cooldownUntil=Date.now()+REP_COOLDOWN_MS;
+let unlock=before<30&&S.rep>=30?"🎉 解鎖世界商店（聲望30）":before<100&&S.rep>=100?"🎉 解鎖勢力委託：每日上限7、獎勵聲望15（聲望100）":before<200&&S.rep>=200?"🎉 解鎖居民信任：委託與世界商店八折（聲望200）":before<400&&S.rep>=400?"🎉 解鎖世界貴賓：每日上限10、獎勵聲望20（聲望400）":"";
+log("📜 委託完成：世界聲望+"+gain+"（目前 "+S.rep+"，今日 "+q.done+"/"+repDailyCap()+"，下一件冷卻30分鐘）"+(unlock?" "+unlock:""));
+toast("委託完成，聲望+"+gain+(unlock?" "+unlock:""));beep(880,.15,"triangle",.06);save()}
+function abandonCommission(){if(!S)return;let q=ensureRepQuest();if(!q.active)return;
+log("放棄委託「"+q.active.title+"」，冷卻10分鐘後才有新委託（防刷委託）");q.active=null;q.offer=null;q.cooldownUntil=Date.now()+REP_ABANDON_MS;save()}
+function buyWorldShop(){if(!S)return;
+if(S.rep<30){toast("世界商店需聲望30解鎖（目前 "+S.rep+"）");return}
+if(!S.inWorld){toast("世界商店在範例世界內，先傳送進入");return}
+let cost=Math.round(200*repDiscount());
+if(S.coins<cost){toast("遊戲幣不足：星砂特產需要 "+cost+" 幣");return}
+S.coins-=cost;S.special["諸天特產·星砂"]=(S.special["諸天特產·星砂"]||0)+1;
+log("世界商店：以 "+cost+" 幣買入諸天特產·星砂×1（聲望"+S.rep+(repDiscount()<1?"，居民信任八折":"")+"）");save()}

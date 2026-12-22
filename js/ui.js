@@ -59,7 +59,15 @@ $("market").innerHTML=!S.graduated?`<span class="warn">先打後商：10級新�
 $("village").innerHTML=`繁榮 ${S.prosperity.toFixed(0)}｜腐敗 ${S.corruption.toFixed(0)}｜世界線 ${wl}${S.wlCandidate?`（正往${S.wlCandidate}之線演化，慣性 ${(S.wlCandidateMin/60).toFixed(1)}/8 小時）`:""}｜城牆 ${S.buildings.wall} 農田 ${S.buildings.farm} 神殿 ${S.buildings.temple}<br>`+
 (wl==="光"?"村民擺攤、孩童奔跑、農田豐收，村莊熱鬧。":S.corruption>60?"村民閉門躲避，只剩哨塔燈光，氣氛緊張。":"村民日常耕作巡邏，偶爾談起明日地圖演化。")+
 `<br><span class="small">日王階梯 ${S.bossLadder}（勝${S.bossWins}/敗${S.bossLosses}）｜週王累積 勝${S.week.wins} 敗${S.week.losses} 最高階梯${S.week.maxLadder}｜月累積 ${S.monthAcc}｜年累積 ${S.yearAcc}（年王是這一年的鏡子）</span>`;
-$("world").innerHTML=`目前：${S.inWorld?"範例世界「星砂玄幻界」":"諸天中樞"}｜世界獨立聲望 ${S.rep}${S.rep>=30?"（已解鎖商店/勢力任務）":"（30解鎖商店）"}<br><span class="small">創作收益欄位：${S.creatorRevenue}（預留）｜任務PvP影子版：對手 ${S.taskPvp.shadowTeam}，最佳成績 ${S.taskPvp.best}（預留，不強制PvP）</span>`;
+$("world").innerHTML=`目前：${S.inWorld?"範例世界「星砂玄幻界」":"諸天中樞"}｜世界獨立聲望 <b>${S.rep}</b><br><span class="small">聲望解鎖：${S.rep>=30?"✅":"🔒"}30 世界商店　${S.rep>=100?"✅":"🔒"}100 勢力委託（每日7件・獎勵15）　${S.rep>=200?"✅":"🔒"}200 居民信任（委託/商店八折）　${S.rep>=400?"✅":"🔒"}400 世界貴賓（每日10件・獎勵20）<br>創作收益欄位：${S.creatorRevenue}（預留）｜任務PvP影子版：對手 ${S.taskPvp.shadowTeam}，最佳成績 ${S.taskPvp.best}（預留，不強制PvP）</span>`;
+{let q=ensureRepQuest(),cd=Math.ceil((q.cooldownUntil-Date.now())/60000),html=`<h4>📜 居民委託（完成才給聲望）</h4><div class="small">今日完成 ${q.done}/${repDailyCap()} 件 · 每件獎勵聲望+${repReward()} · 完成後冷卻30分鐘</div>`;
+if(q.active){let c=q.active,ready=c.type==="kill"?(c.progress||0)>=c.need:c.type==="mat"?(S.bag[c.mat]||0)>=c.need:S.coins>=c.need;
+html+=`<div class="tile"><b>${commissionText(c)}</b><br><span class="small">${c.desc}</span><br><button class="gold" onclick="completeCommission()">${ready?"✅ 交付委託，領聲望+"+repReward():"交付委託（條件未達成）"}</button><button class="alt" onclick="abandonCommission()">放棄（冷卻10分鐘）</button></div>`}
+else if(q.done>=repDailyCap())html+=`<div class="small">🌙 今日委託已達上限，明天居民會再貼新委託。</div>`;
+else if(cd>0)html+=`<div class="small">⏳ 委託冷卻中，約 ${cd} 分鐘後居民貼出下一件。</div>`;
+else if(q.offer)html+=`<div class="tile"><b>${commissionText(q.offer)}</b><br><span class="small">${q.offer.desc}</span><br><button class="gold" onclick="acceptCommission()">${S.inWorld?"接取委託":"先傳送進範例世界接委託"}</button></div>`;
+if(S.rep>=30)html+=`<div class="small">🏪 世界商店（聲望30解鎖）：<button onclick="buyWorldShop()">買諸天特產·星砂（${Math.round(200*repDiscount())}幣）</button></div>`;
+$("repQuest").innerHTML=html}
 $("saveInfo").textContent="個人碼："+S.personal+"｜簽章存檔於瀏覽器；複製給他人個人碼不符只能查看。純前端無法百分百防改，目標是篡改污染不了公開世界。";
 let logLines=(logTab==="sys"?(S.sysLog||[]):S.log).filter(x=>logFilter==="all"||(logFilter==="drop"?/遊戲幣\+|\+1|掉落|特產/.test(x):/日王|精英|反演化|debuff/.test(x)));
 $("log").innerHTML=logLines.map(x=>"<div>"+x+"</div>").join("")||'<div class="small">尚無紀錄。</div>'}

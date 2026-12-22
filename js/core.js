@@ -1,6 +1,6 @@
 /* 核心狀態、存檔、標題流程、演化基礎值 */
-let S=null,paused=false,monsters=[],shadows=[],heroPos={x:0,y:0},patrol={x:0,y:0},bagTab="材料",marketOpen=false,tickN=0;
-let session={start:Date.now(),exp:0,coins:0,kills:0,mats:{}},floats=[],fx=[],particles=[],view={scale:1,ox:0,oy:0},heroAnim={atkAt:0,skill:"重擊",hurtAt:0},bossShowUntil=0,shakeUntil=0;
+let S=null,paused=false,monsters=[],shadows=[],dying=[],heroPos={x:0,y:0},patrol={x:0,y:0},bagTab="材料",marketOpen=false,tickN=0;
+let session={start:Date.now(),exp:0,coins:0,kills:0,mats:{}},floats=[],fx=[],particles=[],view={scale:1,ox:0,oy:0},heroAnim={atkAt:0,castAt:0,victoryAt:0,skill:"重擊",hurtAt:0,dir:1,back:false},bossShowUntil=0,shakeUntil=0;
 const PORTAL={x:-4.5,y:-3.6};
 let logTab="combat",logFilter="all",toastUntil=0,resetArmed=0,lastHealTick=-99,lastHealLogTick=-999;
 let muted=false;try{muted=localStorage.getItem("zhutian-muted")==="1"}catch(e){}

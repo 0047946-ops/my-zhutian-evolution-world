@@ -92,7 +92,7 @@ function attackNow(){if(!S||!monsters.length)return;let m=monsters[0];
  addFloat(m.x,m.y,dmg+"!","#fde68a");beep(220,.07,"square",.03);
  log("⚔️ 你揮劍攻擊 "+m.name+"，造成 "+dmg+" 傷害")}
 function castSkill(k){if(!S||!monsters.length)return;let m=monsters[0];
- heroAnim.atkAt=Date.now();heroAnim.skill=k;m.hitAt=Date.now();S.skills[k]=(S.skills[k]||0)+1;
+ if(k==="能量球"||k==="重矢")heroAnim.castAt=Date.now();else heroAnim.atkAt=Date.now();heroAnim.skill=k;m.hitAt=Date.now();S.skills[k]=(S.skills[k]||0)+1;
  let dmg=Math.max(1,Math.round(atk()*(k==="盾擊"?.7:1.15)*(0.9+Math.random()*.3)));m.hp-=dmg;
  fx.push({kind:k,x:heroPos.x,y:heroPos.y,tx:m.x,ty:m.y,t0:Date.now()});
  addFloat(m.x,m.y,dmg+"!","#a5b4fc");beep(k==="能量球"?980:k==="重矢"?740:220,.07,"sine",.03);

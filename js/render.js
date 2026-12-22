@@ -43,15 +43,49 @@ if(!moved)break}
 /* 標籤錯層：中心接近時依序抬高，避免名稱與血條互相覆蓋。 */
 [...pts].sort((p,q)=>p.a-q.a||p.b-q.b).forEach((p,i,arr)=>{let level=0;for(let j=0;j<i;j++){let q=arr[j];if(Math.abs(p.a-q.a)<145&&Math.abs((p.b-p.labelDy)-(q.b-q.labelDy))<34)level=Math.max(level,q.labelDy/20+1)}p.labelDy=Math.min(level,2)*16});
 return pts.map(p=>{let da=p.a-450,db=p.b-215;return{...p.m,x:(da/44+db/22)/2,y:(db/22-da/44)/2,labelDy:p.labelDy}})}
+
+/* 精靈動作幀系統（參考精靈圖表的動作分類，原創程序幀，不抄素材）：
+   待機4幀/行走4幀/跑步5幀/攻擊6幀/施法5幀/受傷4幀/死亡5幀/勝利5幀。
+   以幀序驅動位移、傾斜、擠壓伸展、擊退、倒地與透明度，讓單張原創圖檔也有動作幀節奏。 */
+const SPRITE_FRAMES={idle:4,walk:4,run:5,attack:6,cast:5,hurt:4,death:5,victory:5};
+function spriteFrame(state,t,seed,progress){
+ let n=SPRITE_FRAMES[state]||4,rate={idle:260,walk:150,run:105,attack:55,cast:85,hurt:55,death:110,victory:130}[state]||150;
+ let f=progress!=null?Math.min(n-1,Math.floor(progress*n)):Math.floor(t/rate+(seed||0))%n;
+ let ph=f/Math.max(1,n-1),wave=Math.sin(f/n*Math.PI*2);
+ let o={state,frame:f,frames:n,dx:0,dy:0,rot:0,sx:1,sy:1,alpha:1};
+ if(state==="idle"){o.dy=-Math.abs(wave)*1.6;o.sy=1+wave*.012;o.sx=1-wave*.008}
+ else if(state==="walk"){o.dy=-Math.abs(Math.sin(f/n*Math.PI*2))*4.5;o.rot=wave*.045;o.sy=1+Math.abs(wave)*.02}
+ else if(state==="run"){o.dy=-Math.abs(Math.sin(f/n*Math.PI*2))*7;o.rot=.10+wave*.06;o.sx=1.03;o.sy=.98}
+ else if(state==="attack"){let lunge=[0,-4,7,13,6,0][f]||0;o.dx=lunge;o.rot=[-.10,-.16,.08,.16,.05,0][f]||0;o.sx=1+Math.sin(ph*Math.PI)*.06;o.sy=1-Math.sin(ph*Math.PI)*.04;o.dy=-Math.sin(ph*Math.PI)*3}
+ else if(state==="cast"){o.dy=-Math.sin(ph*Math.PI)*7;o.rot=wave*.03;o.sx=1+Math.sin(ph*Math.PI)*.04;o.sy=1+Math.sin(ph*Math.PI)*.05}
+ else if(state==="hurt"){o.dx=[0,-9,-13,-5][f]||0;o.rot=[0,-.10,-.14,-.05][f]||0;o.sx=.96;o.sy=1.03}
+ else if(state==="death"){o.rot=ph*1.35;o.dy=ph*10;o.alpha=1-ph*.75;o.sx=1+ph*.12;o.sy=1-ph*.18}
+ else if(state==="victory"){o.dy=-Math.abs(Math.sin(f/n*Math.PI*2))*11;o.rot=wave*.07;o.sx=1.03;o.sy=1.04}
+ return o}
+function drawSpriteAura(g,a,b,w,h,state,t,scale){
+ if(state==="cast"){let p=(t%425)/425;g.save();g.strokeStyle="rgba(250,204,21,.85)";g.lineWidth=3;
+  g.beginPath();g.ellipse(a,b+24*scale,26*scale+p*16*scale,8*scale+p*5*scale,0,0,7);g.stroke();
+  g.strokeStyle="rgba(253,224,71,.55)";g.beginPath();g.ellipse(a,b-28*scale,20*scale,42*scale,0,0,7);g.stroke();
+  for(let i=0;i<7;i++){let ang=t/260+i*.9;g.fillStyle="#fde68a";g.beginPath();g.arc(a+Math.cos(ang)*24*scale,b-8*scale+Math.sin(ang)*30*scale,2.4,0,7);g.fill()}g.restore()}
+ else if(state==="victory"){g.save();for(let i=0;i<9;i++){let ang=t/300+i*.7;g.fillStyle=i%2?"#facc15":"#7dd3fc";g.font="13px sans-serif";g.textAlign="center";g.fillText("✦",a+Math.cos(ang)*34*scale,b-52*scale+Math.sin(ang)*18*scale)}g.restore()}
+ else if(state==="attack"){g.save();g.strokeStyle="rgba(255,255,255,.9)";g.lineWidth=4;g.lineCap="round";
+  g.beginPath();g.arc(a+16*scale,b-34*scale,34*scale,-1.9,-.4);g.stroke();
+  g.strokeStyle="rgba(125,211,252,.65)";g.lineWidth=2.5;g.beginPath();g.arc(a+16*scale,b-34*scale,42*scale,-1.8,-.5);g.stroke();g.restore()}}
 function monster(g,m,t){let[a,b]=iso(m.x,m.y),ms=monsterScale(m),sc=ms.asset;
 let moving=Math.hypot((m.tx||m.x)-m.x,(m.ty||m.y)-m.y)>.25,phase=t/115+(m.x+m.y)*2.4,bob=moving?Math.abs(Math.sin(phase))*4:Math.sin(t/340+m.x)*1.8;
 let hit=m.hitAt&&t-m.hitAt<180,kind=m.shape||(m.name.includes("狐")?"fox":m.name.includes("狼")?"wolf":"beast");
 let body=hit?"#ffffff":(m.color||"#7c3aed"),belly=m.belly||"#ede9fe",accent=ELEM_COLOR[m.elem]||"#facc15";
 let monsterAsset=monsterAssetPath(m);
 if(assetImage(monsterAsset)){
- let normal=visualMode()==="normal",w=(normal?86:100)*sc,h=(normal?112:100)*sc,x=a-w/2+(hit?rnd(-3,3):0),y=b+30*sc-h-bob;
- g.fillStyle="rgba(0,0,0,.32)";g.beginPath();g.ellipse(a,b+25*sc,30*sc,9*sc,0,0,7);g.fill();
- drawAsset(g,monsterAsset,x,y,w,h);
+ let normal=visualMode()==="normal",w=(normal?86:100)*sc,h=(normal?112:100)*sc;
+ let mState=m.deathAt?"death":hit?"hurt":moving?"walk":"idle";
+ let mProg=m.deathAt?clamp((t-m.deathAt)/550,0,1):hit?clamp((t-m.hitAt)/220,0,1):null;
+ let mf=spriteFrame(mState,t,(m.x*7+m.y*3),mProg);
+ let facing=(heroPos.x-m.x)>=0?1:-1;
+ g.fillStyle="rgba(0,0,0,.36)";g.beginPath();g.ellipse(a,b+25*sc,30*sc*(2-mf.sx)*.9,9*sc,0,0,7);g.fill();
+ g.save();g.globalAlpha=mf.alpha;g.translate(a+mf.dx*sc*facing,b+30*sc+mf.dy*sc);g.rotate(mf.rot*facing);g.scale(facing*mf.sx,mf.sy);
+ drawAsset(g,monsterAsset,-w/2,-h,w,h);g.restore();
+ let x=a-w/2,y=b+30*sc-h-bob;
  if(hit){g.save();g.globalAlpha=.45;g.fillStyle="#fff";g.beginPath();g.ellipse(a,y+h*.55,w*.36,h*.38,0,0,7);g.fill();g.restore()}
  if(m.elite||m.name==="日王"){g.fillStyle="#facc15";g.font=`${Math.round(18*sc)}px sans-serif`;g.textAlign="center";g.fillText("♛",a+w*.34,y+18*sc)}
  let ly2=y-10-(m.labelDy||0);g.fillStyle="rgba(2,6,23,.62)";let label2=m.name+" Lv"+m.lv;
@@ -113,9 +147,27 @@ let hairs=["#1f2937","#6b3410","#374151","#92400e"],hair=isHero?"#3b2314":hairs[
 let charAsset=characterAsset(isHero?"hero":["merchant","mage","traveler"][(style||0)%3]);
 if(assetImage(charAsset)){
  let normal=visualMode()==="normal",w=(normal?74:84)*scale,h=(normal?108:84)*scale,x=a-w/2,y=b+30*scale-h-bob;
- g.fillStyle="rgba(0,0,0,.32)";g.beginPath();g.ellipse(a,b+27*scale,24*scale,8*scale,0,0,7);g.fill();
+ let dist=isHero?Math.hypot(patrol.x-heroPos.x,patrol.y-heroPos.y):0;
+ let pState="idle",pProg=null;
+ if(isHero){
+   if(t-heroAnim.hurtAt<220){pState="hurt";pProg=clamp((t-heroAnim.hurtAt)/220,0,1)}
+   else if(t-heroAnim.castAt<425){pState="cast";pProg=clamp((t-heroAnim.castAt)/425,0,1)}
+   else if(atk){pState="attack";pProg=ap}
+   else if(t-heroAnim.victoryAt<650){pState="victory";pProg=clamp((t-heroAnim.victoryAt)/650,0,1)}
+   else if(dist>1.8)pState="run";else if(moving)pState="walk";
+   if(moving){heroAnim.dir=(patrol.x-heroPos.x)>=0?1:-1;heroAnim.back=(patrol.y-heroPos.y)<-.35}
+ }else pState=(Math.floor(t/2400+x)%3===0)?"idle":"walk";
+ let pf=spriteFrame(pState,t,x*.13,pProg);
+ let facing=isHero?heroAnim.dir:1;
+ g.fillStyle="rgba(0,0,0,.36)";g.beginPath();g.ellipse(a,b+27*scale,24*scale,8*scale,0,0,7);g.fill();
  if(isHero)drawHeroCosmetic(g,a,b,scale,t,true);
- g.save();g.translate(a,y+h/2);if(atk)g.rotate(-.12+ap*.24);g.translate(-a,-(y+h/2));drawAsset(g,charAsset,x,y,w,h);g.restore();
+ drawSpriteAura(g,a,b,w,h,pState,t,scale);
+ g.save();g.translate(a+pf.dx*scale*facing,b+30*scale+pf.dy*scale);g.rotate(pf.rot*facing);g.scale(facing*pf.sx,pf.sy);
+ drawAsset(g,charAsset,-w/2,-h,w,h);
+ if(isHero&&heroAnim.back&&pState!=="attack"&&pState!=="cast"){/* 背面方向：披風覆蓋，區分正/背/側 */
+   g.fillStyle="rgba(124,45,18,.88)";g.beginPath();g.moveTo(-w*.30,-h*.78);g.quadraticCurveTo(0,-h*.92,w*.30,-h*.78);g.quadraticCurveTo(w*.36,-h*.28,w*.18,-h*.04);g.lineTo(-w*.18,-h*.04);g.quadraticCurveTo(-w*.36,-h*.28,-w*.30,-h*.78);g.fill();
+   g.fillStyle="rgba(250,204,21,.9)";g.font="bold "+Math.round(15*scale)+"px sans-serif";g.textAlign="center";g.fillText("✦",0,-h*.42)}
+ g.restore();
  if(isHero)drawHeroCosmetic(g,a,b,scale,t,false);
  if(isHero&&t-heroAnim.hurtAt<200){g.fillStyle="rgba(239,68,68,.28)";g.beginPath();g.arc(a,b-18*scale,30*scale,0,7);g.fill()}
  g.font="bold 10px sans-serif";let tw3=g.measureText(label).width;g.fillStyle="rgba(2,6,23,.58)";g.beginPath();g.roundRect(a-tw3/2-6,b-(visualMode()==="normal"?104:58)*scale-12,tw3+12,16,8);g.fill();
@@ -183,6 +235,23 @@ else{sky.addColorStop(0,skies[wl][0]);sky.addColorStop(.55,skies[wl][1]);sky.add
 g.fillStyle=sky;g.fillRect(0,0,W,H);
 drawAsset(g,scene==="cave"?ASSET_PATHS.maps.backgroundCave:scene==="tower"?ASSET_PATHS.maps.backgroundTower:ASSET_PATHS.maps.backgroundField,0,0,W,H,.52);
 if(scene==="star"){g.fillStyle="rgba(76,29,149,.45)";g.fillRect(0,0,W,H);for(let i=0;i<90;i++){let sx=hash(i,7)*W,sy=hash(i,13)*H*.55,tw=.4+.6*Math.abs(Math.sin(t/500+i));g.fillStyle=`rgba(253,224,71,${tw})`;g.beginPath();g.arc(sx,sy,i%9?1.4:2.6,0,7);g.fill()}g.fillStyle="rgba(253,224,71,.9)";g.beginPath();g.arc(W*.82,H*.14,26,0,7);g.fill();g.fillStyle="rgba(30,27,75,.85)";g.beginPath();g.arc(W*.82+12,H*.12,22,0,7);g.fill()}
+/* 寫實感場景氛圍（參考寫實戰鬥影片的組織與光影，不抄素材）：
+   遠景剪影＋大氣透視霧＋暖色夕照邊光＋地面碎屑質感＋色調分級 */
+{let warm=scene==="star"?"rgba(250,204,21,":scene==="cave"?"rgba(245,158,11,":scene==="tower"?"rgba(196,181,253,":"rgba(251,146,60,";
+ let sun=g.createRadialGradient(W*.78,H*.16,10,W*.78,H*.16,W*.55);
+ sun.addColorStop(0,warm+".42)");sun.addColorStop(.45,warm+".14)");sun.addColorStop(1,warm+"0)");
+ g.fillStyle=sun;g.fillRect(0,0,W,H);
+ g.fillStyle=scene==="cave"?"rgba(12,10,9,.55)":"rgba(30,27,45,.42)";
+ for(let i=0;i<7;i++){let bx=W*i/6+((i*47)%30),bh=H*(.20+((i*37)%14)/100),bw=54+((i*29)%46);
+  g.fillRect(bx-bw/2,H*.56-bh,bw,bh);g.beginPath();g.moveTo(bx-bw/2-6,H*.56-bh);g.lineTo(bx,H*.56-bh-22-((i*13)%18));g.lineTo(bx+bw/2+6,H*.56-bh);g.closePath();g.fill()}
+ let haze=g.createLinearGradient(0,H*.30,0,H*.62);
+ haze.addColorStop(0,"rgba(226,232,240,0)");haze.addColorStop(.75,"rgba(226,232,240,.20)");haze.addColorStop(1,"rgba(226,232,240,0)");
+ g.fillStyle=haze;g.fillRect(0,H*.30,W,H*.32);
+ for(let i=0;i<130;i++){let gx=hash(i,31)*W,gy=H*.58+hash(i,47)*H*.40,gs=1+hash(i,59)*2.6;
+  g.fillStyle=i%3?"rgba(0,0,0,.20)":"rgba(255,255,255,.14)";g.beginPath();g.ellipse(gx,gy,gs*1.8,gs*.7,0,0,7);g.fill()}
+ let grade=g.createLinearGradient(0,0,0,H);
+ grade.addColorStop(0,"rgba(251,191,36,.07)");grade.addColorStop(.55,"rgba(0,0,0,0)");grade.addColorStop(1,"rgba(15,23,42,.20)");
+ g.fillStyle=grade;g.fillRect(0,0,W,H)}
 if(scene==="field"){g.fillStyle="rgba(255,255,255,.85)";for(let i=0;i<5;i++){let cx=((i*230+t/90)%(W+220))-110,cy=26+i*17;g.beginPath();g.ellipse(cx,cy,42,13,0,0,7);g.ellipse(cx+30,cy+4,32,10,0,0,7);g.fill()}
 g.fillStyle=wl==="裂隙"||wl==="災厄"?"rgba(30,20,50,.75)":"rgba(71,105,140,.55)";
 g.beginPath();g.moveTo(0,H*.56);for(let i=0;i<=8;i++)g.lineTo(W*i/8,H*.56-34-Math.abs(Math.sin(i*2.3))*64);g.lineTo(W,H*.56);g.fill()}
@@ -275,6 +344,7 @@ else if(d.k==="wall"){g.fillStyle="#94a3b8";g.fillRect(d.a-24,d.b-30,48,36);g.fi
 if(S){let ents=[];
 shadows.forEach((s,i)=>{s.x+=Math.sin(t/2400+i*2)*.0016;s.y+=Math.cos(t/2900+i)*.0012;ents.push({y:s.x+s.y,f:()=>person(g,s.x,s.y,["#d97706","#059669","#64748b"][i%3],s.name,.88,t,false,s.style)})});
 let dayBoss={x:4.6,y:-3.4,name:"日王",shape:"dragon",asset:bossAsset(),color:"#b91c1c",belly:"#fecaca",scale:1.15,elem:S.mapElem,sub:"chaos",lv:S.lv,elite:true,hp:100,max:100,labelDy:0};
+dying=dying.filter(m=>t-m.deathAt<600);dying.forEach(m=>ents.push({y:m.x+m.y-.01,f:()=>monster(g,m,t)}));
 layoutMonsters([...monsters,dayBoss]).forEach(m=>ents.push({y:m.x+m.y,f:()=>monster(g,m,t)}));
 ents.push({y:heroPos.x+heroPos.y,f:()=>person(g,heroPos.x,heroPos.y,"#2563eb",heroLabel(),1.05,t,true)});
 ents.sort((p,q)=>p.y-q.y).forEach(e=>e.f());

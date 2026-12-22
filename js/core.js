@@ -22,7 +22,7 @@ function code(){return "P815-"+Math.random().toString(36).slice(2,10).toUpperCas
 function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a[i]<16){a[i]++;left--}}return a}
 function fresh(bl){let st=bl?blind():Array(6).fill(10);return {v:1,personal:code(),blind:bl,stats:st,free:0,lv:1,exp:0,coins:50,hp:100,maxhp:100,kills:0,map:0,paused:false,
 skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
-bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:{"諸天特產·星砂":0},collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],
+bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:{"諸天特產·星砂":0},collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,until:0},elem:{mul:1,until:0},equip:{mul:1,until:0}}},
 corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
 rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},inWorld:false,mapVersion:2,auto:{healPct:35,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞。先打怪，商人與市場之後才長出來。"],chronicle:[]}}
 function sign(o){let s=JSON.stringify(o)+o.personal,h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(16)}
@@ -36,6 +36,7 @@ if(data.mapVersion!==2){out.map=[0,3,6][data.map]||0;out.mapVersion=2;out.mapEle
 if(!MAPS[out.map])out.map=0;
 if(!data.equipFixV1){out.equipFixV1=true;let avg=Math.floor((out.equip.weapon+out.equip.armor)/2);["shield","acc"].forEach(k=>{if(out.equip[k]<avg)out.equip[k]=avg})}
 if(!out.repQuest||typeof out.repQuest!=="object")out.repQuest={day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0};
+if(typeof ensureShop==="function"){S=out;ensureShop()}else if(!out.shop)out.shop={owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,until:0},elem:{mul:1,until:0},equip:{mul:1,until:0}}};
 if(!out.wlLine)out.wlLine=rawWorldline(out);if(out.wlCandidate===undefined)out.wlCandidate="";if(!(out.wlCandidateMin>=0))out.wlCandidateMin=0;
 return out}
 function load(){try{let x=JSON.parse(localStorage.getItem("zhutian-save"));if(x&&x.sig===sign(x.data)){S=normalizeSave(x.data);return true}}catch(e){}return false}

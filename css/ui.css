@@ -31,3 +31,9 @@ input[type=range]{vertical-align:middle}
 .learnGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:8px 14px}
 .learnCell{min-width:0;font-size:13px}
 #page-skills h4{margin:16px 0 8px}
+.shopGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:10px;margin-bottom:8px}
+.shopCard{background:#0c1628;border:1px solid #36507e;border-radius:14px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.shopCard.equipped{border-color:#facc15;box-shadow:0 0 0 2px #facc1555 inset}
+.shopCard button{width:100%;margin:8px 0 0}
+.shopIcon{font-size:32px;line-height:1.2}
+#page-shop h4{margin:16px 0 8px}

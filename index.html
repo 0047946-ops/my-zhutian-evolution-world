@@ -67,6 +67,9 @@
 <section class="page" id="page-market">
 <div class="card"><h3>🏪 影子交易所</h3><div id="market"></div></div>
 </section>
+<section class="page" id="page-shop">
+<div class="card"><h3>🛍️ 商城（只賣外觀與練級道具）</h3><div id="shop"></div><div class="small">定案邊界：只收遊戲幣、無真現金；不賣武器裝備、不賣戰力。外觀買了實際換上（人物光環／武器特效／稱號頭頂顯示），練級道具限時加成、同類不疊加。</div></div>
+</section>
 <section class="page" id="page-world">
 <div class="card"><h3>🌀 範例玩家世界</h3><div id="world"></div><button onclick="enterWorld()">隨機傳送／進入範例世界</button><div id="repQuest"></div></div>
 </section>
@@ -145,6 +148,7 @@
 <button data-page="bag" onclick="showPage('bag',this)"><span class="ic">🎒</span>背包</button>
 <button data-page="village" onclick="showPage('village',this)"><span class="ic">🏡</span>村莊</button>
 <button data-page="market" onclick="showPage('market',this)"><span class="ic">🏪</span>交易所</button>
+<button data-page="shop" onclick="showPage('shop',this)"><span class="ic">🛍️</span>商城</button>
 <button data-page="world" onclick="showPage('world',this)"><span class="ic">🌀</span>世界</button>
 <button data-page="editor" onclick="showPage('editor',this)"><span class="ic">🛠️</span>編輯器</button>
 <button data-page="settings" onclick="showPage('settings',this)"><span class="ic">⚙️</span>設定</button>
@@ -153,6 +157,7 @@
 <script src="js/assets.js"></script>
 <script src="js/core.js"></script>
 <script src="js/battle.js"></script>
+<script src="js/shop.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>

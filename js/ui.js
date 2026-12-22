@@ -16,7 +16,7 @@ $("mapEff").textContent=`效率 經驗${Math.round(perMin(session.exp)*10)}/10�
 $("top").innerHTML=`Lv${S.lv}｜遊戲幣 ${S.coins}｜擊殺 ${S.kills}｜世界線 <b>${wl}</b>`;
 $("statusbar").innerHTML=`<b>Lv${S.lv}</b><span class="expwrap"><span class="expbar"><i style="width:${clamp(S.exp/(expNeed(S.lv))*100,0,100)}%"></i></span></span><span>經驗 ${S.exp}/${expNeed(S.lv)}</span><span>🪙 ${S.coins}</span><span>⚔️ 擊殺 ${S.kills}</span><span>📈 每分鐘 經驗 ${perMin(session.exp)}／幣 ${perMin(session.coins)}／擊殺 ${perMin(session.kills)}</span><span>世界線 <b>${wl}</b></span>`;
 let tgt=monsters[0];$("targetBar").innerHTML=tgt?`🎯 ${tgt.elite?"👑 精英 ":""}${tgt.name} Lv${tgt.lv} · ${ELEMS[tgt.elem]}屬性 · 副 ?<div class="bar"><i style="width:${clamp(tgt.hp/tgt.max*100,0,100)}%"></i></div>${Math.max(0,Math.ceil(tgt.hp))}/${tgt.max}`:"🎯 尋找怪物中…";
-$("statusIcons").innerHTML=[`🌍 ${wl}之線`,`🩸 腐敗 ${S.corruption.toFixed(0)}`,`🏡 繁榮 ${S.prosperity.toFixed(0)}`,S.fusions&&S.fusions.length?"✨ "+S.fusions[S.fusions.length-1]:""].filter(Boolean).map(x=>`<span>${x}</span>`).join("");
+$("statusIcons").innerHTML=[`🌍 ${wl}之線`,`🩸 腐敗 ${S.corruption.toFixed(0)}`,`🏡 繁榮 ${S.prosperity.toFixed(0)}`,S.fusions&&S.fusions.length?"✨ "+S.fusions[S.fusions.length-1]:"",heroTitle()?"🏷️ "+heroTitle():"",boostMul("exp")>1?"🧪 經驗×"+boostMul("exp")+" 剩"+boostRemainMin("exp")+"分":"",boostMul("elem")>1?"🌈 屬性×"+boostMul("elem")+" 剩"+boostRemainMin("elem")+"分":"",boostMul("equip")>1?"🗡️ 成長×"+boostMul("equip")+" 剩"+boostRemainMin("equip")+"分":""].filter(Boolean).map(x=>`<span>${x}</span>`).join("");
 $("skillbar").innerHTML=["重擊","重矢","能量球","盾擊"].map(k=>`<span class="${heroAnim.skill===k?"on":""}">${{重擊:"⚔️",重矢:"🏹",能量球:"🔮",盾擊:"🛡️"}[k]} ${k} ×${S.skills[k]||0}</span>`).join("");
 $("sessionStats").innerHTML=`上線 ${Math.max(1,Math.round((Date.now()-session.start)/60000))} 分鐘｜經驗 +${session.exp}｜遊戲幣 +${session.coins}｜擊殺 ${session.kills}<br>材料 ${Object.entries(session.mats).map(([k,v])=>k+"×"+v).join("、")||"尚無"}<br><span class="small">每分鐘：經驗 ${perMin(session.exp)}、幣 ${perMin(session.coins)}、擊殺 ${perMin(session.kills)}｜效率：經驗 ${Math.round(perMin(session.exp)*10)}／10分、幣 ${Math.round(perMin(session.coins)*10)}／10分</span>`;
 if(document.activeElement!==$("healPct")){$("healPct").value=(S.auto&&S.auto.healPct)||35;$("healPctVal").textContent=((S.auto&&S.auto.healPct)||35)+"%"}
@@ -25,7 +25,7 @@ if(document.activeElement!==$("autoKeep"))$("autoKeep").value=(S.auto&&S.auto.ke
 if(document.activeElement!==$("autoBoss"))$("autoBoss").checked=!!(S.auto&&S.auto.autoBoss);
 if(document.activeElement!==$("powersave"))$("powersave").checked=!!(S.auto&&S.auto.powersave);
 $("offHist").innerHTML=(S.offHist&&S.offHist.length)?S.offHist.map(h=>`<div class="listrow"><span>${h.t}（${h.hrs}小時${h.retreat?" · 撤退":""}）</span><span>擊殺 ${h.kills} · 幣 +${h.coins} · 經驗 +${h.exp}</span></div>`).join(""):"尚無離線結算紀錄。關掉瀏覽器也會結算（上限 12 小時），撐不住會撤退、只結算到撤退前。";
-renderDex();
+renderDex();renderShop();
 $("editorLock").classList.toggle("hidden",!!S.graduated);$("editorBody").classList.toggle("hidden",!S.graduated);
 $("announce").textContent=S.announced?`世界公告：明天地圖開始演化，主屬性可能翻轉為${ELEMS[S.tomorrowElem]}（王的修飾屬性不劇透）`:"世界公告：演化不分日夜，快慢都會影響。";
 $("hero").innerHTML=`生命 <div class="bar"><i style="width:${clamp(S.hp/S.maxhp*100,0,100)}%"></i></div>${Math.ceil(S.hp)}/${S.maxhp}　攻擊 ${atk().toFixed(1)}　防禦 ${def().toFixed(1)}　經驗 ${S.exp}/${expNeed(S.lv)}<br>
@@ -50,7 +50,8 @@ let tabs=["材料","特產","收集裝備","外觀"];$("bagTabs").innerHTML=tabs
 let bagQ=($("bagQ")&&$("bagQ").value||"").trim();
 $("bag").innerHTML=bagTab==="材料"?Object.entries(S.bag).filter(([k])=>!bagQ||k.includes(bagQ)).map(([k,v])=>`<div class="listrow"><b>${k} ×${v}</b><span class="small">行情 ${price(k)} 幣</span></div>`).join("")||'<div class="small">查無此材料。</div>':
 bagTab==="特產"?Object.entries(S.special).map(([k,v])=>k+" ×"+v).join("<br>"):
-bagTab==="收集裝備"?S.collection.join("<br>")+'<div class="small">銘刻來歷與養成進度預留；養好裝備正式流通等開放打造後。</div>':S.cosmetic.join("<br>");
+bagTab==="收集裝備"?S.collection.join("<br>")+'<div class="small">銘刻來歷與養成進度預留；養好裝備正式流通等開放打造後。</div>':
+SHOP_COSMETICS.filter(x=>S.shop.owned.includes(x.id)).map(x=>`<div class="listrow"><span>${x.icon} ${x.name} <span class="small">${SHOP_CAT_LABEL[x.cat]}</span></span>${S.shop.equipped[x.cat]===x.id?'<span class="good">穿戴中</span>':`<button onclick="equipCosmetic('${x.id}')">換上</button>`}</div>`).join("")+'<div class="small">更多外觀在商城分頁，用遊戲幣買。</div>';
 let mats=Object.keys(S.bag);
 $("market").innerHTML=!S.graduated?`<span class="warn">先打後商：10級新手畢業後開放（目前 Lv${S.lv}）</span>`:
 `<button onclick="marketOpen=!marketOpen;render()">${marketOpen?"收起交易所":"點開交易所全樣"}</button>`+

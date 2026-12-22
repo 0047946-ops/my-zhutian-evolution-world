@@ -5,6 +5,8 @@ function visualMode(){return currentVisualMode==="normal"?"normal":"q"}
 function assetForMode(path,mode){if(!path)return path;mode=mode||visualMode();return path.replace(/^assets\/(q|normal)\//,"assets/"+mode+"/")}
 function characterAsset(key){if(typeof AI_ART!=="undefined"&&AI_ART.characters[visualMode()]&&AI_ART.characters[visualMode()][key])return AI_ART.characters[visualMode()][key];return assetForMode(ASSET_PATHS.characters[key])}
 function bossAsset(){if(typeof AI_ART!=="undefined"&&AI_ART.boss)return AI_ART.boss;return assetForMode(ASSET_PATHS.boss)}
+/* 主角動作幀：Q/正常各 idle/walk/attack/cast/hurt/death/victory ×4 幀（hero-anim-data.js 內嵌） */
+function heroFrameAsset(state,frame){if(typeof HERO_ANIM==="undefined")return null;let m=HERO_ANIM[visualMode()];if(!m)return null;let arr=m[state==="run"?"walk":state]||m.idle;return arr?arr[((frame%arr.length)+arr.length)%arr.length]:null}
 function monsterAssetPath(m){if(typeof AI_ART!=="undefined"&&m&&m.asset){let mm=/monster-(\d+)/.exec(m.asset);if(mm&&AI_ART.monsters[+mm[1]-1])return AI_ART.monsters[+mm[1]-1]}return assetForMode(m&&m.asset?m.asset:ASSET_PATHS.boss)}
 function syncVisualModeUI(){if(typeof document==="undefined")return;document.querySelectorAll("[data-visual-mode]").forEach(b=>{let on=b.dataset.visualMode===visualMode();b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false");let im=b.querySelector("img");if(im&&typeof AI_ART!=="undefined"&&AI_ART.characters[b.dataset.visualMode])im.src=AI_ART.characters[b.dataset.visualMode].hero});let el=document.getElementById("visualModeNow");if(el)el.textContent=visualMode()==="normal"?"正常比例":"Q 版偏精緻"}
 function applyVisualMode(mode,persist){currentVisualMode=mode==="normal"?"normal":"q";try{localStorage.setItem("zhutian-visual-mode",currentVisualMode)}catch(e){}
@@ -33,7 +35,7 @@ function assetImage(path){
   img=new Image();ASSET_IMAGES[path]=img;
   img.onload=()=>{window.__assetGen=(window.__assetGen||0)+1;if(typeof draw==="function")draw()};
   img.onerror=()=>{ASSET_FAILED.add(path);delete ASSET_IMAGES[path];if(typeof draw==="function")draw()};
-  img.decoding="async";img.src=path.startsWith("data:")?path:path+"?v=20261222q";
+  img.decoding="async";img.src=path.startsWith("data:")?path:path+"?v=20261222r";
  }
  return img.complete&&img.naturalWidth>0?img:null;
 }
@@ -61,6 +63,7 @@ function drawAsset(g,path,x,y,w,h,alpha){
 function preloadVisualAssets(mode){
  if(typeof Image==="undefined")return;
  let paths=[...Object.keys(ASSET_PATHS.characters).map(k=>{let keep=currentVisualMode;currentVisualMode=mode;let v=characterAsset(k);currentVisualMode=keep;return v}),bossAsset(),...MONSTERS.map(m=>monsterAssetPath(m))];
+ if(typeof HERO_ANIM!=="undefined"&&HERO_ANIM[mode])Object.values(HERO_ANIM[mode]).forEach(arr=>arr.forEach(p=>paths.push(p)));
  paths.forEach(assetImage);
 }
 function preloadAssets(){

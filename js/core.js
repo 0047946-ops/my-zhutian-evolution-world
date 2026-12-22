@@ -60,7 +60,7 @@ function updateMovement(dt,now){
    s.y=s.hy+Math.cos(now/3100+i*1.3)*.16;
  });
 }
-let session={start:Date.now(),exp:0,coins:0,kills:0,mats:{}},floats=[],fx=[],particles=[],view={scale:1,ox:0,oy:0},heroAnim={atkAt:0,castAt:0,victoryAt:0,skill:"重擊",hurtAt:0,dir:1,back:false},bossShowUntil=0,shakeUntil=0;
+let session={start:Date.now(),exp:0,coins:0,kills:0,mats:{}},floats=[],fx=[],particles=[],view={scale:1,ox:0,oy:0},heroAnim={atkAt:0,castAt:0,victoryAt:0,skill:"重擊",hurtAt:0,deathAt:0,dir:1,back:false},bossShowUntil=0,shakeUntil=0;
 const PORTAL={x:-4.5,y:-3.6};
 let logTab="combat",logFilter="all",toastUntil=0,resetArmed=0,lastHealTick=-99,lastHealLogTick=-999;
 let muted=false;try{muted=localStorage.getItem("zhutian-muted")==="1"}catch(e){}

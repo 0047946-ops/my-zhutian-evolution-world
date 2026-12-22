@@ -165,7 +165,8 @@ if(assetImage(charAsset)){
  let dist=isHero?heroSpeedNow:0;
  let pState="idle",pProg=null;
  if(isHero){
-   if(t-heroAnim.hurtAt<220){pState="hurt";pProg=clamp((t-heroAnim.hurtAt)/220,0,1)}
+   if(heroAnim.deathAt&&t-heroAnim.deathAt<900){pState="death";pProg=clamp((t-heroAnim.deathAt)/900,0,1)}
+   else if(t-heroAnim.hurtAt<220){pState="hurt";pProg=clamp((t-heroAnim.hurtAt)/220,0,1)}
    else if(t-heroAnim.castAt<425){pState="cast";pProg=clamp((t-heroAnim.castAt)/425,0,1)}
    else if(atk){pState="attack";pProg=ap}
    else if(t-heroAnim.victoryAt<650){pState="victory";pProg=clamp((t-heroAnim.victoryAt)/650,0,1)}
@@ -174,12 +175,18 @@ if(assetImage(charAsset)){
  }else pState=(Math.floor(t/2400+x)%3===0)?"idle":"walk";
  let pf=spriteFrame(pState,t,x*.13,pProg,isHero&&(pState==="walk"||pState==="run")?walkDist:null);
  let facing=isHero?heroAnim.dir:1;
+ /* 主角真動作幀（7 動作×4 幀）：揮刀手臂與劍真的揮動，程序變形只留輕微位移 */
+ let frameAsset=null;
+ if(isHero){let fi=pProg!=null?Math.min(3,Math.floor(pProg*4)):(pState==="walk"||pState==="run")?Math.floor(walkDist*2.4)%4:Math.floor(t/280)%4;
+  frameAsset=heroFrameAsset(pState,fi);
+  if(frameAsset&&assetImage(frameAsset)){charAsset=frameAsset;w=(normal?126:102)*scale;h=(normal?134:108)*scale;
+   pf={...pf,dx:pf.dx*.35,dy:pf.dy*.3,rot:0,sx:1,sy:1,alpha:1}}}
  g.fillStyle="rgba(0,0,0,.36)";g.beginPath();g.ellipse(a,b+27*scale,24*scale,8*scale,0,0,7);g.fill();
  if(isHero)drawHeroCosmetic(g,a,b,scale,t,true);
  drawSpriteAura(g,a,b,w,h,pState,t,scale);
  g.save();g.translate(a+pf.dx*scale*facing,b+30*scale+pf.dy*scale);g.rotate(pf.rot*facing);g.scale(facing*pf.sx,pf.sy);
  drawAsset(g,charAsset,-w/2,-h,w,h);
- if(isHero&&heroAnim.back&&pState!=="attack"&&pState!=="cast"){/* 背面方向：披風覆蓋，區分正/背/側 */
+ if(isHero&&heroAnim.back&&!["attack","cast","death","victory"].includes(pState)){/* 背面方向：披風覆蓋，區分正/背/側 */
    g.fillStyle="rgba(124,45,18,.88)";g.beginPath();g.moveTo(-w*.30,-h*.78);g.quadraticCurveTo(0,-h*.92,w*.30,-h*.78);g.quadraticCurveTo(w*.36,-h*.28,w*.18,-h*.04);g.lineTo(-w*.18,-h*.04);g.quadraticCurveTo(-w*.36,-h*.28,-w*.30,-h*.78);g.fill();
    g.fillStyle="rgba(250,204,21,.9)";g.font="bold "+Math.round(15*scale)+"px sans-serif";g.textAlign="center";g.fillText("✦",0,-h*.42)}
  g.restore();

@@ -1,6 +1,6 @@
 # 圖檔資產清單
 
-人物／怪物已改用 AI 生圖立繪（`js/art-data.js` base64 內嵌 256px WebP，50 怪＋人物 Q/正常＋日王）；本目錄 SVG 為地圖／裝備與人物怪物 fallback。全部原創生成，無第三方素材。
+人物／怪物已改用 AI 生圖立繪（`js/art-data.js` base64 內嵌 256px WebP，50 怪＋人物 Q/正常＋日王；主角動作幀在 `js/hero-anim-data.js`）；本目錄 SVG 為地圖／裝備與人物怪物 fallback。全部原創生成，無第三方素材。
 
 ## 遊玩模式兩套（使用者自己選）
 

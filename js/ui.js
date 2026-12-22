@@ -25,7 +25,7 @@ let exP=clamp(S.exp/expNeed(S.lv)*100,0,100);$("phExp").style.width=exP+"%";$("p
 $("minimapTitle").textContent=MAPS[S.map].name}
 let tgt=monsters[0];$("targetBar").innerHTML=tgt?`🎯 ${tgt.elite?"👑 精英 ":""}${tgt.name} Lv${tgt.lv} · ${ELEMS[tgt.elem]}屬性 · 副 ?<div class="bar"><i style="width:${clamp(tgt.hp/tgt.max*100,0,100)}%"></i></div>${Math.max(0,Math.ceil(tgt.hp))}/${tgt.max}`:"🎯 尋找怪物中…";
 $("statusIcons").innerHTML=[`🌍 ${wl}之線`,`🩸 腐敗 ${S.corruption.toFixed(0)}`,`🏡 繁榮 ${S.prosperity.toFixed(0)}`,S.fusions&&S.fusions.length?"✨ "+S.fusions[S.fusions.length-1]:"",heroTitle()?"🏷️ "+heroTitle():"",expGainMul(S.lv)<1?"📉 50後經驗獲取×"+expGainMul(S.lv)+"（需求封頂）":"",boostMul("exp")>1?"🧪 經驗×"+boostMul("exp")+" 剩"+boostRemainMin("exp")+"分":"",boostMul("elem")>1?"🌈 屬性×"+boostMul("elem")+" 剩"+boostRemainMin("elem")+"分":"",boostMul("equip")>1?"🗡️ 成長×"+boostMul("equip")+" 剩"+boostRemainMin("equip")+"分":""].filter(Boolean).map(x=>`<span>${x}</span>`).join("");
-$("skillbar").innerHTML=["重擊","重矢","能量球","盾擊"].map((k,ix)=>`<span class="skillSlot ${heroAnim.skill===k?"on":""}"><em>${ix+1}</em><b>${{重擊:"⚔️",重矢:"🏹",能量球:"🔮",盾擊:"🛡️"}[k]}</b><small>${k}</small><i>×${S.skills[k]||0}</i></span>`).join("");
+$("skillBtns").innerHTML=["重擊","重矢","能量球","盾擊"].map(k=>`<button class="skillBtn ${heroAnim.skill===k?"on":""}" onclick="castSkill('${k}')" title="${k}"><span>${{重擊:"⚔️",重矢:"🏹",能量球:"🔮",盾擊:"🛡️"}[k]}</span><small>${k}</small></button>`).join("");$("skillbar").innerHTML=["重擊","重矢","能量球","盾擊"].map((k,ix)=>`<span class="skillSlot ${heroAnim.skill===k?"on":""}"><em>${ix+1}</em><b>${{重擊:"⚔️",重矢:"🏹",能量球:"🔮",盾擊:"🛡️"}[k]}</b><small>${k}</small><i>×${S.skills[k]||0}</i></span>`).join("");
 $("sessionStats").innerHTML=`上線 ${Math.max(1,Math.round((Date.now()-session.start)/60000))} 分鐘｜經驗 +${session.exp}｜遊戲幣 +${session.coins}｜擊殺 ${session.kills}<br>材料 ${Object.entries(session.mats).map(([k,v])=>k+"×"+v).join("、")||"尚無"}<br><span class="small">每分鐘：經驗 ${perMin(session.exp)}、幣 ${perMin(session.coins)}、擊殺 ${perMin(session.kills)}｜效率：經驗 ${Math.round(perMin(session.exp)*10)}／10分、幣 ${Math.round(perMin(session.coins)*10)}／10分</span>`;
 if(document.activeElement!==$("healPct")){$("healPct").value=(S.auto&&S.auto.healPct)||35;$("healPctVal").textContent=((S.auto&&S.auto.healPct)||35)+"%"}
 if(document.activeElement!==$("autoSell"))$("autoSell").checked=!!(S.auto&&S.auto.autoSell);
@@ -83,3 +83,42 @@ $("log").innerHTML=logLines.map(x=>"<div>"+x+"</div>").join("")||'<div class="sm
 if(load()){pendingOffline=true;spawn();render()}showTitle();draw()
 $("muteBtn").textContent=muted?"🔇":"🔊";drawGrid();addEventListener("resize",draw);setInterval(battleTick,900);setInterval(()=>{if(S&&S.auto&&S.auto.powersave&&tickN%4)return;draw()},50);
 addEventListener("pagehide",()=>{if(S)save()});document.addEventListener&&document.addEventListener("visibilitychange",()=>{if(document.hidden&&S)save()});
+
+/* ===== 影片組織操作：搖桿 / 攻擊鈕 / 技能鈕 / 紅水 / 聊天（呈現層，存檔不動） ===== */
+let potionN=10;
+function attackNow(){if(!S||!monsters.length)return;let m=monsters[0];
+ heroAnim.atkAt=Date.now();heroAnim.skill="重擊";m.hitAt=Date.now();
+ let dmg=Math.max(1,Math.round(atk()*(0.9+Math.random()*.3)));m.hp-=dmg;
+ fx.push({kind:"重擊",x:heroPos.x,y:heroPos.y,tx:m.x,ty:m.y,t0:Date.now()});
+ addFloat(m.x,m.y,dmg+"!","#fde68a");beep(220,.07,"square",.03);
+ log("⚔️ 你揮劍攻擊 "+m.name+"，造成 "+dmg+" 傷害")}
+function castSkill(k){if(!S||!monsters.length)return;let m=monsters[0];
+ heroAnim.atkAt=Date.now();heroAnim.skill=k;m.hitAt=Date.now();S.skills[k]=(S.skills[k]||0)+1;
+ let dmg=Math.max(1,Math.round(atk()*(k==="盾擊"?.7:1.15)*(0.9+Math.random()*.3)));m.hp-=dmg;
+ fx.push({kind:k,x:heroPos.x,y:heroPos.y,tx:m.x,ty:m.y,t0:Date.now()});
+ addFloat(m.x,m.y,dmg+"!","#a5b4fc");beep(k==="能量球"?980:k==="重矢"?740:220,.07,"sine",.03);
+ log("✨ 你施放【"+k+"】命中 "+m.name+"，造成 "+dmg+" 傷害")}
+function usePotion(){if(!S)return;if(potionN<=0){log("🧪 紅水用完了（重新整理補滿，本次上線限定）");return}
+ if(S.hp>=S.maxhp){log("🧪 生命已滿，不用喝");return}
+ potionN--;let amt=Math.round(S.maxhp*.3),before=S.hp;S.hp=Math.min(S.maxhp,S.hp+amt);
+ $("potionN").textContent="×"+potionN;addFloat(heroPos.x,heroPos.y,"+"+Math.round(S.hp-before)+" 紅水","#fda4af");
+ beep(660,.09,"sine",.03);log("🧪 喝下紅水，回復 "+Math.round(S.hp-before)+" 生命（剩 "+potionN+" 瓶）")}
+function sendChat(){let inp=$("chatInput");if(!inp||!inp.value.trim())return;let txt=inp.value.trim();inp.value="";
+ log("💬 【世界】你："+txt);
+ let replies=["這世界又在演化了…","剛打到一隻精英，好痛","傳送門那邊有新世界開了？","王說他今天帶毒又帶雷，笑死","掛機中，別吵我變強"];
+ setTimeout(()=>{if(S)log("💬 【世界】"+(shadows[0]?shadows[0].name:"路人")+"："+replies[Math.floor(Math.random()*replies.length)])},900+Math.random()*1200)}
+(function(){let joy=null,knob=null,drag=false;
+ function init(){joy=$("joystick");knob=$("joyKnob");if(!joy||joy.dataset.ready)return;joy.dataset.ready=1;
+  let move=e=>{if(!drag||!S)return;let r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+   let dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy),max=r.width/2-28;
+   if(d>max){dx*=max/d;dy*=max/d}
+   knob.style.transform=`translate(${dx}px,${dy}px)`;
+   /* 螢幕方向 → 等角座標：右下=+x、左下=+y */
+   let nx=dx/max,ny=dy/max;
+   patrol.x=clamp(heroPos.x+(nx+ny*1.6)*1.8,-5.5,5.5);
+   patrol.y=clamp(heroPos.y+(-nx+ny*1.6)*1.8,-4.5,4.5)};
+  joy.addEventListener("pointerdown",e=>{drag=true;joy.setPointerCapture(e.pointerId);move(e);e.preventDefault()});
+  joy.addEventListener("pointermove",move);
+  let end=()=>{drag=false;knob.style.transform=""};
+  joy.addEventListener("pointerup",end);joy.addEventListener("pointercancel",end)}
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init()})();

@@ -29,7 +29,7 @@ S.equipProg+=weight*boostMul("equip");let need=12+Math.max(...Object.values(S.eq
 if(S.equipProg>=need){S.equipProg-=need;let ks=["weapon","armor","shield","acc"],minEq=Math.min(...ks.map(x=>S.equip[x])),pool=ks.filter(x=>S.equip[x]===minEq),k=pool[ri(0,pool.length-1)],up=ri(1,3);S.equip[k]+=up;log("裝備靠擊殺成長："+({weapon:"武器",armor:"防具",shield:"盾牌",acc:"飾品"}[k])+" +"+up+"（不用武防卷，不失敗不爆裝）")}
 FUSION_RECIPES.forEach(f=>{if(S.elem[f[1]]>=f[2]&&S.elem[f[3]]>=f[4]&&!S.fusions.includes(f[0])){S.fusions.push(f[0]);S.fusion=f[0];log("屬性疊加融合："+ELEMS[f[1]]+"＋"+ELEMS[f[3]]+" → "+f[0]+"（疊加不覆蓋）")}})
 if(S.auto&&S.auto.autoSell&&S.graduated){Object.keys(S.bag).forEach(k=>{let excess=S.bag[k]-(S.auto.keep||0);if(excess>0){let gain=excess*price(k);S.bag[k]-=excess;S.coins+=gain;session.coins+=gain;addFloat(m.x,m.y+1.2,"自動上架 "+k+"×"+excess+" +"+gain+"幣","#38bdf8") }})}
-gainExp(Math.round(6*m.lv*(m.rewardMul||1)*boostMul("exp")));log("擊敗"+m.name+"，遊戲幣+"+coins+"、"+mat+"+1、"+ELEMS[m.elem]+"屬性累積+"+weight.toFixed(1)+(fast?"（狩獵壓制：殺太快掉落衰減）":""));
+gainExp(Math.round(6*m.lv*(m.rewardMul||1)*boostMul("exp")*expGainMul(S.lv)));log("擊敗"+m.name+"，遊戲幣+"+coins+"、"+mat+"+1、"+ELEMS[m.elem]+"屬性累積+"+weight.toFixed(1)+(fast?"（狩獵壓制：殺太快掉落衰減）":""));
 if(S.kills%100===0)S.corruption=clamp(S.corruption+.02,0,100);
 if(S.kills%25===0){if(!S.announced){let ek=Object.keys(ELEMS);S.tomorrowElem=ek[(ek.indexOf(S.mapElem)+ri(1,ek.length-1))%ek.length];S.announced=true;S.announceDay=new Date().toDateString();log("世界公告：今天打太兇，明天地圖開始演化，主屬性可能翻轉為"+ELEMS[S.tomorrowElem]+"。公告歸公告，王不一定出公告的招。")}}
 let rq=S.repQuest;if(rq&&rq.active&&rq.active.type==="kill"&&S.inWorld&&m.elem===rq.active.elem&&rq.active.progress<rq.active.need){rq.active.progress++;if(rq.active.progress>=rq.active.need)log("📜 居民委託完成條件達成：回世界頁交付領聲望")}
@@ -58,7 +58,7 @@ S.chronicle.push(day+" 日王"+(win?"勝":"敗"));save()}
 function offline(){let hrs=clamp((Date.now()-S.last)/3600000,0,12);if(hrs<.05)return;
 let mins=Math.floor(hrs*60),m=MAPS[S.map],mobHp=(22+m.lv*12)*m.hpMul,kpm=clamp(atk()/mobHp,.3,2);
 let hp=S.hp,k=0,coins=0,exp=0,retreat=false,danger=Math.max(0,((m.lv*1.7+S.corruption*.05)*m.dmgMul)-def()*.4);
-for(let i=0;i<mins;i++){let kk=kpm*(0.85+Math.random()*.3);k+=kk;coins+=kk*rnd(3,8)*m.lv*m.rewardMul;exp+=kk*3*m.lv*m.rewardMul;
+for(let i=0;i<mins;i++){let kk=kpm*(0.85+Math.random()*.3);k+=kk;coins+=kk*rnd(3,8)*m.lv*m.rewardMul;exp+=kk*3*m.lv*m.rewardMul*expGainMul(S.lv);
 hp-=danger*2;if(hp<S.maxhp*((S.auto&&S.auto.healPct)||35)/100)hp=Math.min(S.maxhp,hp+18);
 if(hp<=1){retreat=true;mins=i+1;break}}
 k=Math.floor(k);coins=Math.round(coins);exp=Math.round(exp);S.hp=retreat?Math.round(S.maxhp*.3):Math.max(1,Math.round(hp));

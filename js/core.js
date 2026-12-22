@@ -68,11 +68,14 @@ if(/畢業|升級|建成|公告|離線結算|學會|融合/.test(m))toast(m.leng
 /* 經驗節奏（Zhang 定案）：基礎需求 lv×100（1級100、2級200，以此類推）；
    1–10 級正常獲取；之後每 10 級難度倍增（×4），且倍率已把商城加倍算進去
    （Zhang：有加倍等於沒經驗難度）——整體再×2 對沖最高經驗加倍×2：
-   11–20 ×40、21–30 ×160、31–40 ×640、41–50 ×2560、51–60 ×10240，依此類推。
-   全天吃滿×2 加倍也只是回到原本週數節奏，不會一天畢業；
+   11–20 ×40、21–30 ×160、31–40 ×640、41–50 ×2560。
+   全天吃滿×2 加倍也只是回到原本週數節奏（約一個月到50），不會一天畢業；
    加倍另有每日上限且離線停表不吃，實際比全天加倍更慢。
-   離線經驗同走 gainExp→expNeed，同步適用，不另開後門。 */
-function expNeed(lv){if(lv<=10)return lv*100;let seg=Math.floor((lv-1)/10);return Math.round(lv*100*40*Math.pow(4,seg-1))}
+   50後學天堂形狀（Zhang 定案）：需求封頂不漲（以50級需求12,800,000為準），
+   改經驗獲取打折——51–60不打折、61–70×1/2、71–80×1/4、81–90×1/8、91–100×1/16，之後每10級再減半。
+   數字不爆炸、時間遞增但不64年。離線經驗同走 expGainMul，同步適用，不另開後門。 */
+function expNeed(lv){if(lv>=50)return 12800000;if(lv<=10)return lv*100;let seg=Math.floor((lv-1)/10);return Math.round(lv*100*40*Math.pow(4,seg-1))}
+function expGainMul(lv){if(lv<=60)return 1;return Math.pow(.5,Math.floor((lv-61)/10)+1)}
 function atk(){return 8+S.stats[0]*1.2+S.equip.weapon*2+S.equip.acc*.8+Object.values(S.elem).reduce((a,b)=>a+b,0)*.15+(S.graduated?0:6)}
 function def(){return 2+S.stats[1]*.5+S.equip.armor*1.5+S.equip.shield*1.2}
 /* 世界線慣性（Zhang：一個下午跑過重生/混沌/光太快）：

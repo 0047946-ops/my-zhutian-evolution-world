@@ -154,3 +154,10 @@ input,select,textarea{background:#0d1018;border:1px solid var(--line);color:#f0e
  #skillBtns{grid-template-columns:repeat(2,40px);gap:5px}.skillBtn{width:40px;height:40px}
  #potionBtn{width:44px;height:44px}#attackBtn{width:72px;height:72px;font-size:24px}
 }
+
+#map{filter:saturate(1.16) contrast(1.05)}
+#npcDialog{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:40;width:min(430px,92%)}
+#npcDialog.hidden{display:none}
+.npcCard{background:rgba(20,14,8,.94);border:2px solid #c9a227;border-radius:14px;padding:12px 14px;color:#fff7ed;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+.npcCard b{color:#facc15;font-size:16px}.npcCard p{margin:8px 0;line-height:1.55}
+#npcBtns{display:flex;gap:8px;flex-wrap:wrap}#npcBtns button{flex:1;padding:10px}

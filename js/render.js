@@ -41,7 +41,7 @@ for(let j=i+1;j<pts.length;j++){let q=pts[j],dx=q.a-p.a,dy=(q.b-p.b)*1.55,d=Math
 p.a=clamp(p.a,58,842);p.b=clamp(p.b,58,438)});
 if(!moved)break}
 /* 標籤錯層：中心接近時依序抬高，避免名稱與血條互相覆蓋。 */
-[...pts].sort((p,q)=>p.a-q.a||p.b-q.b).forEach((p,i,arr)=>{let level=0;for(let j=0;j<i;j++){let q=arr[j];if(Math.abs(p.a-q.a)<145&&Math.abs((p.b-p.labelDy)-(q.b-q.labelDy))<34)level=Math.max(level,q.labelDy/20+1)}p.labelDy=Math.min(level,2)*16});
+[...pts].sort((p,q)=>p.a-q.a||p.b-q.b).forEach((p,i,arr)=>{let level=0;for(let j=0;j<i;j++){let q=arr[j];if(Math.abs(p.a-q.a)<145&&Math.abs((p.b-p.labelDy)-(q.b-q.labelDy))<46)level=Math.max(level,q.labelDy/20+1)}p.labelDy=Math.min(level,3)*22});
 return pts.map(p=>{let da=p.a-450,db=p.b-215;return{...p.m,x:(da/44+db/22)/2,y:(db/22-da/44)/2,labelDy:p.labelDy}})}
 
 /* 精靈動作幀系統（參考精靈圖表的動作分類，原創程序幀，不抄素材）：
@@ -88,10 +88,10 @@ if(assetImage(monsterAsset)){
  let x=a-w/2,y=b+30*sc-h-bob;
  if(hit){g.save();g.globalAlpha=.45;g.fillStyle="#fff";g.beginPath();g.ellipse(a,y+h*.55,w*.36,h*.38,0,0,7);g.fill();g.restore()}
  if(m.elite||m.name==="日王"){g.fillStyle="#facc15";g.font=`${Math.round(18*sc)}px sans-serif`;g.textAlign="center";g.fillText("♛",a+w*.34,y+18*sc)}
- let ly2=y-10-(m.labelDy||0);g.fillStyle="rgba(2,6,23,.62)";let label2=m.name+" Lv"+m.lv;
+ let ly2=y-26-(m.labelDy||0);g.fillStyle="rgba(2,6,23,.62)";let label2=m.name+" Lv"+m.lv;
  g.font="bold 10px sans-serif";let tw2=g.measureText(label2).width;g.beginPath();g.roundRect(a-tw2/2-6,ly2-13,tw2+12,17,8);g.fill();
  g.fillStyle="#fff";g.textAlign="center";g.fillText(label2,a,ly2);
- g.fillStyle="rgba(15,23,42,.85)";g.fillRect(a-25,ly2+5,50,6);g.fillStyle="#ef4444";g.fillRect(a-24,ly2+6,48*clamp(m.hp/m.max,0,1),4);return}
+ g.fillStyle="rgba(15,23,42,.88)";g.beginPath();g.roundRect(a-24,ly2+4,48,5,2.5);g.fill();g.fillStyle=m.hp/m.max>.35?"#4ade80":"#ef4444";g.beginPath();g.roundRect(a-23,ly2+5,46*clamp(m.hp/m.max,0,1),3,1.5);g.fill();return}
 sc=ms.fallback;g.save();g.translate(a+(hit?rnd(-3,3):0),b-bob);g.scale(sc,sc*(visualMode()==="normal"?1.18:1));
 g.fillStyle="rgba(0,0,0,.32)";g.beginPath();g.ellipse(0,23+bob,26,8,0,0,7);g.fill();
 let leg=moving?Math.sin(phase)*7:0;
@@ -135,11 +135,12 @@ g.fillStyle="#fff";g.beginPath();g.moveTo(-7,hy+10);g.lineTo(-4,hy+17);g.lineTo(
 g.fillStyle="rgba(244,114,182,.5)";g.beginPath();g.arc(-12,hy+5,3.5,0,7);g.arc(12,hy+5,3.5,0,7);g.fill();
 if(m.elite||m.name==="日王"){g.fillStyle="#facc15";g.font="21px sans-serif";g.textAlign="center";g.fillText("♛",0,hy-31)}
 g.restore();
-let ly=b-(52*sc)-(m.labelDy||0);g.fillStyle="rgba(2,6,23,.62)";let label=m.name+" Lv"+m.lv;
+let ly=b-(74*sc)-(m.labelDy||0);g.fillStyle="rgba(2,6,23,.62)";let label=m.name+" Lv"+m.lv;
 g.font="bold 10px sans-serif";let tw=g.measureText(label).width;g.beginPath();g.roundRect(a-tw/2-6,ly-13,tw+12,17,8);g.fill();
 g.fillStyle="#fff";g.textAlign="center";g.fillText(label,a,ly);
-g.fillStyle="rgba(15,23,42,.85)";g.fillRect(a-25,ly+5,50,6);g.fillStyle="#ef4444";g.fillRect(a-24,ly+6,48*clamp(m.hp/m.max,0,1),4)}
+g.fillStyle="rgba(15,23,42,.88)";g.beginPath();g.roundRect(a-24,ly+4,48,5,2.5);g.fill();g.fillStyle=m.hp/m.max>.35?"#4ade80":"#ef4444";g.beginPath();g.roundRect(a-23,ly+5,46*clamp(m.hp/m.max,0,1),3,1.5);g.fill()}
 
+function npcHint(g,x,y,t,txt){let[a,b]=iso(x,y),bob=Math.sin(t/320)*3;g.font="bold 11px sans-serif";let tw=g.measureText(txt).width;g.fillStyle="rgba(120,53,15,.92)";g.beginPath();g.roundRect(a-tw/2-7,b-112+bob,tw+14,19,9);g.fill();g.strokeStyle="#facc15";g.lineWidth=1.6;g.stroke();g.beginPath();g.moveTo(a-5,b-93+bob);g.lineTo(a+5,b-93+bob);g.lineTo(a,b-86+bob);g.closePath();g.fillStyle="rgba(120,53,15,.92)";g.fill();g.fillStyle="#fff7ed";g.textAlign="center";g.fillText(txt,a,b-99+bob)}
 function person(g,x,y,color,label,scale,t,isHero,style){let[a,b]=iso(x,y),moving=isHero?Math.hypot(patrol.x-heroPos.x,patrol.y-heroPos.y)>.15:true;
 let phase=t/115+x*2.2,bob=moving?Math.abs(Math.sin(phase))*4:Math.sin(t/420+x)*1.2,atk=isHero&&t-heroAnim.atkAt<260,ap=atk?(t-heroAnim.atkAt)/260:0;
 let skins=["#ffe0bd","#f1c27d","#ffdbac","#e0ac69"],skin=isHero?"#ffe0bd":skins[(style||0)%skins.length];
@@ -170,8 +171,8 @@ if(assetImage(charAsset)){
  g.restore();
  if(isHero)drawHeroCosmetic(g,a,b,scale,t,false);
  if(isHero&&t-heroAnim.hurtAt<200){g.fillStyle="rgba(239,68,68,.28)";g.beginPath();g.arc(a,b-18*scale,30*scale,0,7);g.fill()}
- g.font="bold 10px sans-serif";let tw3=g.measureText(label).width;g.fillStyle="rgba(2,6,23,.58)";g.beginPath();g.roundRect(a-tw3/2-6,b-(visualMode()==="normal"?104:58)*scale-12,tw3+12,16,8);g.fill();
- g.fillStyle="#fff";g.textAlign="center";g.fillText(label,a,b-(visualMode()==="normal"?104:58)*scale);return}
+ g.font="bold 10px sans-serif";let tw3=g.measureText(label).width;g.fillStyle="rgba(2,6,23,.58)";g.beginPath();g.roundRect(a-tw3/2-6,b-(visualMode()==="normal"?122:76)*scale-12,tw3+12,16,8);g.fill();
+ g.fillStyle="#fff";g.textAlign="center";g.fillText(label,a,b-(visualMode()==="normal"?122:76)*scale);return}
 if(isHero)drawHeroCosmetic(g,a,b,scale,t,true);
 g.save();g.translate(a,b-bob);g.scale(scale,scale*(visualMode()==="normal"?1.32:1));
 g.fillStyle="rgba(0,0,0,.32)";g.beginPath();g.ellipse(0,25+bob,20,7,0,0,7);g.fill();
@@ -211,7 +212,7 @@ g.fillStyle="rgba(244,114,182,.55)";g.beginPath();g.arc(-8.5,-22.5,3.2,0,7);g.ar
 g.strokeStyle="#9a3412";g.lineWidth=1.7;g.beginPath();g.arc(0,-23.5,4.2,.2*Math.PI,.8*Math.PI);g.stroke();
 if(isHero&&t-heroAnim.hurtAt<200){g.fillStyle="rgba(239,68,68,.32)";g.beginPath();g.arc(0,-14,25,0,7);g.fill()}
 g.restore();if(isHero)drawHeroCosmetic(g,a,b,scale,t,false);
-g.font="bold 10px sans-serif";let tw=g.measureText(label).width;g.fillStyle="rgba(2,6,23,.58)";g.beginPath();g.roundRect(a-tw/2-6,b-(visualMode()==="normal"?104:58)*scale-12,tw+12,16,8);g.fill();
+g.font="bold 10px sans-serif";let tw=g.measureText(label).width;g.fillStyle="rgba(2,6,23,.58)";g.beginPath();g.roundRect(a-tw/2-6,b-(visualMode()==="normal"?122:76)*scale-12,tw+12,16,8);g.fill();
 g.fillStyle="#fff";g.textAlign="center";g.fillText(label,a,b-(visualMode()==="normal"?104:58)*scale)}
 
 function drawFx(g,t){let fc=fxColors();fx=fx.filter(f=>t-f.t0<520);fx.forEach(f=>{let p=(t-f.t0)/520,[a,b]=iso(f.x,f.y),[c,d]=iso(f.tx??f.x,f.ty??f.y);g.save();g.globalAlpha=1-p;
@@ -342,7 +343,7 @@ else if(d.k==="barrel")barrel(g,d.a,d.b,d.s);else if(d.k==="bush")bush(g,d.a,d.b
 else if(d.k==="sign")signpost(g,d.a,d.b,d.s);else if(d.k==="well")well(g,d.a,d.b,d.s);
 else if(d.k==="wall"){g.fillStyle="#94a3b8";g.fillRect(d.a-24,d.b-30,48,36);g.fillStyle="#cbd5e1";for(let i=0;i<4;i++)g.fillRect(d.a-24+i*13,d.b-40,9,12);g.strokeStyle="#64748b";g.strokeRect(d.a-24,d.b-30,48,36)}});
 if(S){let ents=[];
-shadows.forEach((s,i)=>{s.x+=Math.sin(t/2400+i*2)*.0016;s.y+=Math.cos(t/2900+i)*.0012;ents.push({y:s.x+s.y,f:()=>person(g,s.x,s.y,["#d97706","#059669","#64748b"][i%3],s.name,.88,t,false,s.style)})});
+shadows.forEach((s,i)=>{s.x+=Math.sin(t/2400+i*2)*.0016;s.y+=Math.cos(t/2900+i)*.0012;let st=s.name.includes("商人")?0:s.name.includes("隊友")||s.name.includes("阿木")?1:2;ents.push({y:s.x+s.y,f:()=>{person(g,s.x,s.y,["#d97706","#059669","#64748b"][st],s.name,.88,t,false,st);if(s.name.includes("商人"))npcHint(g,s.x,s.y,t,"💬 商店")}})});
 let dayBoss={x:4.6,y:-3.4,name:"日王",shape:"dragon",asset:bossAsset(),color:"#b91c1c",belly:"#fecaca",scale:1.15,elem:S.mapElem,sub:"chaos",lv:S.lv,elite:true,hp:100,max:100,labelDy:0};
 dying=dying.filter(m=>t-m.deathAt<600);dying.forEach(m=>ents.push({y:m.x+m.y-.01,f:()=>monster(g,m,t)}));
 layoutMonsters(currentPlace()==="training"?[...monsters,dayBoss]:[...monsters]).forEach(m=>ents.push({y:m.x+m.y,f:()=>monster(g,m,t)}));
@@ -366,5 +367,6 @@ if(typeof teleportFlashUntil!=="undefined"&&t<teleportFlashUntil){let a=(telepor
 let vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.78);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.34)");g.fillStyle=vg;g.fillRect(0,0,W,H)}
 $("map").onclick=e=>{if(!S)return;let r=e.target.getBoundingClientRect(),mx=(e.clientX-r.left-view.ox)/view.scale,my=(e.clientY-r.top-view.oy)/view.scale;
 let[pa,pb]=iso(PORTAL.x,PORTAL.y);
+let npc=shadows.map(s=>{let[a,b]=iso(s.x,s.y);return{s,d:((mx-a)/52)**2+((my-(b-34))/62)**2}}).filter(o=>o.d<=1).sort((p,q)=>p.d-q.d)[0];if(npc){openNpc(npc.s.name);return}
 if(currentPlace()!=="training"&&((mx-pa)/95)**2+((my-(pb+4))/78)**2<=1){usePortal();return}
 patrol.x=clamp(((mx-450)/44+(my-215)/22)/2,-5.5,5.5);patrol.y=clamp(((my-215)/22-(mx-450)/44)/2,-4.5,4.5);burst(patrol.x,patrol.y,"#7dd3fc",8);beep(660,.06,"triangle",.03);log("巡邏點已改變")};

@@ -15,7 +15,7 @@ $("mapTitle").textContent=currentPlace()==="village"?`🏠 諸天中樞村莊 ·
 $("mapEff").textContent=`效率 經驗${Math.round(perMin(session.exp)*10)}/10分 · 幣${Math.round(perMin(session.coins)*10)}/10分`;
 $("top").innerHTML=`Lv${S.lv}｜遊戲幣 ${S.coins}｜擊殺 ${S.kills}｜世界線 <b>${wl}</b>`;
 $("statusbar").innerHTML=`<b>Lv${S.lv}</b><span class="expwrap"><span class="expbar"><i style="width:${clamp(S.exp/(expNeed(S.lv))*100,0,100)}%"></i></span></span><span>經驗 ${S.exp}/${expNeed(S.lv)}</span><span>🪙 ${S.coins}</span><span>⚔️ 擊殺 ${S.kills}</span><span>📈 每分鐘 經驗 ${perMin(session.exp)}／幣 ${perMin(session.coins)}／擊殺 ${perMin(session.kills)}</span><span>世界線 <b>${wl}</b></span>`;
-{let pi=$("portraitImg");if(pi){let src=characterAsset("hero");let psrc=src+"?v=20261222i";if(pi.getAttribute("src")!==psrc)pi.src=psrc}
+{let pi=$("portraitImg");if(pi){let src=characterAsset("hero");let psrc=src+"?v=20261222j";if(pi.getAttribute("src")!==psrc)pi.src=psrc}
 $("phName").textContent=S.inWorld?"玩家世界旅人":currentPlace()==="village"?"諸天中樞村民":"諸天旅人";$("phLv").textContent="Lv"+S.lv;
 let hpP=clamp(S.hp/S.maxhp*100,0,100),mpP=clamp(mpNow/mpMax*100,0,100);
 $("phHp").style.width=hpP+"%";$("phHpTxt").textContent=`HP ${Math.ceil(S.hp)} / ${S.maxhp}`;
@@ -123,3 +123,16 @@ function sendChat(){let inp=$("chatInput");if(!inp||!inp.value.trim())return;let
   let end=()=>{drag=false;knob.style.transform=""};
   joy.addEventListener("pointerup",end);joy.addEventListener("pointercancel",end)}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init()})();
+
+/* NPC 對話：點地圖上的商人/村民（render.js 點擊判定呼叫） */
+function openNpc(name){let d=$("npcDialog");if(!d)return;let merchant=name.includes("商人"),wl=S?worldline():"重生";
+let lines=merchant?["歡迎光臨！外觀、練級道具都在商城，材料行情去影子交易所——系統補貨錨價，我可囤不了貨。","今天世界線是「"+wl+"」，商品跟著世界線走，看準公告再下手。"]:
+name.includes("阿婆")?["村莊是諸天中樞，累了就回來休息，血會慢慢回滿。","世界線現在是「"+wl+"」，村民的日子跟著它過。"]:
+name.includes("守衛")?["城牆和哨塔守著村莊，小王襲村不會那麼快滅村。","日王記得你一整年，公告的招式牠可不一定照出。"]:
+name.includes("小滿")?["我是影子隊友，陪你掛機打怪。屬性疊起來，王防不勝防！","打太快掉落會被狩獵壓制，換同級圖就恢復了。"]:
+["諸天萬界，隨機傳送。玩家以為自己是作者，沒想到世界也是作者。","地圖明天可能翻屬性，公告先看，抗性先備。"];
+$("npcName").textContent=(merchant?"🏪 ":"💬 ")+name;
+$("npcText").textContent=lines[Math.floor(Math.random()*lines.length)];
+$("npcBtns").innerHTML=(merchant?`<button class="gold" onclick="closeNpc();showPage('shop')">🛍️ 開商城</button><button onclick="closeNpc();showPage('market')">🏪 影子交易所</button>`:"")+`<button class="alt" onclick="closeNpc()">關閉</button>`;
+d.classList.remove("hidden");beep(740,.07,"triangle",.03);log("💬 與"+name+"對話")}
+function closeNpc(){let d=$("npcDialog");if(d)d.classList.add("hidden")}

@@ -34,6 +34,17 @@ if(S.kills%100===0)S.corruption=clamp(S.corruption+.02,0,100);
 if(S.kills%25===0){if(!S.announced){let ek=Object.keys(ELEMS);S.tomorrowElem=ek[(ek.indexOf(S.mapElem)+ri(1,ek.length-1))%ek.length];S.announced=true;S.announceDay=new Date().toDateString();log("世界公告：今天打太兇，明天地圖開始演化，主屬性可能翻轉為"+ELEMS[S.tomorrowElem]+"。公告歸公告，王不一定出公告的招。")}}
 let rq=S.repQuest;if(rq&&rq.active&&rq.active.type==="kill"&&S.inWorld&&m.elem===rq.active.elem&&rq.active.progress<rq.active.need){rq.active.progress++;if(rq.active.progress>=rq.active.need)log("📜 居民委託完成條件達成：回世界頁交付領聲望")}
 if(S.inWorld&&Math.random()<.3){S.special["諸天特產·星砂"]++;log("範例世界特產「星砂」+1，可帶回諸天中樞")}}
+/* 輔助補血：舊版固定+25且只在受傷分支觸發，塔怪一擊約60，
+   血被打到1再補回26循環卡住（Zhang 截圖 HP 一直26）。
+   改為每 tick 檢查門檻、治療量隨 maxhp 與精神成長、3 tick 冷卻，
+   保證能把血拉回門檻之上，HP 球數字會真的動。 */
+function autoHeal(){let pct=((S.auto&&S.auto.healPct)||35)/100;
+if(S.hp>=S.maxhp*pct||tickN-lastHealTick<3)return;
+lastHealTick=tickN;let amt=Math.round(S.maxhp*.20+(S.stats[3]||10)*1.5),before=S.hp;
+S.hp=Math.min(S.maxhp,S.hp+amt);amt=Math.round(S.hp-before);
+addFloat(heroPos.x,heroPos.y,"+"+amt+" 補血","#4ade80");
+fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:"#4ade80"});
+if(tickN-lastHealLogTick>=20){lastHealLogTick=tickN;log("輔助技能自動補血／護盾 +"+amt+"（門檻 "+Math.round(pct*100)+"%，無藥水、無卷軸）")}}
 function battleTick(){if(paused||!S){if(typeof tickBoosts==="function")tickBoosts();return}tickBoosts();tickN++;if(S.auto&&S.auto.autoBoss&&S.lastBossDay!==new Date().toDateString())fightBoss();
 if(S.announced&&S.announceDay&&S.announceDay!==new Date().toDateString()){S.mapElem=S.tomorrowElem;S.announced=false;S.announceDay="";monsters=[];spawn();log("地圖演化完成：主屬性翻轉為"+ELEMS[S.mapElem]+"，新怪物遷入。公告說中了方向，王的修飾屬性仍不劇透。")}
 monsters.forEach(m=>{let dx=m.tx-m.x,dy=m.ty-m.y;if(Math.hypot(dx,dy)<.2){m.tx=rnd(-5,5);m.ty=rnd(-4,4)}else{m.x+=dx*.03;m.y+=dy*.03}});
@@ -44,7 +55,8 @@ let skill=["重擊","重矢","能量球","盾擊"][tickN%4];heroAnim.atkAt=Date.
 fx.push({kind:skill,x:heroPos.x,y:heroPos.y,tx:m.x,ty:m.y,t0:Date.now()});beep(skill==="能量球"?980:skill==="重矢"?740:220,.07,skill==="重擊"||skill==="盾擊"?"square":"sine",.025);
 let dmg=Math.max(1,atk()*rnd(.8,1.25)-(m.elite?4:0));m.hp-=dmg;addFloat(m.x,m.y-.8,"-"+Math.round(dmg),"#fff");
 if(m.debuff&&Math.random()<.25){log(m.name+"施放降攻／降抗 debuff；輔助技能自動淨化（精神影響判斷）")}
-else if(Math.random()<.3){let hurt=Math.max(0,((m.lv*1.7+S.corruption*.05)*(m.dmgMul||1))-def()*.4);S.hp=Math.max(1,S.hp-hurt);if(hurt>0)heroAnim.hurtAt=Date.now();if(S.hp<S.maxhp*((S.auto&&S.auto.healPct)||35)/100){S.hp=Math.min(S.maxhp,S.hp+25);addFloat(heroPos.x,heroPos.y,"+25 補血","#4ade80");log("輔助技能自動補血／護盾（門檻 "+((S.auto&&S.auto.healPct)||35)+"%，無藥水、無卷軸）")}}
+else if(Math.random()<.3){let hurt=Math.max(0,((m.lv*1.7+S.corruption*.05)*(m.dmgMul||1))-def()*.4);S.hp=Math.max(1,S.hp-hurt);if(hurt>0)heroAnim.hurtAt=Date.now()}
+autoHeal();
 if(m.hp<=0){kill(m);monsters.shift();spawn()}
 updateWorldline(.015); /* 每 tick 0.9 秒 = 0.015 分鐘，累積世界線慣性 */
 if(tickN%100===0){S.corruption=clamp(S.corruption+(Math.random()<.5?.02:-.01),0,100);S.prosperity=clamp(S.prosperity+clamp(S.buildings.farm*.01-.005,-.01,.0125),0,100)}
@@ -59,7 +71,7 @@ function offline(){let hrs=clamp((Date.now()-S.last)/3600000,0,12);if(hrs<.05)re
 let mins=Math.floor(hrs*60),m=MAPS[S.map],mobHp=(22+m.lv*12)*m.hpMul,kpm=clamp(atk()/mobHp,.3,2);
 let hp=S.hp,k=0,coins=0,exp=0,retreat=false,danger=Math.max(0,((m.lv*1.7+S.corruption*.05)*m.dmgMul)-def()*.4);
 for(let i=0;i<mins;i++){let kk=kpm*(0.85+Math.random()*.3);k+=kk;coins+=kk*rnd(3,8)*m.lv*m.rewardMul;exp+=kk*3*m.lv*m.rewardMul*expGainMul(S.lv);
-hp-=danger*2;if(hp<S.maxhp*((S.auto&&S.auto.healPct)||35)/100)hp=Math.min(S.maxhp,hp+18);
+hp-=danger*2;if(hp<S.maxhp*((S.auto&&S.auto.healPct)||35)/100)hp=Math.min(S.maxhp,hp+Math.max(18,S.maxhp*.20));
 if(hp<=1){retreat=true;mins=i+1;break}}
 k=Math.floor(k);coins=Math.round(coins);exp=Math.round(exp);S.hp=retreat?Math.round(S.maxhp*.3):Math.max(1,Math.round(hp));
 S.coins+=coins;S.kills+=k;S.elem[S.mapElem]+=k*.2;S.corruption=clamp(S.corruption+Math.min(1.2,hrs*.1),0,100);updateWorldline(hrs*60);

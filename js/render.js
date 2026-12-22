@@ -49,7 +49,7 @@ let hit=m.hitAt&&t-m.hitAt<180,kind=m.shape||(m.name.includes("狐")?"fox":m.nam
 let body=hit?"#ffffff":(m.color||"#7c3aed"),belly=m.belly||"#ede9fe",accent=ELEM_COLOR[m.elem]||"#facc15";
 let monsterAsset=monsterAssetPath(m);
 if(assetImage(monsterAsset)){
- let normal=visualMode()==="normal",w=(normal?104:118)*sc,h=(normal?98:118)*sc,x=a-w/2+(hit?rnd(-3,3):0),y=b+30*sc-h-bob;
+ let normal=visualMode()==="normal",w=(normal?98:118)*sc,h=(normal?108:118)*sc,x=a-w/2+(hit?rnd(-3,3):0),y=b+30*sc-h-bob;
  g.fillStyle="rgba(0,0,0,.32)";g.beginPath();g.ellipse(a,b+25*sc,30*sc,9*sc,0,0,7);g.fill();
  drawAsset(g,monsterAsset,x,y,w,h);
  if(hit){g.save();g.globalAlpha=.45;g.fillStyle="#fff";g.beginPath();g.ellipse(a,y+h*.55,w*.36,h*.38,0,0,7);g.fill();g.restore()}
@@ -112,7 +112,7 @@ let skins=["#ffe0bd","#f1c27d","#ffdbac","#e0ac69"],skin=isHero?"#ffe0bd":skins[
 let hairs=["#1f2937","#6b3410","#374151","#92400e"],hair=isHero?"#3b2314":hairs[(style||0)%hairs.length];
 let charAsset=characterAsset(isHero?"hero":["merchant","mage","traveler"][(style||0)%3]);
 if(assetImage(charAsset)){
- let normal=visualMode()==="normal",w=(normal?70:96)*scale,h=(normal?126:96)*scale,x=a-w/2,y=b+30*scale-h-bob;
+ let normal=visualMode()==="normal",w=(normal?84:96)*scale,h=(normal?121:96)*scale,x=a-w/2,y=b+30*scale-h-bob;
  g.fillStyle="rgba(0,0,0,.32)";g.beginPath();g.ellipse(a,b+27*scale,24*scale,8*scale,0,0,7);g.fill();
  if(isHero)drawHeroCosmetic(g,a,b,scale,t,true);
  g.save();g.translate(a,y+h/2);if(atk)g.rotate(-.12+ap*.24);g.translate(-a,-(y+h/2));drawAsset(g,charAsset,x,y,w,h);g.restore();

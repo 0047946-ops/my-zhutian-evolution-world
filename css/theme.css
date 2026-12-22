@@ -28,7 +28,7 @@ input,select,textarea{background:#0d1018;border:1px solid var(--line);color:#f0e
 .hpOrb i{background:radial-gradient(circle at 35% 20%,#ffb3a0,#d92b20 55%,#7a0d08)}
 .mpOrb{background:#081226}.mpOrb i{background:radial-gradient(circle at 35% 20%,#a8d8ff,#2563eb 55%,#0b2a6b)}
 .orb:after{content:"";position:absolute;inset:6px 14px auto 14px;height:22px;border-radius:50%;background:linear-gradient(180deg,#ffffff88,transparent);pointer-events:none}
-.orb b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;text-shadow:0 2px 4px #000,0 0 8px #000;z-index:1}
+.orb b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;letter-spacing:-.02em;text-shadow:0 2px 4px #000,0 0 8px #000;z-index:1}
 .orbCore{text-align:center;color:var(--gold2);text-shadow:0 2px 6px #000;font-weight:900;line-height:1.15;padding-bottom:6px}
 .orbCore span{display:block;font-size:17px}.orbCore small{font-size:11px;color:#e6dcc2}
 #skillbar{position:absolute;left:50%;transform:translateX(-50%);bottom:52px;z-index:4;display:flex;gap:6px;pointer-events:none}

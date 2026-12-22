@@ -49,7 +49,7 @@ let hit=m.hitAt&&t-m.hitAt<180,kind=m.shape||(m.name.includes("狐")?"fox":m.nam
 let body=hit?"#ffffff":(m.color||"#7c3aed"),belly=m.belly||"#ede9fe",accent=ELEM_COLOR[m.elem]||"#facc15";
 let monsterAsset=monsterAssetPath(m);
 if(assetImage(monsterAsset)){
- let normal=visualMode()==="normal",w=(normal?98:118)*sc,h=(normal?108:118)*sc,x=a-w/2+(hit?rnd(-3,3):0),y=b+30*sc-h-bob;
+ let normal=visualMode()==="normal",w=(normal?80:94)*sc,h=(normal?104:94)*sc,x=a-w/2+(hit?rnd(-3,3):0),y=b+30*sc-h-bob;
  g.fillStyle="rgba(0,0,0,.32)";g.beginPath();g.ellipse(a,b+25*sc,30*sc,9*sc,0,0,7);g.fill();
  drawAsset(g,monsterAsset,x,y,w,h);
  if(hit){g.save();g.globalAlpha=.45;g.fillStyle="#fff";g.beginPath();g.ellipse(a,y+h*.55,w*.36,h*.38,0,0,7);g.fill();g.restore()}
@@ -112,7 +112,7 @@ let skins=["#ffe0bd","#f1c27d","#ffdbac","#e0ac69"],skin=isHero?"#ffe0bd":skins[
 let hairs=["#1f2937","#6b3410","#374151","#92400e"],hair=isHero?"#3b2314":hairs[(style||0)%hairs.length];
 let charAsset=characterAsset(isHero?"hero":["merchant","mage","traveler"][(style||0)%3]);
 if(assetImage(charAsset)){
- let normal=visualMode()==="normal",w=(normal?84:96)*scale,h=(normal?121:96)*scale,x=a-w/2,y=b+30*scale-h-bob;
+ let normal=visualMode()==="normal",w=(normal?68:78)*scale,h=(normal?98:78)*scale,x=a-w/2,y=b+30*scale-h-bob;
  g.fillStyle="rgba(0,0,0,.32)";g.beginPath();g.ellipse(a,b+27*scale,24*scale,8*scale,0,0,7);g.fill();
  if(isHero)drawHeroCosmetic(g,a,b,scale,t,true);
  g.save();g.translate(a,y+h/2);if(atk)g.rotate(-.12+ap*.24);g.translate(-a,-(y+h/2));drawAsset(g,charAsset,x,y,w,h);g.restore();
@@ -192,11 +192,24 @@ view.scale=Math.max(W/980,H/560);view.ox=W/2-450*view.scale;view.oy=H*.52-215*vi
 g.save();g.translate(view.ox+(t<shakeUntil?rnd(-5,5):0),view.oy+(t<shakeUntil?rnd(-4,4):0));g.scale(view.scale,view.scale);
 currentScene=scene;let deco=[];
 for(let x=-7;x<7;x++)for(let y=-6;y<6;y++){let h=hash(x,y),base;
-if(wl==="災厄"||wl==="裂隙")base=(x+y)%2?"#5b4a63":"#4c3d57";else if(wl==="廢墟")base=(x+y)%2?"#8a8f6a":"#7a8060";else if(wl==="光")base=(x+y)%2?"#8fd06f":"#7cbf5e";else base=(x+y)%2?"#84bd68":"#74ab5a";
+if(wl==="災厄"||wl==="裂隙")base=(x+y)%2?"#5b4a63":"#4c3d57";else if(wl==="廢墟")base=(x+y)%2?"#8a8f6a":"#7a8060";else if(wl==="光")base=(x+y)%2?"#8fd06f":"#7cbf5e";else base=(x+y)%2?"#6f9a58":"#628c4f";
 if(scene==="cave")base=(x+y)%2?"#4a4038":"#3d342d";else if(scene==="tower")base=(x+y)%2?"#6b6472":"#5b5464";else if(mp.band>=2)base=(x+y)%2?"#7a6a8f":"#695a82";
 let[a,b]=tile(g,x,y,base);
+/* 地面質感：確定性噪點、草簇、石縫；野外加土路與石板廣場（往影片場景密度靠，原創繪製） */
+{let h2=hash(x*3+9,y*7-4);g.save();g.beginPath();g.moveTo(a,b-22);g.lineTo(a+44,b);g.lineTo(a,b+22);g.lineTo(a-44,b);g.closePath();g.clip();
+for(let i=0;i<7;i++){let px=a-36+hash(x+i*13,y-i*7)*72,py=b-16+hash(x-i*5,y+i*11)*32;
+ if(scene==="field"){g.strokeStyle=i%2?"rgba(38,80,34,.55)":"rgba(160,200,110,.5)";g.lineWidth=1.4;g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(px+2,py-5,px+4,py-7);g.moveTo(px+3,py);g.quadraticCurveTo(px+3,py-6,px+6,py-8);g.stroke()}
+ else{g.fillStyle=i%2?"rgba(0,0,0,.20)":"rgba(255,255,255,.10)";g.beginPath();g.ellipse(px,py,3.2,1.6,0,0,7);g.fill()}}
+if(scene==="field"){let pathD=Math.abs((x-y)*.62+Math.sin((x+y)*.55)*1.1); /* 蜿蜒土路 */
+ if(pathD<1.05){g.fillStyle="rgba(176,148,104,.88)";g.fillRect(a-46,b-23,92,46);
+  for(let i=0;i<6;i++){let px=a-34+hash(x+i*17,y+i*3)*68,py=b-13+hash(x-i*3,y+i*19)*26;g.fillStyle=i%2?"rgba(120,96,64,.5)":"rgba(214,192,150,.55)";g.beginPath();g.ellipse(px,py,4.5,2.2,0,0,7);g.fill()}}
+ let plazaD=Math.hypot(x+4.6,y+.4); /* 村莊石板廣場 */
+ if(plazaD<2.3){g.fillStyle=(x+y)%2?"rgba(168,160,146,.92)":"rgba(150,142,128,.92)";g.fillRect(a-46,b-23,92,46);
+  g.strokeStyle="rgba(90,84,72,.55)";g.lineWidth=1.2;g.beginPath();g.moveTo(a-44,b);g.lineTo(a+44,b);g.moveTo(a,b-22);g.lineTo(a,b+22);g.stroke()}}
+g.restore()}
 if(scene==="field"&&h<.06&&Math.abs(x)>1){if(!drawAsset(g,ASSET_PATHS.maps.pond,a-38,b-20,76,40)){g.fillStyle="rgba(56,189,248,.75)";g.beginPath();g.ellipse(a,b,30,14,0,0,7);g.fill();g.strokeStyle="rgba(255,255,255,.7)";g.beginPath();g.ellipse(a,b,18+Math.sin(t/400+x)*3,8,0,0,7);g.stroke()}}
 else if(h<.2)deco.push({k:scene==="field"?"tree":scene==="cave"?"crystal":"pillar",a,b,s:.8+h});else if(h<.27)deco.push({k:scene==="tower"?"banner":"rock",a,b,s:.7+h});
+else if(scene==="field"&&h>=.42&&h<.50)deco.push({k:["lamp","fence","barrel","bush","sign"][Math.floor(h*997)%5],a,b,s:.85+h*.4});
 else if(scene==="field"&&h<.42){if(!drawAsset(g,ASSET_PATHS.maps.flowers,a-30,b-24,60,35)){g.fillStyle=["#fda4af","#fde68a","#fff","#c4b5fd"][Math.floor(h*97)%4];for(let i=0;i<3;i++){g.beginPath();g.arc(a-14+i*13,b-4+((i*7)%9),2.4,0,7);g.fill()}}}}
 if(S&&scene==="field"){let lit=wl==="光"||S.prosperity>45;
 deco.push({k:"house",a:iso(-5.4,-1.6)[0],b:iso(-5.4,-1.6)[1],s:1,roof:"#b45309",lit});
@@ -205,8 +218,41 @@ if(S.prosperity>30)deco.push({k:"house",a:iso(-5.8,.2)[0],b:iso(-5.8,.2)[1],s:.8
 if(S.buildings.farm>0)for(let i=0;i<Math.min(3,S.buildings.farm);i++){let[a,b]=iso(-3.4+i*.9,3.4);deco.push({k:"farm",a,b,s:1})}
 if(S.buildings.temple>0){let[a,b]=iso(-2.6,-4);deco.push({k:"temple",a,b,s:1.15})}
 if(S.buildings.wall>0)for(let i=0;i<Math.min(6,2+S.buildings.wall);i++){let[a,b]=iso(-4.6+i*.75,2.2-i*.12);deco.push({k:"wall",a,b,s:1})}
+deco.push({k:"house",a:iso(-3.2,-3.6)[0],b:iso(-3.2,-3.6)[1],s:.78,roof:"#92400e",lit});
+deco.push({k:"house",a:iso(3.8,-4.4)[0],b:iso(3.8,-4.4)[1],s:.72,roof:"#7f1d1d",lit});
+deco.push({k:"well",a:iso(-4.4,.9)[0],b:iso(-4.4,.9)[1],s:1});
+deco.push({k:"lamp",a:iso(-3.4,-.6)[0],b:iso(-3.4,-.6)[1],s:1});
+deco.push({k:"lamp",a:iso(-5.6,1.8)[0],b:iso(-5.6,1.8)[1],s:1});
 let[pa,pb]=iso(PORTAL.x,PORTAL.y);deco.push({k:"portal",a:pa,b:pb,s:1})}
 if(S&&scene!=="field"){let[pa,pb]=iso(PORTAL.x,PORTAL.y);deco.push({k:"portal",a:pa,b:pb,s:1})}
+function lamp(g,a,b,s,t){g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(a,b+3,10*s,4*s,0,0,7);g.fill();
+let gr=g.createRadialGradient(a,b-42*s,2,a,b-42*s,34*s);gr.addColorStop(0,"rgba(253,224,130,.75)");gr.addColorStop(1,"rgba(253,224,130,0)");g.fillStyle=gr;g.beginPath();g.arc(a,b-42*s,34*s,0,7);g.fill();
+g.fillStyle="#2b2620";g.fillRect(a-2*s,b-40*s,4*s,42*s);g.fillRect(a-7*s,b+1*s,14*s,4*s);
+g.fillStyle="#f6d67c";g.fillRect(a-6*s,b-52*s,12*s,14*s);g.strokeStyle="#2b2620";g.lineWidth=2*s;g.strokeRect(a-6*s,b-52*s,12*s,14*s);
+g.fillStyle="#3a332a";g.beginPath();g.moveTo(a-9*s,b-52*s);g.lineTo(a,b-62*s);g.lineTo(a+9*s,b-52*s);g.closePath();g.fill()}
+function fence(g,a,b,s){g.strokeStyle="#6d4c2f";g.lineWidth=3.4*s;g.lineCap="round";
+[-20,-7,7,20].forEach(dx=>{g.beginPath();g.moveTo(a+dx*s,b+4*s-Math.abs(dx)*.14*s);g.lineTo(a+dx*s,b-16*s-Math.abs(dx)*.14*s);g.stroke()});
+g.lineWidth=2.6*s;g.beginPath();g.moveTo(a-24*s,b-11*s);g.lineTo(a+24*s,b-17*s);g.moveTo(a-24*s,b-3*s);g.lineTo(a+24*s,b-9*s);g.stroke()}
+function barrel(g,a,b,s){g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(a,b+4,13*s,5*s,0,0,7);g.fill();
+let gr=g.createLinearGradient(a-11*s,0,a+11*s,0);gr.addColorStop(0,"#5d3d22");gr.addColorStop(.45,"#96683c");gr.addColorStop(1,"#4c3018");g.fillStyle=gr;
+g.beginPath();g.moveTo(a-10*s,b-20*s);g.quadraticCurveTo(a-13*s,b-8*s,a-10*s,b+3*s);g.lineTo(a+10*s,b+3*s);g.quadraticCurveTo(a+13*s,b-8*s,a+10*s,b-20*s);g.closePath();g.fill();
+g.fillStyle="#a97a48";g.beginPath();g.ellipse(a,b-20*s,10*s,4*s,0,0,7);g.fill();g.strokeStyle="#33302c";g.lineWidth=2.4*s;
+[-15,-4].forEach(dy=>{g.beginPath();g.ellipse(a,b+dy*s,11.6*s,4.4*s,0,0,Math.PI);g.stroke()})}
+function bush(g,a,b,s,t){g.fillStyle="rgba(0,0,0,.22)";g.beginPath();g.ellipse(a,b+4,18*s,6*s,0,0,7);g.fill();
+[[0,-13,15],[-12,-7,11],[12,-7,11]].forEach(c=>{let gr=g.createRadialGradient(a+(c[0]-4)*s,b+(c[1]-5)*s,2,a+c[0]*s,b+c[1]*s,c[2]*s);gr.addColorStop(0,"#5da24e");gr.addColorStop(1,"#2c5c2e");g.fillStyle=gr;g.beginPath();g.arc(a+c[0]*s,b+c[1]*s,c[2]*s,0,7);g.fill()});
+g.fillStyle="#e8798a";[[-8,-16],[5,-20],[11,-9],[-2,-8]].forEach(c=>{g.beginPath();g.arc(a+c[0]*s,b+c[1]*s,2.1*s,0,7);g.fill()})}
+function signpost(g,a,b,s){g.fillStyle="rgba(0,0,0,.22)";g.beginPath();g.ellipse(a,b+3,10*s,4*s,0,0,7);g.fill();
+g.fillStyle="#5d3d22";g.fillRect(a-2.4*s,b-34*s,4.8*s,36*s);
+g.fillStyle="#8a6136";g.beginPath();g.moveTo(a-3*s,b-34*s);g.lineTo(a+22*s,b-34*s);g.lineTo(a+28*s,b-29*s);g.lineTo(a+22*s,b-24*s);g.lineTo(a-3*s,b-24*s);g.closePath();g.fill();
+g.fillStyle="#75522e";g.beginPath();g.moveTo(a+3*s,b-22*s);g.lineTo(a-20*s,b-22*s);g.lineTo(a-26*s,b-17*s);g.lineTo(a-20*s,b-12*s);g.lineTo(a+3*s,b-12*s);g.closePath();g.fill();
+g.fillStyle="#f3e2c7";g.font="bold "+Math.round(9*s)+"px sans-serif";g.textAlign="center";g.fillText("諸天",a+11*s,b-26.5*s);g.fillText("中樞",a-10*s,b-14.5*s)}
+function well(g,a,b,s){g.fillStyle="rgba(0,0,0,.28)";g.beginPath();g.ellipse(a,b+8,26*s,9*s,0,0,7);g.fill();
+g.fillStyle="#8d8578";g.beginPath();g.ellipse(a,b,24*s,12*s,0,0,7);g.fill();g.fillStyle="#6f675c";g.fillRect(a-24*s,b,48*s,10*s);
+g.beginPath();g.ellipse(a,b+10*s,24*s,9*s,0,0,Math.PI);g.fill();
+g.fillStyle="#1d2b33";g.beginPath();g.ellipse(a,b-1*s,17*s,8*s,0,0,7);g.fill();g.fillStyle="rgba(125,211,252,.5)";g.beginPath();g.ellipse(a-4*s,b-2*s,8*s,3*s,0,0,7);g.fill();
+g.strokeStyle="#5d3d22";g.lineWidth=4*s;g.beginPath();g.moveTo(a-20*s,b+4*s);g.lineTo(a-20*s,b-34*s);g.moveTo(a+20*s,b+4*s);g.lineTo(a+20*s,b-34*s);g.stroke();
+g.fillStyle="#8a3b2a";g.beginPath();g.moveTo(a-28*s,b-32*s);g.lineTo(a,b-50*s);g.lineTo(a+28*s,b-32*s);g.lineTo(a,b-24*s);g.closePath();g.fill();
+g.strokeStyle="#3a332a";g.lineWidth=1.6*s;g.beginPath();g.moveTo(a,b-30*s);g.lineTo(a,b-12*s);g.stroke();g.fillStyle="#6d4c2f";g.fillRect(a-5*s,b-13*s,10*s,8*s)}
 deco.sort((p,q)=>p.b-q.b).forEach(d=>{
 let decoAsset={tree:[ASSET_PATHS.maps.tree,76,88,42],rock:[ASSET_PATHS.maps.rock,76,57,34],house:[ASSET_PATHS.maps.house,104,91,52],temple:[ASSET_PATHS.maps.temple,110,103,58],portal:[ASSET_PATHS.maps.portal,92,112,48],crystal:[ASSET_PATHS.maps.crystal,78,85,42],pillar:[ASSET_PATHS.maps.pillar,64,96,38],banner:[ASSET_PATHS.maps.banner,64,90,34],farm:[ASSET_PATHS.maps.farm,96,58,28],wall:[ASSET_PATHS.maps.wall,96,64,36]}[d.k];
 if(decoAsset&&assetImage(decoAsset[0])){
@@ -220,17 +266,30 @@ else if(d.k==="pillar"){g.fillStyle="rgba(0,0,0,.3)";g.beginPath();g.ellipse(d.a
 else if(d.k==="banner"){g.fillStyle="#44403c";g.fillRect(d.a-3,d.b-62,6,72);g.fillStyle="#7c2d12";g.fillRect(d.a+3,d.b-62,28,42);g.fillStyle="#fde68a";g.font="bold 15px sans-serif";g.textAlign="center";g.fillText("✦",d.a+17,d.b-36)}
 else if(d.k==="farm"){g.fillStyle="#a16207";g.beginPath();g.ellipse(d.a,d.b,36,17,0,0,7);g.fill();g.strokeStyle="#facc15";g.lineWidth=2;for(let i=-2;i<3;i++){g.beginPath();g.moveTo(d.a+i*12,d.b+8);g.quadraticCurveTo(d.a+i*12+Math.sin(t/300+i)*3,d.b-12,d.a+i*12+5,d.b-20);g.stroke()}}
 else if(d.k==="temple"){house(g,d.a,d.b,d.s,"#0f766e",true);g.fillStyle="#fde68a";g.font="20px sans-serif";g.textAlign="center";g.fillText("✦",d.a,d.b-58)}
+else if(d.k==="lamp")lamp(g,d.a,d.b,d.s,t);else if(d.k==="fence")fence(g,d.a,d.b,d.s);
+else if(d.k==="barrel")barrel(g,d.a,d.b,d.s);else if(d.k==="bush")bush(g,d.a,d.b,d.s,t);
+else if(d.k==="sign")signpost(g,d.a,d.b,d.s);else if(d.k==="well")well(g,d.a,d.b,d.s);
 else if(d.k==="wall"){g.fillStyle="#94a3b8";g.fillRect(d.a-24,d.b-30,48,36);g.fillStyle="#cbd5e1";for(let i=0;i<4;i++)g.fillRect(d.a-24+i*13,d.b-40,9,12);g.strokeStyle="#64748b";g.strokeRect(d.a-24,d.b-30,48,36)}});
 if(S){let ents=[];
 shadows.forEach((s,i)=>{s.x+=Math.sin(t/2400+i*2)*.0016;s.y+=Math.cos(t/2900+i)*.0012;ents.push({y:s.x+s.y,f:()=>person(g,s.x,s.y,["#d97706","#059669","#64748b"][i%3],s.name,.88,t,false,s.style)})});
 let dayBoss={x:4.6,y:-3.4,name:"日王",shape:"dragon",asset:bossAsset(),color:"#b91c1c",belly:"#fecaca",scale:1.15,elem:S.mapElem,sub:"chaos",lv:S.lv,elite:true,hp:100,max:100,labelDy:0};
 layoutMonsters([...monsters,dayBoss]).forEach(m=>ents.push({y:m.x+m.y,f:()=>monster(g,m,t)}));
 ents.push({y:heroPos.x+heroPos.y,f:()=>person(g,heroPos.x,heroPos.y,"#2563eb",heroLabel(),1.05,t,true)});
-ents.sort((p,q)=>p.y-q.y).forEach(e=>e.f());drawFx(g,t);
+ents.sort((p,q)=>p.y-q.y).forEach(e=>e.f());
+if(scene==="field"){g.save();g.globalAlpha=.92;tree(g,iso(-6.4,4.6)[0],iso(-6.4,4.6)[1],1.7,t);tree(g,iso(5.2,5.6)[0],iso(5.2,5.6)[1],1.9,t);bush(g,iso(-1.5,6.2)[0],iso(-1.5,6.2)[1],1.6,t);g.restore()}
+drawFx(g,t);
 floats=floats.filter(f=>t-f.t0<1400);floats.forEach(f=>{let[a,b]=iso(f.x,f.y),age=(t-f.t0)/1400;g.save();g.globalAlpha=1-age;g.font="bold 16px sans-serif";g.textAlign="center";g.strokeStyle="rgba(0,0,0,.65)";g.lineWidth=4;g.strokeText(f.text,a,b-62-age*40);g.fillStyle=f.color;g.fillText(f.text,a,b-62-age*40);g.restore()})}
 g.restore();
 if(cor>35){let fog=g.createLinearGradient(0,H*.35,0,H);fog.addColorStop(0,"rgba(88,28,135,0)");fog.addColorStop(1,`rgba(59,20,80,${clamp((cor-35)/130,0,.5)})`);g.fillStyle=fog;g.fillRect(0,0,W,H);
 g.fillStyle="rgba(216,180,254,.16)";for(let i=0;i<6;i++){let fx2=((i*260+t/55)%(W+300))-150;g.beginPath();g.ellipse(fx2,H*.68+i*22,130,24,0,0,7);g.fill()}}
+/* 小地圖：綠點主角、紅點怪、金點傳送門、白點影子 */
+{let mm=$("minimap");if(mm&&S){let mg=mm.getContext("2d"),mw=mm.width,mh=mm.height;
+mg.fillStyle=scene==="cave"?"#241d18":scene==="tower"?"#2c2740":"#33512e";mg.fillRect(0,0,mw,mh);
+mg.strokeStyle="rgba(255,255,255,.14)";for(let i=1;i<4;i++){mg.beginPath();mg.moveTo(mw*i/4,0);mg.lineTo(mw*i/4,mh);mg.moveTo(0,mh*i/4);mg.lineTo(mw,mh*i/4);mg.stroke()}
+let dot=(x,y,c,r)=>{mg.fillStyle=c;mg.beginPath();mg.arc(clamp((x+7)/14,0,1)*mw,clamp((y+6)/12,0,1)*mh,r,0,7);mg.fill()};
+dot(PORTAL.x,PORTAL.y,"#f3d98b",3.4);shadows.forEach(sh=>dot(sh.x,sh.y,"#e8e2d4",2.2));
+monsters.forEach(m=>dot(m.x,m.y,m.elite?"#ff7043":"#ef5350",m.elite?3:2.4));
+dot(heroPos.x,heroPos.y,"#69f0ae",3.6);mg.strokeStyle="#fff";mg.lineWidth=1.2;mg.beginPath();mg.arc(clamp((heroPos.x+7)/14,0,1)*mw,clamp((heroPos.y+6)/12,0,1)*mh,5,0,7);mg.stroke()}}
 let vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.78);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.34)");g.fillStyle=vg;g.fillRect(0,0,W,H)}
 $("map").onclick=e=>{if(!S)return;let r=e.target.getBoundingClientRect(),mx=(e.clientX-r.left-view.ox)/view.scale,my=(e.clientY-r.top-view.oy)/view.scale;
 let[pa,pb]=iso(PORTAL.x,PORTAL.y);

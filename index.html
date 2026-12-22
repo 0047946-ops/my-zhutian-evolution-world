@@ -41,7 +41,12 @@
 <div class="attr">介面架構參考《放置天堂》（作者：秋玥）之放置玩法骨架，演化系統為 P815R 原創；不使用天堂圖像／名稱／怪物（NCSoft IP）。非營利、不收真現金。</div></aside>
 <section class="page active" id="page-battle">
 <div id="mapBar"><span id="mapTitle">🗺️ 諸天中樞</span><span class="small" id="mapEff"></span></div>
-<div id="mapwrap"><canvas id="map"></canvas><div id="hud"><div id="targetBar">尚未選擇人物</div><div id="statusIcons"></div></div><div id="bossBubble"></div>
+<div id="mapwrap"><canvas id="map"></canvas><div id="portraitHud"><img id="portraitImg" alt="主角"><div class="phBody"><div class="phName"><b id="phName">冒險者</b><span id="phLv">Lv-</span></div>
+<div class="segBar hpSeg"><i id="phHp"></i><em id="phHpTxt">HP -/-</em></div>
+<div class="segBar mpSeg"><i id="phMp"></i><em id="phMpTxt">MP -/-</em></div>
+<div class="segBar expSeg"><i id="phExp"></i><em id="phExpTxt">EXP 0%</em></div></div></div>
+<div id="minimapHud"><div id="minimapTitle">諸天中樞</div><canvas id="minimap" width="104" height="76"></canvas></div>
+<div id="hud"><div id="targetBar">尚未選擇人物</div><div id="statusIcons"></div></div><div id="bossBubble"></div>
 <div id="orbHud"><div class="orb hpOrb"><i id="hpFill"></i><b id="hpText">HP</b></div><div class="orbCore"><span id="orbLv">Lv-</span><small id="orbWl">諸天中樞</small></div><div class="orb mpOrb"><i id="mpFill"></i><b id="mpText">MP</b></div></div><div id="skillbar"></div><div id="mapControls"><button onclick="openWorldMap()">🗺️ 地圖選單</button><button id="portalBtn" onclick="usePortal()" title="點地圖上的諸天中樞傳送門也可以傳送">🌀 傳送門</button><button class="gold" onclick="fightBoss()">👑 挑戰日王</button><button class="alt" onclick="togglePause()" id="pauseBtn">⏸ 暫停</button></div></div>
 <div id="battleLog"><span class="logfilter"><button id="lf-all" class="active" onclick="setLogFilter('all')">全部</button><button id="lf-drop" onclick="setLogFilter('drop')">掉落</button><button id="lf-boss" onclick="setLogFilter('boss')">王怪</button></span> <span class="logtabs"><button id="logtab-combat" class="active" onclick="showLog('combat')">⚔️ 戰鬥</button><button id="logtab-sys" onclick="showLog('sys')">📜 系統／生態</button></span><div id="log"></div></div>
 </section>

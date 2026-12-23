@@ -4,7 +4,7 @@
    Worker 還沒貼程式（Hello World）或 D1 沒綁好時也一樣，不擋遊戲。
    個人碼是雲存檔鑰匙，只送給自己的 Worker；排行榜/聊天/影子顯示創角名字（有稱號帶稱號，不露個人碼）。 */
 const CLOUD_API="https://zhutian-api.0047946.workers.dev";
-let cloudState={online:false,worldLevel:null,ageDays:null,lastChatId:0,ownChatIds:{},chatPrimed:false,lastSync:0,syncTimer:null,leaderboard:[],shadows:[],checked:false,event:null,server:null};
+let cloudState={failStreak:0,online:false,worldLevel:null,ageDays:null,lastChatId:0,ownChatIds:{},chatPrimed:false,lastSync:0,syncTimer:null,leaderboard:[],shadows:[],checked:false,event:null,server:null};
 /* 智慧伺服器世界事件經驗倍率（揮刀經驗吃；連不上=1） */
 function eventExpMul(){return cloudState.online&&cloudState.event?clamp(cloudState.event.exp_mul||1,.5,2):1}
 function cloudName(){if(!S)return "諸天旅人";
@@ -14,10 +14,11 @@ function cloudEsc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/
 function cloudFetch(path,opt){opt=opt||{};let ctl=(typeof AbortController!=="undefined")?new AbortController():null;
  let timer=ctl?setTimeout(()=>ctl.abort(),4500):null;
  let headers=Object.assign({"Content-Type":"application/json"},opt.headers||{});
- return fetch(CLOUD_API+path,Object.assign({},opt,{headers},ctl?{signal:ctl.signal}:{}))
+ return fetch(CLOUD_API+path,Object.assign({keepalive:true,cache:"no-store"},opt,{headers},ctl?{signal:ctl.signal}:{}))
   .then(r=>{if(timer)clearTimeout(timer);return r.json().then(j=>{if(!r.ok||!j||j.ok===false)throw new Error((j&&j.error)||("http_"+r.status));return j})})
   .catch(e=>{if(timer)clearTimeout(timer);throw e})}
 function cloudSetOnline(on,why){let was=cloudState.online;cloudState.online=!!on;cloudState.checked=true;
+ cloudState.failStreak=on?0:Math.min(6,(cloudState.failStreak||0)+1); /* 連線優化：連續失敗退避，輪詢間隔拉長不洗後端 */
  if(on&&!was&&S)log("☁️ 後端已連線（zhutian-api）：排行榜／世界聊天／雲存檔／影子快照生效");
  if(!on&&was&&S)log("☁️ 後端連不上，退回本地模式（遊戲照常，聊天變影子回覆）");
  cloudRenderStatus()}
@@ -122,6 +123,9 @@ function cloudPollChat(){if(!S||cloudState.polling)return Promise.resolve(false)
 /* 啟動：查世界等級＋拉排行榜/影子/聊天，之後每 30 秒輪詢聊天與世界等級（連不上也照輪詢，貼好程式自動連上） */
 function cloudInit(){if(typeof fetch==="undefined")return;
  cloudCheckWorld().then(ok=>{if(ok){cloudRefreshLists();cloudPollChat();if(S)cloudQueueSync()}});
- setInterval(()=>{cloudCheckWorld()},30000);
- setInterval(()=>{if(!document.hidden)cloudPollChat()},8000)} /* 世界聊天 8 秒輪詢，不再等 30 秒才看到別人說話 */
+ let _wN=0,_cN=0;setInterval(()=>{ /* 連線優化：頁面隱藏不輪詢；失敗退避（世界30秒→最長約3分、聊天8秒→最長約64秒），連上立刻恢復 */
+  if(document.hidden)return;_wN++;_cN++;
+  let back=Math.pow(2,cloudState.failStreak||0);
+  if(_wN>=Math.min(6,back)){_wN=0;cloudCheckWorld()}
+  if(_cN>=Math.min(8,back)){_cN=0;cloudPollChat()}},8000)} /* 世界聊天 8 秒輪詢；世界等級約每 32 秒（原 30 秒 setInterval 合併成一條） */
 if(typeof document!=="undefined"){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",cloudInit);else cloudInit()}

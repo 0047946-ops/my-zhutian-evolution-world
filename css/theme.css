@@ -194,9 +194,11 @@ input,select,textarea{background:#0d1018;border:1px solid var(--line);color:#f0e
 #mapControls button small{display:block;font-size:9px;line-height:1.2;font-weight:700}
 #battleLog{flex:none;position:relative;z-index:2}
 
-/* 六世界線加成表（Zhang 追加列出）：手機可橫向捲動，目前線高亮 */
-.wlTableWrap{overflow-x:auto;margin:6px 0}
-.wlTable{border-collapse:collapse;min-width:620px;width:100%;font-size:12px}
+/* 六世界線加成表（Zhang 追加列出；2026-12-23 修拉不到最後）：手機可橫向捲動到最後欄，目前線高亮。
+   容器鎖在卡片寬度內、表格以內容寬展開；render 保留 scrollLeft 且操作期間不重建（core.js）。 */
+#village,#world{min-width:0;max-width:100%}
+.wlTableWrap{overflow-x:auto;overflow-y:hidden;width:100%;max-width:100%;margin:6px 0;padding-bottom:6px;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:thin}
+.wlTable{border-collapse:collapse;min-width:780px;width:max-content;max-width:none;font-size:12px}
 .wlTable th,.wlTable td{border:1px solid #4a3f28;padding:5px 7px;text-align:left;white-space:nowrap}
 .wlTable th{background:#171208;color:#fde68a}
 .wlTable tr.wlCur{background:#3a2c10;color:#fde68a;font-weight:700}

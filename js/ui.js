@@ -16,7 +16,7 @@ $("mapTitle").textContent=currentPlace()==="village"?`🏠 諸天中樞村莊 ·
 $("mapEff").textContent=`效率 經驗${Math.round(perMin(session.exp)*10)}/10分 · 幣${Math.round(perMin(session.coins)*10)}/10分`;
 $("top").innerHTML=`${heroName()} Lv${S.lv}｜遊戲幣 ${S.coins}｜擊殺 ${S.kills}｜世界線 <b>${wl}</b>`;
 $("statusbar").innerHTML=`<b>${heroName()} Lv${S.lv}</b><span class="expwrap"><span class="expbar"><i style="width:${clamp(S.exp/(expNeed(S.lv))*100,0,100)}%"></i></span></span><span>經驗 ${S.exp}/${expNeed(S.lv)}</span><span>🪙 ${S.coins}</span><span>⚔️ 擊殺 ${S.kills}</span><span>📈 每分鐘 經驗 ${perMin(session.exp)}／幣 ${perMin(session.coins)}／擊殺 ${perMin(session.kills)}</span><span>世界線 <b>${wl}</b></span>`;
-{let pi=$("portraitImg");if(pi){let src=characterAsset("hero");let psrc=src.startsWith("data:")?src:src+"?v=20261223w";if(pi.getAttribute("src")!==psrc)pi.src=psrc}
+{let pi=$("portraitImg");if(pi){let src=characterAsset("hero");let psrc=src.startsWith("data:")?src:src+"?v=20261223x";if(pi.getAttribute("src")!==psrc)pi.src=psrc}
 $("phName").textContent=heroName();$("phLv").textContent="Lv"+S.lv;
 let hpP=clamp(S.hp/S.maxhp*100,0,100),mpP=clamp(mpNow/mpMaxV*100,0,100);
 $("phHp").style.width=hpP+"%";$("phHpTxt").textContent=`HP ${Math.ceil(S.hp)} / ${S.maxhp}`+((S.shieldVal||0)>0?`　🛡️${Math.ceil(S.shieldVal)}`:"");
@@ -80,10 +80,10 @@ $("market").innerHTML=!S.graduated?`<span class="warn">先打後商：10級新�
 `<button onclick="marketOpen=!marketOpen;render()">${marketOpen?"收起交易所":"點開交易所全樣"}</button>`+
 (marketOpen?mats.map(m=>`<div>${m} 行情 ${price(m)} <button onclick="trade('${m}',true)">買</button><button onclick="trade('${m}',false)">賣</button></div>`).join("")+'<div class="small">影子攤位、公告連動、我的上架預留；系統補貨錨定價格，無法囤貨壟斷。</div>'
 :`<div>簡易走勢：${mats.map(m=>m+" "+price(m)).join("｜")}</div><div class="small">未點開：簡易走勢圖＋簡單拍賣（點上方展開全樣）</div>`);
-$("village").innerHTML=`繁榮 ${S.prosperity.toFixed(0)}｜腐敗 ${S.corruption.toFixed(0)}｜世界線 ${wl}${S.wlCandidate?`（正往${S.wlCandidate}之線演化，慣性 ${(S.wlCandidateMin/60).toFixed(1)}/8 小時）`:""}｜城牆 ${S.buildings.wall} 農田 ${S.buildings.farm} 神殿 ${S.buildings.temple}<br>`+
+if(!wlTableBusy()){wlTableCapture();$("village").innerHTML=`繁榮 ${S.prosperity.toFixed(0)}｜腐敗 ${S.corruption.toFixed(0)}｜世界線 ${wl}${S.wlCandidate?`（正往${S.wlCandidate}之線演化，慣性 ${(S.wlCandidateMin/60).toFixed(1)}/8 小時）`:""}｜城牆 ${S.buildings.wall} 農田 ${S.buildings.farm} 神殿 ${S.buildings.temple}<br>`+
 (wl==="光"?"村民擺攤、孩童奔跑、農田豐收，村莊熱鬧。":S.corruption>60?"村民閉門躲避，只剩哨塔燈光，氣氛緊張。":"村民日常耕作巡邏，偶爾談起明日地圖演化。")+
 `<br><span class="small">🌍 生態報告：${wlEffectText(wl)}（精英比例 ${Math.round(wlEffect(wl).elite*100)}%）</span><br><span class="small">${bossStatusText()}</span>`+wlTableHtml();
-$("world").innerHTML=`目前：${S.inWorld?"預設世界「"+curWorld().name+"」":currentPlace()==="village"?"🏠 諸天中樞村莊（傳送門在這裡）":"練功地圖「"+MAPS[S.map].name+"」"}｜${curWorld().name}聲望 <b>${worldRepOf(curWorld().id)}</b>（各世界獨立）<br><span class="small">聲望解鎖：${S.rep>=30?"✅":"🔒"}30 世界商店　${S.rep>=100?"✅":"🔒"}100 勢力委託（每日7件・獎勵15）　${S.rep>=200?"✅":"🔒"}200 居民信任（委託/商店八折）　${S.rep>=400?"✅":"🔒"}400 世界貴賓（每日10件・獎勵20）<br>創作收益欄位：${S.creatorRevenue}（預留）｜任務PvP影子版：對手 ${S.taskPvp.shadowTeam}，最佳成績 ${S.taskPvp.best}（預留，不強制PvP）</span>`+wlTableHtml();
+$("world").innerHTML=`目前：${S.inWorld?"預設世界「"+curWorld().name+"」":currentPlace()==="village"?"🏠 諸天中樞村莊（傳送門在這裡）":"練功地圖「"+MAPS[S.map].name+"」"}｜${curWorld().name}聲望 <b>${worldRepOf(curWorld().id)}</b>（各世界獨立）<br><span class="small">聲望解鎖：${S.rep>=30?"✅":"🔒"}30 世界商店　${S.rep>=100?"✅":"🔒"}100 勢力委託（每日7件・獎勵15）　${S.rep>=200?"✅":"🔒"}200 居民信任（委託/商店八折）　${S.rep>=400?"✅":"🔒"}400 世界貴賓（每日10件・獎勵20）<br>創作收益欄位：${S.creatorRevenue}（預留）｜任務PvP影子版：對手 ${S.taskPvp.shadowTeam}，最佳成績 ${S.taskPvp.best}（預留，不強制PvP）</span>`+wlTableHtml();wlTableRestore()}
 {let q=ensureRepQuest(),cd=Math.ceil((q.cooldownUntil-Date.now())/60000),html=`<h4>📜 居民委託（完成才給聲望）</h4><div class="small">今日完成 ${q.done}/${repDailyCap()} 件 · 每件獎勵聲望+${repReward()} · 完成後冷卻30分鐘</div>`;
 if(q.active){let c=q.active,ready=c.type==="kill"?(c.progress||0)>=c.need:c.type==="mat"?(S.bag[c.mat]||0)>=c.need:S.coins>=c.need;
 html+=`<div class="tile"><b>${commissionText(c)}</b><br><span class="small">${c.desc}</span><br><button class="gold" onclick="completeCommission()">${ready?"✅ 交付委託，領聲望+"+repReward():"交付委託（條件未達成）"}</button><button class="alt" onclick="abandonCommission()">放棄（冷卻10分鐘）</button></div>`}

@@ -125,7 +125,7 @@ function setPowersave(v){if(!S)return;S.auto.powersave=!!v;log(v?"省電模式�
 function code(){return "P815-"+Math.random().toString(36).slice(2,10).toUpperCase()}
 function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a[i]<16){a[i]++;left--}}return a}
 function fresh(bl){let st=bl?blind():Array(6).fill(10);return {v:1,personal:code(),blind:bl,visualMode:visualMode(),stats:st,free:0,lv:1,exp:0,coins:50,hp:100,maxhp:100,shieldVal:0,kills:0,map:0,paused:false,
-skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
+skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,evoPressure:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
 bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:{"諸天特產·星砂":0},collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}},
 corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
 rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},inWorld:false,atVillage:true,mapVersion:2,auto:{healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞村莊。點「地圖選單」去練功地圖打怪，或用村莊傳送門前往星砂玄幻界。"],chronicle:[]}}
@@ -140,7 +140,7 @@ function normalizeSave(data){let out=Object.assign(fresh(false),data);out.equip=
 out.elem=Object.assign(Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),data.elem);
 out.bag=Object.assign(Object.assign({"木材":0},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),data.bag);
 out.auto=Object.assign({healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},data.auto);
-out.shieldVal=clamp(+out.shieldVal||0,0,Math.round(out.maxhp*.25+(out.stats[3]||10)*2+out.equip.shield*3));if(!out.fusions)out.fusions=out.fusion?[out.fusion]:[];if(!out.offHist)out.offHist=[];if(!out.sysLog)out.sysLog=[];
+out.shieldVal=clamp(+out.shieldVal||0,0,Math.round(out.maxhp*.25+(out.stats[3]||10)*2+equipBonus(out.equip.shield,3)));out.evoPressure=clamp(+out.evoPressure||0,0,1); /* 舊存檔無反演化壓力欄位，自動補0 */if(!out.fusions)out.fusions=out.fusion?[out.fusion]:[];if(!out.offHist)out.offHist=[];if(!out.sysLog)out.sysLog=[];
 if(data.mapVersion!==2){out.map=[0,3,6][data.map]||0;out.mapVersion=2;out.mapElem=MAPS[out.map].elem}
 if(!MAPS[out.map])out.map=0;
 if(data.atVillage===undefined)out.atVillage=false; /* 舊存檔維持原本練功地圖，不擅自把掛機中的人拉回村莊 */
@@ -187,10 +187,26 @@ if(/畢業|升級|建成|公告|離線結算|學會|融合/.test(m))toast(m.leng
    數字不爆炸、時間遞增但不64年。離線經驗同走 expGainMul，同步適用，不另開後門。 */
 function expNeed(lv){if(lv>=50)return 12800000;if(lv<=10)return lv*100;let seg=Math.floor((lv-1)/10);return Math.round(lv*100*40*Math.pow(4,seg-1))}
 function expGainMul(lv){if(lv<=60)return 1;return Math.pow(.5,Math.floor((lv-61)/10)+1)}
-function atk(){return 8+S.stats[0]*1.2+S.equip.weapon*2+S.equip.acc*.8+Object.values(S.elem).reduce((a,b)=>a+b,0)*.15+(S.graduated?0:6)}
-function def(){return 2+S.stats[1]*.5+S.equip.armor*1.5+S.equip.shield*1.2}
+/* 三條並行（Zhang 2026-12-23 拍板，治「武器越強殺越快、成長越快」正回饋）：
+   ①裝備門檻陡升 equipNeedAt：+10前維持舊節奏（新手有感），之後二次陡升，
+     全+50約11.5萬隻擊殺（炎塔20隻/分約96小時），+50後更陡、明顯放慢。
+   ②怪物反演化變厚 evoPressure：殺越快壓力越高，新生怪血量與防禦（減傷）跟著長，
+     停打/回村壓力以約10分鐘時間常數衰減；壓力存檔、離線同樣累積衰減。
+   ③裝備邊際遞減 equipBonus：+10前每+1全額（Zhang現有+7不被砍），之後對數遞減，
+     武器+50攻擊加成約68（舊100）、+100約96（舊200），數字仍往上但追不上怪演化。 */
+function equipNeedAt(x){x=Math.max(0,x||0);return Math.round(12+4*x+2.43*Math.pow(Math.max(0,x-10),2))}
+function equipNeed(){return equipNeedAt(Math.max(...Object.values(S.equip)))}
+function equipBonus(v,per){v=Math.max(0,v||0);return v<=10?per*v:per*10+per*25*Math.log(1+(v-10)/25)}
+function evoPressure(){return clamp((S&&S.evoPressure)||0,0,1)}
+function evoHpMul(){return 1+.6*evoPressure()}
+function evoDefRed(){return .25*evoPressure()}
+function gainEvo(kills){if(!S)return;S.evoPressure=1-(1-evoPressure())*Math.exp(-.004*Math.max(0,kills||0))}
+function decayEvo(minutes){if(!S)return;S.evoPressure=evoPressure()*Math.exp(-Math.max(0,minutes||0)/10)}
+function evoText(){let p=evoPressure();return p<.03?"":`🧬 反演化 血+${Math.round((evoHpMul()-1)*100)}% 防${Math.round(evoDefRed()*100)}%`}
+function atk(){return 8+S.stats[0]*1.2+equipBonus(S.equip.weapon,2)+equipBonus(S.equip.acc,.8)+Object.values(S.elem).reduce((a,b)=>a+b,0)*.15+(S.graduated?0:6)}
+function def(){return 2+S.stats[1]*.5+equipBonus(S.equip.armor,1.5)+equipBonus(S.equip.shield,1.2)}
 /* 真護盾值（Zhang：護盾要真的）：上限隨生命上限/精神/盾牌強化成長，傷害先扣護盾再扣生命 */
-function shieldMax(){return Math.round(S.maxhp*.25+(S.stats[3]||10)*2+S.equip.shield*3)}
+function shieldMax(){return Math.round(S.maxhp*.25+(S.stats[3]||10)*2+equipBonus(S.equip.shield,3))}
 /* 世界線慣性（Zhang：一個下午跑過重生/混沌/光太快）：
    腐敗/繁榮只決定「候選線」，候選須持續累積 8 小時遊戲時間（在線+離線）才正式切線；
    中途回到原線或改向其他線，累積歸零。一個人練功一天通常 0–1 次切線。 */

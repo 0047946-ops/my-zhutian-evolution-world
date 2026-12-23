@@ -1,0 +1,15 @@
+# 《我的諸天演化世界》後端 Worker（Cloudflare Workers Builds 連 GitHub 部署）
+# Cloudflare 連接儲存庫時 Path 設 /worker，Deploy command 用 npx wrangler deploy。
+name = "zhutian-api"
+main = "zhutian-api.js"
+compatibility_date = "2026-12-23"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zhutian-db"
+# database_id 未知，先用 placeholder 說明、不要啟用假 ID（啟用假 ID 部署會失敗）：
+# database_id = "REPLACE_WITH_ZHUTIAN_DB_DATABASE_ID"
+# 省略 database_id 時 Wrangler 會嘗試自動佈建 D1 綁定；
+# Zhang 已在 Cloudflare 後台把 DB 綁到 zhutian-db。
+# 若部署失敗、或自動佈建出另一顆資料庫，請到 Cloudflare → Storage & databases
+# → D1 → zhutian-db 複製真正的 Database ID，取消上一行註解並換成真 ID 後再部署。

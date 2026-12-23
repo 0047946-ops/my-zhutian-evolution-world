@@ -145,7 +145,7 @@ month:{label:"月王",icon:"👑",hits:85,dmgPct:.072,scale:1.52,period:"本月"
 year:{label:"年王",icon:"👑",hits:130,dmgPct:.088,scale:1.65,period:"今年",next:"明年",coins:10000,expK:300}};
 function isoWeekKey(d){d=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));let day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-day);let y0=new Date(Date.UTC(d.getUTCFullYear(),0,1));return d.getUTCFullYear()+"-W"+String(Math.ceil(((d-y0)/86400000+1)/7)).padStart(2,"0")}
 function bossKeys(now){now=now||new Date();return{week:isoWeekKey(now),month:now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"),year:String(now.getFullYear())}}
-function ensureBossCycles(){if(!S)return;if(!S.bossCycle)S.bossCycle={weekKey:"",monthKey:"",yearKey:"",weekDone:"",monthDone:"",yearDone:"",weekLadder:0,monthLadder:0,yearLadder:0};
+function ensureBossCycles(){if(!S)return;if(!S.bossCycle)S.bossCycle={weekKey:"",monthKey:"",yearKey:"",weekDone:"",monthDone:"",yearDone:"",weekDoneDate:"",monthDoneDate:"",yearDoneDate:"",weekLadder:0,monthLadder:0,yearLadder:0};["weekDoneDate","monthDoneDate","yearDoneDate"].forEach(k=>{if(S.bossCycle[k]===undefined)S.bossCycle[k]=""});
 if(!S.bossTierStats)S.bossTierStats={week:{wins:0,losses:0},month:{wins:0,losses:0},year:{wins:0,losses:0}};
 let k=bossKeys(),c=S.bossCycle;
 if(c.weekKey&&c.weekKey!==k.week){S.week={wins:0,losses:0,maxLadder:S.bossLadder}} /* 新的一週：週累積歸零，最高階梯從目前階梯起算 */
@@ -154,20 +154,64 @@ if(c.yearKey&&c.yearKey!==k.year)S.yearAcc=0;
 c.weekKey=k.week;c.monthKey=k.month;c.yearKey=k.year;return k}
 function bossDoneKey(tier){let k=ensureBossCycles();return tier==="day"?new Date().toDateString():k[tier]}
 function bossAlreadyDone(tier){ensureBossCycles();return tier==="day"?S.lastBossDay===bossDoneKey(tier):S.bossCycle[tier+"Done"]===bossDoneKey(tier)}
+
+/* 王挑戰時序（Zhang 2026-12-23 定案）：週王第七天（週日）日王打完後才能點；
+   月王當月最後一天、且本月週王打完後才能點；年王最後一個月最後一日（12/31）
+   依序連打四王：日王→週王→月王→年王（12/31 週王不受第七天限制，但須當日日王先打完，
+   且就算本週週日已打過週王，年底連打仍可再打一次當日週王）。
+   「打完」含勝敗（階梯照勝負走）；王還在場上未打完不算。 */
+function bossDateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function isYearEndDay(now){return now.getMonth()===11&&now.getDate()===31}
+function bossGate(tier,now){now=now||new Date();ensureBossCycles();let c=S.bossCycle,act=activeBoss(),today=bossDateKey(now);
+if(tier==="day")return bossAlreadyDone("day")?{open:false,short:"已挑戰",reason:"今日日王已挑戰，明天再來"}:{open:true,short:"",reason:"可挑戰"};
+/* 12/31 連打四王：週王當日專屬開放（打完當日週王者視為已挑戰，進月王） */
+if(tier==="week"&&isYearEndDay(now)){
+if(c.weekDoneDate===today)return{open:false,short:"已挑戰",reason:"年底連打週王已打完，接著打月王"};
+if(S.lastBossDay!==now.toDateString())return{open:false,short:"先打日王",reason:"年底最後一日依序連打四王：日王→週王→月王→年王，先打完今日日王"};
+if(act&&act.bossTier==="day")return{open:false,short:"日王未打完",reason:"日王還在場上，打完後週王才能點"};
+return{open:true,short:"年底連打",reason:"年底連打四王：日王已打完，週王可挑戰"}}
+if(bossAlreadyDone(tier))return{open:false,short:"已挑戰",reason:BOSS_TIERS[tier].period+BOSS_TIERS[tier].label+"已挑戰，"+BOSS_TIERS[tier].next+"再來"};
+if(tier==="week"){let dow=now.getDay()||7; /* 週一=1 … 週日=7（第七天） */
+if(dow!==7)return{open:false,short:"第七天開放",reason:"週王第七天（週日）日王打完後才能點，今天是第"+dow+"天"};
+if(S.lastBossDay!==now.toDateString())return{open:false,short:"先打日王",reason:"週王要第七天日王打完後才能點，先打完今日日王"};
+if(act&&act.bossTier==="day")return{open:false,short:"日王未打完",reason:"日王還在場上，打完後週王才能點"};
+return{open:true,short:"",reason:"第七天日王已打完，週王可挑戰"}}
+if(tier==="month"){let last=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+if(now.getDate()!==last)return{open:false,short:"月底開放",reason:"月王當月最後一天（"+(now.getMonth()+1)+"/"+last+"）週王打完後才能點"};
+if(isYearEndDay(now)){ /* 年底連打：月王須當日週王打完後 */
+if(c.weekDoneDate!==today)return{open:false,short:"先打週王",reason:"年底連打四王：日王→週王→月王→年王，先打完今日週王"};
+if(act&&act.bossTier==="week")return{open:false,short:"週王未打完",reason:"週王還在場上，打完後月王才能點"};
+return{open:true,short:"年底連打",reason:"年底連打四王：週王已打完，月王可挑戰"}}
+let ym=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+let prevSun=new Date(now);prevSun.setDate(now.getDate()-(now.getDay()%7)); /* 本月最後一個週日 */
+let weekDone=(c.weekDoneDate&&c.weekDoneDate.startsWith(ym))||(!c.weekDoneDate&&c.weekDone&&c.weekDone===isoWeekKey(prevSun));
+if(!weekDone)return{open:false,short:"先打週王",reason:"月王要當月最後一天週王打完後才能點，本月週王尚未打完"};
+if(act&&act.bossTier==="week")return{open:false,short:"週王未打完",reason:"週王還在場上，打完後月王才能點"};
+return{open:true,short:"",reason:"當月最後一天且週王已打完，月王可挑戰"}}
+/* year */
+if(!isYearEndDay(now))return{open:false,short:"12/31開放",reason:"年王最後一個月最後一日（12/31）依序連打四王：日王→週王→月王→年王"};
+if(!(c.monthDoneDate===today||(!c.monthDoneDate&&c.monthDone===now.getFullYear()+"-12")))return{open:false,short:"先打月王",reason:"年底連打四王：日王→週王→月王→年王，先打完今日月王"};
+if(act&&act.bossTier==="month")return{open:false,short:"月王未打完",reason:"月王還在場上，打完後年王才能點"};
+return{open:true,short:"年底連打",reason:"年底連打四王：月王已打完，年王可挑戰"}}
+function updateBossButtons(){if(!S||typeof document==="undefined")return;["day","week","month","year"].forEach(t=>{let b=document.getElementById("bossBtn-"+t);if(!b)return;let g=bossGate(t);
+b.classList.toggle("bossLocked",!g.open);b.setAttribute("aria-disabled",g.open?"false":"true");b.title=g.reason;
+b.innerHTML=(g.open?"👑 ":"🔒 ")+BOSS_TIERS[t].label+(g.short?"<small>"+g.short+"</small>":"")})}
 function bossLadderFactor(tier){ensureBossCycles();
 if(tier==="day")return clamp(1+S.bossLadder*.06+S.corruption/500,.7,2.2);
 if(tier==="week")return clamp(1+S.week.maxLadder*.05+(S.week.wins-S.week.losses)*.03+S.bossCycle.weekLadder*.06,.75,2.4);
 if(tier==="month")return clamp(1+clamp(S.monthAcc,-20,60)*.015+S.bossCycle.monthLadder*.07,.75,2.6);
 return clamp(1+clamp(S.yearAcc,-30,120)*.01+S.bossCycle.yearLadder*.08,.7,3)}
-function bossStatusText(){ensureBossCycles();let f=t=>bossAlreadyDone(t)?"已挑戰":("可挑戰·強度×"+bossLadderFactor(t).toFixed(2));
+function bossStatusText(){ensureBossCycles();let f=t=>{let g=bossGate(t);return g.open?("可挑戰·強度×"+bossLadderFactor(t).toFixed(2)):("🔒"+g.reason)};
 return "👑 日王階梯"+S.bossLadder+"（勝"+S.bossWins+"/敗"+S.bossLosses+"，"+f("day")+"）｜週王"+f("week")+"（本週勝"+S.week.wins+"敗"+S.week.losses+"最高階梯"+S.week.maxLadder+"）｜月王"+f("month")+"（月累積"+S.monthAcc+"）｜年王"+f("year")+"（年累積"+S.yearAcc+"，年王是這一年的鏡子）"}
 function activeBoss(){return monsters.find(m=>m.isBoss&&m.hp>0)||null}
 function fightBoss(tier){tier=BOSS_TIERS[tier]?tier:"day";if(!S)return;let B=BOSS_TIERS[tier];ensureBossCycles();
 if(currentPlace()==="village"){toast("🏠 村莊裡沒有"+B.label+"，先去地圖選單選練功地圖");log(B.label+"在練功地圖等你：先離開村莊前往野外／洞穴／塔再挑戰");render();return}
 if(activeBoss()){toast("👑 "+activeBoss().name+"還在場上，先打完這一場");return}
-if(bossAlreadyDone(tier)){log(B.period+B.label+"已挑戰；"+B.next+"再來，王記得你。");toast(B.period+B.label+"已挑戰，"+B.next+"再來");render();return}
+let yearEndChain=tier==="week"&&isYearEndDay(new Date())&&S.bossCycle.weekDoneDate!==bossDateKey(new Date());
+if(bossAlreadyDone(tier)&&!yearEndChain){log(B.period+B.label+"已挑戰；"+B.next+"再來，王記得你。");toast(B.period+B.label+"已挑戰，"+B.next+"再來");render();return}
+let gate=bossGate(tier);if(!gate.open){log("🔒 "+gate.reason);toast("🔒 "+gate.reason);render();return}
 /* 開打即記次（防逃跑刷王）：打輸/逃跑都算，階梯降、王下次弱一點 */
-if(tier==="day")S.lastBossDay=bossDoneKey(tier);else S.bossCycle[tier+"Done"]=bossDoneKey(tier);
+if(tier==="day")S.lastBossDay=bossDoneKey(tier);else{S.bossCycle[tier+"Done"]=bossDoneKey(tier);S.bossCycle[tier+"DoneDate"]=bossDateKey(new Date())}
 let lf=bossLadderFactor(tier),sc=autoScale(),defs0=monsterDefenses(S.lv,"tower"),scDef=autoScaleDef();
 let subKeys=Object.keys(ELEMS).filter(k=>k!==S.mapElem);
 let boss={x:clamp(heroPos.x+2.6,-5,5),y:clamp(heroPos.y-1.2,-4,4),tx:heroPos.x+2.6,ty:heroPos.y-1.2,

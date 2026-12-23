@@ -1,11 +1,11 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
 <title>我的諸天演化世界 V0.1</title>
-<link rel="stylesheet" href="css/base.css?v=20261223h">
-<link rel="stylesheet" href="css/screens.css?v=20261223h">
-<link rel="stylesheet" href="css/editor.css?v=20261223h">
-<link rel="stylesheet" href="css/ui.css?v=20261223h">
-<link rel="stylesheet" href="css/responsive.css?v=20261223h">
-<link rel="stylesheet" href="css/theme.css?v=20261223h">
+<link rel="stylesheet" href="css/base.css?v=20261223i">
+<link rel="stylesheet" href="css/screens.css?v=20261223i">
+<link rel="stylesheet" href="css/editor.css?v=20261223i">
+<link rel="stylesheet" href="css/ui.css?v=20261223i">
+<link rel="stylesheet" href="css/responsive.css?v=20261223i">
+<link rel="stylesheet" href="css/theme.css?v=20261223i">
 </head><body>
 <div id="titleScreen"><div class="titleCard"><div class="crest">🌌</div><h1>我的諸天演化世界</h1>
 <div class="motto">什麼都能應付，但什麼都應付不完。<br>沒人知道結局是什麼。<br>玩家以為自己是作者，沒想到世界也是作者。</div>
@@ -16,8 +16,8 @@
 </div>
 <div class="visualModeBox"><div class="visualModeTitle">🎭 遊玩模式（自己選，隨時可換）</div>
 <div class="visualModeBtns">
-<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261223h" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
-<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261223h" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
+<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261223i" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
+<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261223i" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
 </div><div class="small">只換人物／怪物圖檔，數值、存檔與進度完全不變；選擇會記住。</div></div>
 <div id="titleProgress" class="small" style="margin-top:14px"></div>
 <div id="readPanel" class="hidden"><b>讀取進度</b><div id="readSummary" class="small" style="margin:7px 0"></div>
@@ -49,9 +49,9 @@
 <div id="hud"><div id="targetBar">尚未選擇人物</div><div id="statusIcons"></div></div><div id="bossBubble"></div>
 <div id="joystick"><div id="joyKnob">移動</div><i class="joyArrow jaU">▲</i><i class="joyArrow jaD">▼</i><i class="joyArrow jaL">◀</i><i class="joyArrow jaR">▶</i></div>
 <div id="actionBtns"><div id="skillBtns"></div><button id="potionBtn" onclick="usePotion()" title="喝紅水回復">🧪<small id="potionN">×10</small></button><button id="attackBtn" onclick="attackNow()" title="立即攻擊目前目標">⚔️<span>攻擊</span></button></div>
-<div id="mapControls"><button onclick="openWorldMap()">🗺️ 地圖選單</button><button id="portalBtn" onclick="usePortal()" title="點地圖上的諸天中樞傳送門也可以傳送">🌀 傳送門</button><button class="gold" onclick="fightBoss('day')">👑 日王</button><button class="gold" onclick="fightBoss('week')">👑 週王</button><button class="gold" onclick="fightBoss('month')">👑 月王</button><button class="gold" onclick="fightBoss('year')">👑 年王</button><button class="alt" onclick="togglePause()" id="pauseBtn">⏸ 暫停</button></div></div>
+<div id="mapControls"><button onclick="openWorldMap()">🗺️ 地圖選單</button><button id="portalBtn" onclick="usePortal()" title="點地圖上的諸天中樞傳送門也可以傳送">🌀 傳送門</button><button class="gold" id="bossBtn-day" onclick="fightBoss('day')">👑 日王</button><button class="gold" id="bossBtn-week" onclick="fightBoss('week')">👑 週王</button><button class="gold" id="bossBtn-month" onclick="fightBoss('month')">👑 月王</button><button class="gold" id="bossBtn-year" onclick="fightBoss('year')">👑 年王</button><button class="alt" onclick="togglePause()" id="pauseBtn">⏸ 暫停</button></div></div>
 <div id="npcDialog" class="hidden"><div class="npcCard"><b id="npcName">NPC</b><p id="npcText"></p><div id="npcBtns"></div></div></div>
-<div id="battleLog"><div id="msgPanel"><div class="logHead"><span class="logfilter"><button id="lf-all" class="active" onclick="setLogFilter('all')">全部</button><button id="lf-drop" onclick="setLogFilter('drop')">掉落</button><button id="lf-boss" onclick="setLogFilter('boss')">王怪</button></span><span class="logtabs"><button id="logtab-combat" class="active" onclick="showLog('combat')">戰鬥</button><button id="logtab-sys" onclick="showLog('sys')">系統</button></span></div><div id="log"></div><div id="chatRow"><span id="chatChan">世界</span><input id="chatInput" placeholder="輸入訊息…" maxlength="60" onkeydown="if(event.key==='Enter')sendChat()"><button onclick="sendChat()">送出</button></div></div><div id="quickBar" aria-label="快捷欄"><button onclick="openWorldMap()"><span>🗺️</span>地圖</button><button onclick="showPage('world')"><span>🌀</span>世界</button><button onclick="goVillage()"><span>🏡</span>村莊</button><button onclick="fightBoss('day')"><span>👑</span>日王</button><button onclick="showPage('bag')"><span>🎒</span>背包</button><button onclick="showPage('market')"><span>🏪</span>交易所</button><button onclick="showPage('shop')"><span>🛍️</span>商城</button><button onclick="showPage('settings')"><span>⚙️</span>設定</button></div></div>
+<div id="battleLog" style="display:flex;flex-direction:row;flex:none;height:116px;max-height:116px;overflow:hidden;gap:6px"><div id="msgPanel" style="flex:1 1 55%;min-width:0;display:flex;flex-direction:column"><div class="logHead"><span class="logfilter"><button id="lf-all" class="active" onclick="setLogFilter('all')">全部</button><button id="lf-drop" onclick="setLogFilter('drop')">掉落</button><button id="lf-boss" onclick="setLogFilter('boss')">王怪</button></span><span class="logtabs"><button id="logtab-combat" class="active" onclick="showLog('combat')">戰鬥</button><button id="logtab-sys" onclick="showLog('sys')">系統</button></span></div><div id="log"></div><div id="chatRow"><span id="chatChan">世界</span><input id="chatInput" placeholder="輸入訊息…" maxlength="60" onkeydown="if(event.key==='Enter')sendChat()"><button onclick="sendChat()">送出</button></div></div><div id="quickBar" aria-label="快捷欄" style="flex:1 1 45%;min-width:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;gap:5px"><button style="margin:0;padding:2px 1px;font-size:10.5px;line-height:1.15" onclick="openWorldMap()"><span>🗺️</span>地圖</button><button style="margin:0;padding:2px 1px;font-size:10.5px;line-height:1.15" onclick="showPage('world')"><span>🌀</span>世界</button><button style="margin:0;padding:2px 1px;font-size:10.5px;line-height:1.15" onclick="goVillage()"><span>🏡</span>村莊</button><button style="margin:0;padding:2px 1px;font-size:10.5px;line-height:1.15" onclick="fightBoss('day')"><span>👑</span>日王</button><button style="margin:0;padding:2px 1px;font-size:10.5px;line-height:1.15" onclick="showPage('bag')"><span>🎒</span>背包</button><button style="margin:0;padding:2px 1px;font-size:10.5px;line-height:1.15" onclick="showPage('market')"><span>🏪</span>交易所</button><button style="margin:0;padding:2px 1px;font-size:10.5px;line-height:1.15" onclick="showPage('shop')"><span>🛍️</span>商城</button><button style="margin:0;padding:2px 1px;font-size:10.5px;line-height:1.15" onclick="showPage('settings')"><span>⚙️</span>設定</button></div></div>
 </section>
 <div id="rightcol">
 <section class="page" id="page-hero">
@@ -165,8 +165,8 @@
 <div class="small">你定門檻，系統自動執行；不賣裝備、不賣特產。音效用右上角 🔊 開關。</div></div>
 <div class="card"><h3>🎭 遊玩模式</h3>
 <div class="visualModeBtns">
-<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261223h" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
-<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261223h" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
+<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261223i" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
+<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261223i" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
 </div><div class="small">目前：<b id="visualModeNow">Q 版偏精緻</b>。切換即時生效，只換人物／怪物圖檔（assets/q 與 assets/normal 兩套），數值、存檔與進度不變；標題畫面也能選，選擇會記在存檔裡。</div></div>
 <div class="card"><h3>🌙 離線掛機歷史（最近 5 筆）</h3><div id="offHist" class="small">尚無離線結算紀錄。關掉瀏覽器也會結算（上限 12 小時），撐不住會撤退、只結算到撤退前。</div></div>
 <div class="card"><h3>📜 關於</h3><div class="small">《我的諸天演化世界》以《放置天堂》（秋玥）驗證過的介面骨架／放置玩法／離線掛機為地基，套上 P815R 演化系統（世界線、腐敗度、日王階梯、屬性疊加融合、裝備擊殺成長、公告演化、影子交易所、玩家世界、編輯器）。介面架構參考放置天堂（秋玥）；天堂圖像／名稱／怪物名不使用，皆為諸天中樞原創。非營利、不收真現金。舊存檔直接相容，新欄位自動補齊。</div></div>
@@ -189,14 +189,14 @@
 <button data-page="editor" onclick="showPage('editor',this)"><span class="ic">🛠️</span>編輯器</button>
 <button data-page="settings" onclick="showPage('settings',this)"><span class="ic">⚙️</span>設定</button>
 </nav>
-<script src="js/data.js?v=20261223h"></script>
-<script src="js/art-data.js?v=20261223h"></script>
-<script src="js/hero-anim-data.js?v=20261223h"></script>
-<script src="js/assets.js?v=20261223h"></script>
-<script src="js/core.js?v=20261223h"></script>
-<script src="js/battle.js?v=20261223h"></script>
-<script src="js/shop.js?v=20261223h"></script>
-<script src="js/editor.js?v=20261223h"></script>
-<script src="js/render.js?v=20261223h"></script>
-<script src="js/ui.js?v=20261223h"></script>
+<script src="js/data.js?v=20261223i"></script>
+<script src="js/art-data.js?v=20261223i"></script>
+<script src="js/hero-anim-data.js?v=20261223i"></script>
+<script src="js/assets.js?v=20261223i"></script>
+<script src="js/core.js?v=20261223i"></script>
+<script src="js/battle.js?v=20261223i"></script>
+<script src="js/shop.js?v=20261223i"></script>
+<script src="js/editor.js?v=20261223i"></script>
+<script src="js/render.js?v=20261223i"></script>
+<script src="js/ui.js?v=20261223i"></script>
 </body></html>

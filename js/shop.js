@@ -86,7 +86,7 @@ burst(heroPos.x,heroPos.y,"#4ade80",24);beep(880,.15,"triangle",.06);
 log("🛍️ 商城啟用練級道具："+b.icon+" "+b.name+"（-"+price+"幣，剩 "+S.coins+"，今日第 "+used[b.kind]+"/"+BOOST_DAILY_CAP+" 次；剩餘約 "+boostRemainMin(b.kind)+" 分鐘，只扣線上時間、離線停表不吃）");
 toast(b.icon+" "+b.name+" 已啟用（今日 "+used[b.kind]+"/"+BOOST_DAILY_CAP+"）");save()}
 function heroTitle(){let t=S&&equippedItem("title");return t&&t.id!=="title-none"?t.name:""}
-function heroLabel(){let t=heroTitle();return (t?"【"+t+"】":"")+"你 Lv"+(S?S.lv:1)}
+function heroLabel(){let t=heroTitle();return (t?"【"+t+"】":"")+heroName()+" Lv"+(S?S.lv:1)}
 function fxColors(){let f=S&&equippedItem("fx");return f?[f.color,f.color2||f.color]:["#38bdf8","#c084fc"]}
 /* 人物外觀實際繪製：光環在身後、配件在身前（Canvas，圖檔載入與否都看得到） */
 function drawHeroCosmetic(g,a,b,scale,t,behind){if(!S)return;

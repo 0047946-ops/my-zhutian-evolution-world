@@ -144,8 +144,20 @@ function setAutoKeep(v){if(!S)return;S.auto.keep=clamp(+v||0,0,99);save()}
 function setAutoBoss(v){if(!S)return;S.auto.autoBoss=!!v;log(v?"自動挑戰日王已開：每天自動打一次，王記得你":"自動挑戰日王已關");save()}
 function setPowersave(v){if(!S)return;S.auto.powersave=!!v;log(v?"省電模式開：粒子與刷新減少，收益不變":"省電模式關");save()}
 function code(){return "P815-"+Math.random().toString(36).slice(2,10).toUpperCase()}
+/* 創角取名字（Zhang 2026-12-23）：名字存 S.name（最多12字、去標籤字元），
+   排行榜/世界聊天/影子快照顯示名字（有稱號帶稱號）；人物頁可改名，改名立即同步後端。
+   舊存檔無名字欄位：顯示「諸天旅人」，人物頁取名後同步，不強制擋遊戲。 */
+function cleanHeroName(v){return String(v==null?"":v).replace(/[<>&"'`\\]/g,"").replace(/\s+/g," ").trim().slice(0,12)}
+function randomHeroName(){let a=["星塵","夜航","裂隙","晨光","玄砂","蒼嵐","曜月","霧島","長風","歸墟","青冥","燼火"],b=["旅人","劍客","守望者","演化者","行者","拾光人","觀星者","拓荒者"];return a[Math.floor(Math.random()*a.length)]+b[Math.floor(Math.random()*b.length)]}
+function heroName(){let n=S&&cleanHeroName(S.name);return n||"諸天旅人"}
+function fillRandomHeroName(id){let el=typeof document!=="undefined"&&document.getElementById(id);if(el){el.value=randomHeroName();el.focus()}}
+function renameHero(){if(!S)return;let el=document.getElementById("renameInput"),n=cleanHeroName(el&&el.value);
+if(!n){toast("✏️ 先輸入名字（最多12字）");if(el)el.focus();return}
+if(n===cleanHeroName(S.name)){toast("✏️ 名字沒變："+n);return}
+let old=heroName();S.name=n;log("✏️ 改名：「"+old+"」→「"+n+"」，同步排行榜／聊天／影子");toast("✏️ 改名成功："+n);
+save();if(typeof cloudSyncNow==="function")cloudSyncNow(false)}
 function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a[i]<16){a[i]++;left--}}return a}
-function fresh(bl){let st=bl?blind():Array(6).fill(10),mh=100+Math.round((st[1]-10)*4);return {v:1,personal:code(),blind:bl,visualMode:visualMode(),stats:st,behavior:[0,0,0,0,0,0],debuffUntil:0,free:0,lv:1,exp:0,coins:50,hp:mh,maxhp:mh,shieldVal:0,kills:0,map:0,paused:false,
+function fresh(bl,name){let st=bl?blind():Array(6).fill(10),mh=100+Math.round((st[1]-10)*4);return {v:1,personal:code(),name:cleanHeroName(name),blind:bl,visualMode:visualMode(),stats:st,behavior:[0,0,0,0,0,0],debuffUntil:0,free:0,lv:1,exp:0,coins:50,hp:mh,maxhp:mh,shieldVal:0,kills:0,map:0,paused:false,
 skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},skillOn:{},learn:{},learnTier:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipAwaken:{weapon:0,armor:0,shield:0,acc:0},evoPressure:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
 bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:Object.fromEntries(PRESET_WORLDS.map(w=>[w.special,0])),collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}},
 corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",bossCycle:{weekKey:"",monthKey:"",yearKey:"",weekDone:"",monthDone:"",yearDone:"",weekDoneDate:"",monthDoneDate:"",yearDoneDate:"",weekLadder:0,monthLadder:0,yearLadder:0},bossTierStats:{week:{wins:0,losses:0},month:{wins:0,losses:0},year:{wins:0,losses:0}},mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
@@ -163,7 +175,7 @@ function worldRepOf(id){if(!S)return 0;return id===S.worldId?(S.rep||0):((S.worl
 function sign(o){let s=JSON.stringify(o)+o.personal,h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(16)}
 /* 離線結算未完成前 save 不得更新 S.last，否則標題畫面背後的自動存檔會把整晚離線時間洗掉（Zhang 今早上線沒跳結算） */
 function save(){if(!S)return;if(!pendingOffline)S.last=Date.now();localStorage.setItem("zhutian-save",JSON.stringify({data:S,sig:sign(S)}));if(typeof cloudQueueSync==="function")cloudQueueSync();render()}
-function normalizeSave(data){let out=Object.assign(fresh(false),data);out.equip=Object.assign({weapon:0,armor:0,shield:0,acc:0},data.equip);
+function normalizeSave(data){let out=Object.assign(fresh(false),data);out.name=cleanHeroName(data.name); /* 舊存檔無名字：空字串，顯示諸天旅人，人物頁可取名 */out.equip=Object.assign({weapon:0,armor:0,shield:0,acc:0},data.equip);
 out.elem=Object.assign(Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),data.elem);
 out.bag=Object.assign(Object.assign({"木材":0},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),data.bag);
 out.auto=Object.assign({healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},data.auto);
@@ -192,9 +204,9 @@ if(!out.wlLine)out.wlLine=rawWorldline(out);if(out.wlCandidate===undefined)out.w
 return out}
 function load(){try{let x=JSON.parse(localStorage.getItem("zhutian-save"));if(x&&x.sig===sign(x.data)){S=normalizeSave(x.data);return true}}catch(e){}return false}
 let pendingOffline=false;
-function progressText(){return S?`既有進度：Lv${S.lv} · ${currentPlace()==="village"?"🏠 諸天中樞村莊":currentPlace()==="world"?curWorld().icon+" "+curWorld().name:MAPS[S.map].name+"（"+MAPS[S.map].lvMin+"–"+MAPS[S.map].lvMax+"級）"} · 擊殺 ${S.kills} · 遊戲幣 ${S.coins}${S.graduated?" · 已畢業":" · 新手期"}`:"尚無既有進度，進入遊戲將建立新人物。"}
-function showTitle(){syncVisualModeUI();$("titleProgress").textContent=progressText();$("readSummary").textContent=progressText();$("enterHint").textContent=S?"繼續 Lv"+S.lv+" 的冒險":"建立新人物（明牌／盲盒）";$("titleScreen").classList.remove("hidden")}
-function enterGame(){$("titleScreen").classList.add("hidden");if(!S){$("start").classList.remove("hidden");draw();return}
+function progressText(){return S?`既有進度：${heroName()} Lv${S.lv} · ${currentPlace()==="village"?"🏠 諸天中樞村莊":currentPlace()==="world"?curWorld().icon+" "+curWorld().name:MAPS[S.map].name+"（"+MAPS[S.map].lvMin+"–"+MAPS[S.map].lvMax+"級）"} · 擊殺 ${S.kills} · 遊戲幣 ${S.coins}${S.graduated?" · 已畢業":" · 新手期"}`:"尚無既有進度，進入遊戲將建立新人物。"}
+function showTitle(){syncVisualModeUI();$("titleProgress").textContent=progressText();$("readSummary").textContent=progressText();$("enterHint").textContent=S?"繼續 "+heroName()+" Lv"+S.lv+" 的冒險":"建立新人物（明牌／盲盒）";$("titleScreen").classList.remove("hidden")}
+function enterGame(){$("titleScreen").classList.add("hidden");if(!S){$("start").classList.remove("hidden");let ni=$("heroNameInput");if(ni&&!ni.value.trim())ni.value=randomHeroName();draw();return}
 $("start").classList.add("hidden");showPage("battle");pendingOffline=false;offline(); /* 每次進入都檢查離線間隔（offline 內含 3 分鐘門檻），回標題放一晚再進來也結算 */if(!monsters.length)spawn();render()}
 function toggleReadPanel(){$("readSummary").textContent=progressText();$("readPanel").classList.toggle("hidden")}
 function importTitleSave(){try{let x=JSON.parse(decodeURIComponent(escape(atob($("titleSaveBox").value.trim()))));if(x.sig!==sign(x.data))throw 0;
@@ -207,7 +219,11 @@ drawGrid();toast("編輯器預覽：建立人物並畢業後正式開放");retur
 showPage("editor");render();
 if(!S.graduated)toast("生成限制：10 級新手畢業後開放編輯器");
 else toast("地圖編輯器已開放：只能生成平衡的一切")}
-function choose(bl){S=fresh(bl);$("titleScreen").classList.add("hidden");$("start").classList.add("hidden");log(bl?"盲盒揭曉："+STATS.map((n,i)=>n+S.stats[i]).join("、")+"（總60）":"明牌人物：六項全10，共60點");offline();spawn();beep(784,.15,"triangle",.06);save()}
+function choose(bl){let ni=$("heroNameInput"),nm=cleanHeroName(ni&&ni.value);
+if(!nm){toast("✏️ 先取名字再選人物（可按🎲隨機）");if(ni)ni.focus();return}
+S=fresh(bl,nm);$("titleScreen").classList.add("hidden");$("start").classList.add("hidden");
+log("✏️ 「"+S.name+"」踏入諸天中樞（排行榜／聊天／影子都顯示這個名字）");
+log(bl?"盲盒揭曉："+STATS.map((n,i)=>n+S.stats[i]).join("、")+"（總60）":"明牌人物：六項全10，共60點");offline();spawn();beep(784,.15,"triangle",.06);save()}
 function toast(m){let t=$("toast");if(!t)return;t.textContent=m;t.classList.add("show");toastUntil=Date.now()+2600;setTimeout(()=>{if(Date.now()>=toastUntil)t.classList.remove("show")},2600)}
 function setLogFilter(f){logFilter=f;["all","drop","boss"].forEach(k=>$("lf-"+k).classList.toggle("active",k===f));render()}
 function showLog(tab){logTab=tab;$("logtab-combat").classList.toggle("active",tab==="combat");$("logtab-sys").classList.toggle("active",tab==="sys");render()}

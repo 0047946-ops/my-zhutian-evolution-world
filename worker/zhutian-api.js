@@ -4,6 +4,7 @@
    貼法：Workers & Pages → zhutian-api → 編輯程式碼 → 全選刪除舊的 Hello World
          → 貼上本檔全部內容 → 部署。第一次呼叫 API 會自動建表，不用手動建。
    功能：排行榜 / 世界聊天 / 雲端存檔 / 世界等級 / 影子快照，全部 JSON + CORS。
+   顯示名 name＝創角名字（有稱號帶稱號，最多32字截斷）；改名同步更新排行榜/影子，舊聊天保留舊名。
    安全：個人碼只存 SHA-256 雜湊（pid），排行榜/聊天/影子永遠不回傳個人碼；
          雲存檔以個人碼為鑰匙——個人碼不要給別人。數值有上限夾制，防灌爆排行榜。
    前端連不上本 Worker 時自動退回本地模式，遊戲照常玩。 */
@@ -90,7 +91,7 @@ export default {
         await db.prepare(
           "INSERT INTO players (pid,name,lv,atk,kills,coins,worldline,updated_at) VALUES (?,?,?,?,?,?,?,?) " +
           "ON CONFLICT(pid) DO UPDATE SET name=excluded.name, lv=excluded.lv, atk=excluded.atk, kills=excluded.kills, coins=excluded.coins, worldline=excluded.worldline, updated_at=excluded.updated_at"
-        ).bind(pid, cleanText(b.name, 24) || "諸天旅人",
+        ).bind(pid, cleanText(b.name, 32) || "諸天旅人",
           Math.round(clampNum(b.lv, 1, 100)), clampNum(b.atk, 0, 100000),
           Math.round(clampNum(b.kills, 0, 100000000)), Math.round(clampNum(b.coins, 0, 1000000000)),
           cleanText(b.worldline, 8), now).run();
@@ -114,7 +115,7 @@ export default {
         const last = await db.prepare("SELECT created_at FROM chat WHERE pid=? ORDER BY id DESC LIMIT 1").bind(pid).first();
         if (last && now - last.created_at < 3000) return json({ ok: false, error: "too_fast", hint: "聊天冷卻 3 秒" }, 429);
         const r = await db.prepare("INSERT INTO chat (pid,name,text,created_at) VALUES (?,?,?,?)")
-          .bind(pid, cleanText(b.name, 24) || "諸天旅人", text, now).run();
+          .bind(pid, cleanText(b.name, 32) || "諸天旅人", text, now).run();
         return json({ ok: true, id: r.meta && r.meta.last_row_id });
       }
 
@@ -157,7 +158,7 @@ export default {
         await db.prepare(
           "INSERT INTO shadows (pid,name,lv,atk,def,worldline,equip,elem,updated_at) VALUES (?,?,?,?,?,?,?,?,?) " +
           "ON CONFLICT(pid) DO UPDATE SET name=excluded.name, lv=excluded.lv, atk=excluded.atk, def=excluded.def, worldline=excluded.worldline, equip=excluded.equip, elem=excluded.elem, updated_at=excluded.updated_at"
-        ).bind(await pidOf(b.personal), cleanText(b.name, 24) || "影子旅人",
+        ).bind(await pidOf(b.personal), cleanText(b.name, 32) || "影子旅人",
           Math.round(clampNum(b.lv, 1, 100)), clampNum(b.atk, 0, 100000), clampNum(b.def, 0, 100000),
           cleanText(b.worldline, 8),
           JSON.stringify(b.equip && typeof b.equip === "object" ? b.equip : {}).slice(0, 2000),

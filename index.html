@@ -1,11 +1,11 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
 <title>我的諸天演化世界 V0.1</title>
-<link rel="stylesheet" href="css/base.css?v=20261223s">
-<link rel="stylesheet" href="css/screens.css?v=20261223s">
-<link rel="stylesheet" href="css/editor.css?v=20261223s">
-<link rel="stylesheet" href="css/ui.css?v=20261223s">
-<link rel="stylesheet" href="css/responsive.css?v=20261223s">
-<link rel="stylesheet" href="css/theme.css?v=20261223s">
+<link rel="stylesheet" href="css/base.css?v=20261223t">
+<link rel="stylesheet" href="css/screens.css?v=20261223t">
+<link rel="stylesheet" href="css/editor.css?v=20261223t">
+<link rel="stylesheet" href="css/ui.css?v=20261223t">
+<link rel="stylesheet" href="css/responsive.css?v=20261223t">
+<link rel="stylesheet" href="css/theme.css?v=20261223t">
 </head><body>
 <div id="titleScreen"><div class="titleCard"><div class="crest">🌌</div><h1>我的諸天演化世界</h1>
 <div class="motto">什麼都能應付，但什麼都應付不完。<br>沒人知道結局是什麼。<br>玩家以為自己是作者，沒想到世界也是作者。</div>
@@ -16,8 +16,8 @@
 </div>
 <div class="visualModeBox"><div class="visualModeTitle">🎭 遊玩模式（自己選，隨時可換）</div>
 <div class="visualModeBtns">
-<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261223s" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
-<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261223s" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
+<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261223t" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
+<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261223t" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
 </div><div class="small">只換人物／怪物圖檔，數值、存檔與進度完全不變；選擇會記住。</div></div>
 <div id="titleProgress" class="small" style="margin-top:14px"></div>
 <div id="readPanel" class="hidden"><b>讀取進度</b><div id="readSummary" class="small" style="margin:7px 0"></div>
@@ -28,6 +28,9 @@
 <div class="small" style="margin-top:12px;opacity:.75">中央主世界：諸天中樞 · 非營利 · 不收真現金</div>
 </div></div>
 <div id="start" class="hidden"><div class="choice"><h2>⚔️ 選擇人物</h2><p>什麼都能應付，但什麼都應付不完。沒人知道結局是什麼。<br>玩家以為自己是作者，沒想到世界也是作者。</p>
+<div style="margin:12px auto;max-width:420px;text-align:left"><label for="heroNameInput"><b>✏️ 取名字</b> <span class="small">（最多 12 字，會顯示在排行榜／世界聊天／影子快照）</span></label>
+<div style="display:flex;gap:6px;margin-top:6px"><input id="heroNameInput" maxlength="12" placeholder="輸入你的名字" autocomplete="off" style="flex:1;min-width:0;padding:10px;font-size:16px" onkeydown="if(event.key==='Enter')event.preventDefault()"><button type="button" class="alt" onclick="fillRandomHeroName('heroNameInput')" title="隨機名字">🎲 隨機</button></div>
+<div class="small" style="margin-top:5px">名字可以重複，之後在人物頁隨時改名；個人碼才是存檔鑰匙。</div></div>
 <div class="grid"><div><div class="face">🧑‍🎨</div><h3>明牌人物</h3><p>力量／體質／敏捷／精神／智力／魅力<br><b>六項全 10，共 60 點</b></p><button onclick="choose(false)">選明牌</button></div>
 <div><div class="face">🎁</div><h3>盲盒人物</h3><p>六項亂數配比（每項 5–16）<br><b>總和同為 60，進遊戲才揭曉</b></p><button onclick="choose(true)">賭盲盒</button></div></div></div></div>
 <div id="offlineModal" class="hidden"><div class="choice"><h2>🌙 回來了 — 離線結算摘要</h2><div id="offlineBody"></div><button onclick="closeOffline()">收下，繼續演化</button></div></div>
@@ -57,13 +60,13 @@
 </section>
 <div id="rightcol">
 <section class="page" id="page-hero">
-<div class="card"><h3>🧑 人物</h3><div id="hero"></div><div id="stats"></div><div id="skills"></div></div>
+<div class="card"><h3>🧑 人物</h3><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span>✏️ 名字：<b id="heroNameNow">尚未取名</b></span><input id="renameInput" maxlength="12" placeholder="輸入新名字（最多12字）" autocomplete="off" style="flex:1;min-width:150px;padding:8px" onkeydown="if(event.key==='Enter')renameHero()"><button class="alt" onclick="fillRandomHeroName('renameInput')" title="隨機名字">🎲</button><button class="gold" onclick="renameHero()">改名</button></div><div class="small" style="margin-bottom:8px">改名後同步排行榜／世界聊天／影子快照（舊聊天訊息保留舊名）。</div><div id="hero"></div><div id="stats"></div><div id="skills"></div></div>
 <div class="card"><h3>📚 諸天圖鑑</h3><input id="dexQ" placeholder="搜尋怪物／地圖／屬性，例：火、狐、裂隙" style="width:min(420px,100%)" oninput="renderDex()"><div id="dex"></div></div>
 <div class="card"><h3>☁️ 雲端後端（排行榜／影子快照）</h3><div id="cloudStatus" class="small">☁️ 連線檢查中…</div>
 <button onclick="cloudSyncNow(true)">☁️ 立即同步（排行榜＋影子＋雲存檔）</button><button class="alt" onclick="cloudDownloadSave()">⬇️ 下載雲存檔還原</button><button class="alt" onclick="cloudCheckWorld().then(()=>cloudRefreshLists())">🔄 重新整理</button>
 <h4>🏆 排行榜</h4><div id="cloudLeaderboard"><div class="small">載入中…</div></div>
 <h4>👤 影子快照（其他玩家的影子）</h4><div id="cloudShadows"><div class="small">載入中…</div></div>
-<div class="small">後端：Cloudflare Worker zhutian-api＋D1 zhutian-db。連不上自動退回本地模式，遊戲照常玩；個人碼是雲存檔鑰匙，不要給別人。</div></div>
+<div class="small">後端：Cloudflare Worker zhutian-api＋D1 zhutian-db。排行榜／影子顯示你的名字（有稱號時帶稱號），改名按同步或改名後自動同步。連不上自動退回本地模式，遊戲照常玩；個人碼是雲存檔鑰匙，不要給別人。</div></div>
 <div class="card"><h3>📊 本次上線掛機統計</h3><div id="sessionStats">尚未開始</div><div class="small">只算本次上線的在線收益；離線收益另在回來結算摘要顯示。</div></div>
 </section>
 <section class="page" id="page-skills">
@@ -172,8 +175,8 @@
 <div class="small">你定門檻，系統自動執行；不賣裝備、不賣特產。音效用右上角 🔊 開關。</div></div>
 <div class="card"><h3>🎭 遊玩模式</h3>
 <div class="visualModeBtns">
-<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261223s" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
-<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261223s" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
+<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261223t" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
+<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261223t" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
 </div><div class="small">目前：<b id="visualModeNow">Q 版偏精緻</b>。切換即時生效，只換人物／怪物圖檔（assets/q 與 assets/normal 兩套），數值、存檔與進度不變；標題畫面也能選，選擇會記在存檔裡。</div></div>
 <div class="card"><h3>🌙 離線掛機歷史（最近 5 筆）</h3><div id="offHist" class="small">尚無離線結算紀錄。關掉瀏覽器也會結算（上限 12 小時），撐不住會撤退、只結算到撤退前。</div></div>
 <div class="card"><h3>📜 關於</h3><div class="small">《我的諸天演化世界》以《放置天堂》（秋玥）驗證過的介面骨架／放置玩法／離線掛機為地基，套上 P815R 演化系統（世界線、腐敗度、日王階梯、屬性疊加融合、裝備擊殺成長、公告演化、影子交易所、玩家世界、編輯器）。介面架構參考放置天堂（秋玥）；天堂圖像／名稱／怪物名不使用，皆為諸天中樞原創。非營利、不收真現金。舊存檔直接相容，新欄位自動補齊。</div></div>
@@ -196,15 +199,15 @@
 <button data-page="editor" onclick="showPage('editor',this)"><span class="ic">🛠️</span>編輯器</button>
 <button data-page="settings" onclick="showPage('settings',this)"><span class="ic">⚙️</span>設定</button>
 </nav>
-<script src="js/data.js?v=20261223s"></script>
-<script src="js/art-data.js?v=20261223s"></script>
-<script src="js/hero-anim-data.js?v=20261223s"></script>
-<script src="js/assets.js?v=20261223s"></script>
-<script src="js/core.js?v=20261223s"></script>
-<script src="js/battle.js?v=20261223s"></script>
-<script src="js/shop.js?v=20261223s"></script>
-<script src="js/editor.js?v=20261223s"></script>
-<script src="js/render.js?v=20261223s"></script>
-<script src="js/cloud.js?v=20261223s"></script>
-<script src="js/ui.js?v=20261223s"></script>
+<script src="js/data.js?v=20261223t"></script>
+<script src="js/art-data.js?v=20261223t"></script>
+<script src="js/hero-anim-data.js?v=20261223t"></script>
+<script src="js/assets.js?v=20261223t"></script>
+<script src="js/core.js?v=20261223t"></script>
+<script src="js/battle.js?v=20261223t"></script>
+<script src="js/shop.js?v=20261223t"></script>
+<script src="js/editor.js?v=20261223t"></script>
+<script src="js/render.js?v=20261223t"></script>
+<script src="js/cloud.js?v=20261223t"></script>
+<script src="js/ui.js?v=20261223t"></script>
 </body></html>

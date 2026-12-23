@@ -2,11 +2,13 @@
    排行榜／世界聊天／雲端存檔／世界等級／影子快照。
    原則：連不上就退回本地模式——遊戲照常玩、聊天退回影子回覆、世界等級退回開服日推算；
    Worker 還沒貼程式（Hello World）或 D1 沒綁好時也一樣，不擋遊戲。
-   個人碼是雲存檔鑰匙，只送給自己的 Worker，排行榜/聊天顯示名只帶個人碼末4碼。 */
+   個人碼是雲存檔鑰匙，只送給自己的 Worker；排行榜/聊天/影子顯示創角名字（有稱號帶稱號，不露個人碼）。 */
 const CLOUD_API="https://zhutian-api.0047946.workers.dev";
 let cloudState={online:false,worldLevel:null,ageDays:null,lastChatId:0,ownChatIds:{},lastSync:0,syncTimer:null,leaderboard:[],shadows:[],checked:false};
-function cloudName(){if(!S)return "諸天旅人";let t=(typeof heroTitle==="function"&&heroTitle())||(S.blind?"盲盒人物":"明牌人物");
- return t+"·"+String(S.personal||"").slice(-4)}
+function cloudName(){if(!S)return "諸天旅人";
+ if(!cleanHeroName(S.name))return "諸天旅人·"+String(S.personal||"").slice(-4); /* 舊存檔未取名：末4碼區分，人物頁取名後改顯示名字 */
+ let t=(typeof heroTitle==="function"&&heroTitle())||"";return (t?"【"+t+"】":"")+heroName()}
+function cloudEsc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function cloudFetch(path,opt){opt=opt||{};let ctl=(typeof AbortController!=="undefined")?new AbortController():null;
  let timer=ctl?setTimeout(()=>ctl.abort(),4500):null;
  return fetch(CLOUD_API+path,Object.assign({headers:{"Content-Type":"application/json"}},opt,ctl?{signal:ctl.signal}:{}))
@@ -22,11 +24,11 @@ function cloudRenderStatus(){let el=typeof document!=="undefined"&&document.getE
   :"☁️ <b>本地模式</b>（後端未連線，遊戲照常玩）｜Worker 程式貼上部署後自動連上，世界等級先以開服日推算 Lv"+worldLevel();
  let lb=document.getElementById("cloudLeaderboard");
  if(lb)lb.innerHTML=cloudState.leaderboard.length?cloudState.leaderboard.slice(0,20).map((p,i)=>
-   `<div class="listrow"><span>${i+1}. <b>${p.name}</b> <span class="small">${p.worldline||""}之線</span></span><span>Lv${p.lv} · 攻擊 ${Math.round(p.atk)} · 擊殺 ${p.kills}</span></div>`).join("")
+   `<div class="listrow"><span>${i+1}. <b>${cloudEsc(p.name)}</b> <span class="small">${cloudEsc(p.worldline||"")}之線</span></span><span>Lv${p.lv} · 攻擊 ${Math.round(p.atk)} · 擊殺 ${p.kills}</span></div>`).join("")
   :'<div class="small">'+(cloudState.online?"尚無排行榜資料，同步一次就上榜。":"後端連上後這裡顯示真排行榜。")+"</div>";
  let sh=document.getElementById("cloudShadows");
  if(sh)sh.innerHTML=cloudState.shadows.length?cloudState.shadows.slice(0,12).map(p=>
-   `<div class="listrow"><span>👤 <b>${p.name}</b> <span class="small">${p.worldline||""}之線影子</span></span><span>Lv${p.lv} · 攻擊 ${Math.round(p.atk)} · 防禦 ${Math.round(p.def||0)}</span></div>`).join("")
+   `<div class="listrow"><span>👤 <b>${cloudEsc(p.name)}</b> <span class="small">${cloudEsc(p.worldline||"")}之線影子</span></span><span>Lv${p.lv} · 攻擊 ${Math.round(p.atk)} · 防禦 ${Math.round(p.def||0)}</span></div>`).join("")
   :'<div class="small">'+(cloudState.online?"尚無影子快照，同步一次就留下你的影子。":"後端連上後這裡顯示其他玩家的影子快照（影子商人/隊友素材）。")+"</div>"}
 /* 世界等級：伺服器為準，連不上退回 core.js 開服日推算 */
 let _localWorldLevel=worldLevel;
@@ -34,7 +36,7 @@ worldLevel=function(now){return cloudState.online&&cloudState.worldLevel?cloudSt
 function cloudCheckWorld(){return cloudFetch("/api/world").then(j=>{
   cloudState.worldLevel=j.worldLevel;cloudState.ageDays=j.ageDays;cloudSetOnline(true);return j})
  .catch(()=>{cloudSetOnline(false);return null})}
-function cloudPayload(){return {personal:S.personal,name:cloudName(),lv:S.lv,atk:Math.round(atk()*10)/10,
+function cloudPayload(){return {personal:S.personal,name:cloudName(),heroName:cleanHeroName(S.name),lv:S.lv,atk:Math.round(atk()*10)/10,
  kills:S.kills,coins:S.coins,worldline:worldline()}}
 function cloudSyncNow(manual){if(!S)return Promise.resolve(false);
  let p=cloudPayload();

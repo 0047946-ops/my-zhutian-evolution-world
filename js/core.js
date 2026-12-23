@@ -242,7 +242,15 @@ function evoHpMul(){return 1+.6*evoPressure()}
 function evoDefRed(){return .25*evoPressure()}
 function gainEvo(kills){if(!S)return;S.evoPressure=1-(1-evoPressure())*Math.exp(-.004*Math.max(0,kills||0))}
 function decayEvo(minutes){if(!S)return;S.evoPressure=evoPressure()*Math.exp(-Math.max(0,minutes||0)/10)}
-function evoText(){let p=evoPressure();return p<.03?"":`🧬 反演化 血+${Math.round((evoHpMul()-1)*100)}% 防${Math.round(evoDefRed()*100)}%`}
+function evoText(){let p=evoPressure();return p<.03?"":`🧬 反演化 血+${Math.round((evoHpMul()-1)*100)}% 防${Math.round(evoDefRed()*100)}%${evoBonusText(p)?" "+evoBonusText(p):""}`}
+/* 反演化高壓紅利（Zhang 2026-12-23 收60–100級防爆點B）：壓力不再只是懲罰。
+   紅利係數=(壓力-0.4)/0.6夾0~1：元素累積×(1+係數)，壓力滿翻倍；
+   稀有演化核心掉率2%×係數，壓力滿2%/殺。壓力平衡量級約0.4~0.5已有小紅利，
+   越逼滿怪越厚減傷越高、也越值得打——高風險高報酬，不再越努力越被懲罰。離線同式期望值。 */
+function evoBonusRate(p){p=p==null?evoPressure():clamp(p||0,0,1);return clamp((p-.4)/.6,0,1)}
+function evoElemMul(p){return 1+evoBonusRate(p)}
+function evoCoreChance(p){return .02*evoBonusRate(p)}
+function evoBonusText(p){let b=evoBonusRate(p);return b<=0?"":`🔥高壓紅利 元素×${evoElemMul(p).toFixed(2)} 演化核心${(evoCoreChance(p)*100).toFixed(1)}%`}
 /* ===== A案整批（Zhang 2026-12-23 拍板）：行為成長＋屬性攻擊遞減＋怪物三防＋3/6/9下＋獎勵跟下數走＋六項真效果 =====
    錨點（Zhang 實測）：24級面板240.5、屬性總和1147、五項20精神10未全力；新手穩打10級、保留一半打到20級。
    練功區分級（Zhang 定）：野外=初級3下、洞穴=中級6下、地上塔=高級9下（全力型為準，10級前以Zhang型為錨新手穩打）。
@@ -251,10 +259,15 @@ function evoText(){let p=evoPressure();return p<.03?"":`🧬 反演化 血+${Mat
    （原階級值÷4.1，保留三級相對補償、不再與塔×1.8/世界線掉落三層疊乘衝爆節奏：
    全程掛機模擬月底由81級回落約59級），離線同步減半。週休二日與假日在線經驗×2（平常正常倍數）。 */
 const BEHAVIOR_RATES=[.006,.005,.005,.003,.005,.001]; /* 每殺基礎行為成長：每100殺力量+0.6體質+0.5敏捷+0.5精神+0.3智力+0.5魅力+0.1 */
-const BEHAVIOR_CAPS=[25,21,21,13,21,8]; /* 軟上限：越接近上限成長越慢（指數衰減），不線性爆炸 */
+const BEHAVIOR_CAPS=[25,21,21,13,21,8]; /* 軟上限基準：越接近上限成長越慢（指數衰減），不線性爆炸 */
+/* 行為成長軟上限掛等級（Zhang 收防爆點C）：每10級軟上限+15%（Lv1-10×1、11-20×1.15、21-30×1.30…91-100×2.35），
+   59級後刷行為屬性仍有動力、六維不提早畢業；上限跳升當下行為值不跳，只讓後續成長衰減變緩。 */
+function behaviorCapMul(lv){lv=lv==null?(S?S.lv:1):lv;return 1+.15*Math.floor(Math.max(0,lv-1)/10)}
+function behaviorCap(i,lv){return BEHAVIOR_CAPS[i]*behaviorCapMul(lv)}
+function behaviorNextCapLv(lv){lv=lv==null?(S?S.lv:1):lv;return Math.floor(Math.max(0,lv-1)/10)*10+11}
 function effStat(i,st){st=st||S;return (st.stats[i]||0)+((st.behavior&&st.behavior[i])||0)}
 function gainBehavior(killEquiv){if(!S||!(killEquiv>0))return;if(!Array.isArray(S.behavior))S.behavior=[0,0,0,0,0,0];
-for(let i=0;i<6;i++){let cap=BEHAVIOR_CAPS[i];S.behavior[i]=cap*Math.log(Math.exp(S.behavior[i]/cap)+BEHAVIOR_RATES[i]*killEquiv/cap)} /* 積分式軟上限，大額離線結算不跳級 */
+for(let i=0;i<6;i++){let cap=behaviorCap(i); /* 軟上限隨等級每10級+15% */S.behavior[i]=cap*Math.log(Math.exp(S.behavior[i]/cap)+BEHAVIOR_RATES[i]*killEquiv/cap)} /* 積分式軟上限，大額離線結算不跳級 */
 recalcMaxHp(true)}
 function maxHpFor(st){return Math.max(50,100+((st.lv||1)-1)*12+Math.round((effStat(1,st)-10)*4))} /* 體質：每點生命上限+4（10點為基準） */
 function recalcMaxHp(healDiff){if(!S)return;let old=S.maxhp||100;S.maxhp=maxHpFor(S);
@@ -317,14 +330,20 @@ function playerMainElem(){let best="fire",bv=-1;Object.entries(S.elem||{}).forEa
 /* 屬性防禦：打怪物主屬性吃全額防禦、副屬性+10%、其他屬性-10%（最低0） */
 function elemDefRate(m){let t=tierOf(m.tier||currentTierType()),main=playerMainElem();
 return clamp(t.elemDef+(main===m.elem?0:main===m.sub?.10:-.10),0,.60)}
-/* 一下傷害：物理/魔法/屬性三段組成依技能不同，物防魔防固定值扣段、屬性防禦扣屬性段、反演化減傷扣總額 */
+/* 破甲穿透（Zhang 收防爆點A，治60級後固定雙防破防門檻）：熔金烈焰（金火融合）+15%、
+   武器+30解鎖突破詞綴+10%、+50再+15%，總上限40%；無視比例固定防禦——物防全額比例、魔防半額比例。
+   裝備邊際遞減與屬性遞減封頂後，靠穿透而非堆面板過防禦牆。 */
+function pierceParts(st){st=st||S;let fusion=((st.fusions||[]).includes("熔金烈焰"))?.15:0,w=(st.equip&&st.equip.weapon)||0,equip=(w>=30?.10:0)+(w>=50?.15:0);return{fusion,equip,total:clamp(fusion+equip,0,.40)}}
+function pierceRate(st){return pierceParts(st).total}
+function pierceText(){let p=pierceParts();return `🗡️破甲穿透 ${Math.round(p.total*100)}%（熔金烈焰${p.fusion?"+15%":"未融合"}、武器+30${S.equip.weapon>=30?"+10%":"未解鎖"}、+50${S.equip.weapon>=50?"+15%":"未解鎖"}；無視物防${Math.round(p.total*100)}%／魔防${Math.round(p.total*50)}%）`}
+/* 一下傷害：物理/魔法/屬性三段組成依技能不同，物防魔防固定值扣段（先扣破甲穿透）、屬性防禦扣屬性段、反演化減傷扣總額 */
 const SKILL_MIX={"重擊":{phys:.70,mag:.10,elem:.20,mul:1.05},"重矢":{phys:.60,mag:.20,elem:.20,mul:1.05},"能量球":{phys:.10,mag:.70,elem:.20,mul:1.0},"盾擊":{phys:.60,mag:.20,elem:.20,mul:.70}};
 function damagePartsVsMonster(m,skill,roll){let mix=SKILL_MIX[skill]||{phys:.55,mag:.25,elem:.20,mul:1},a=atk();
 let mul=mix.mul*(skill==="能量球"?magicMul():skill==="重矢"?1+Math.max(0,effStat(2)-10)*.005:1);
 if(S.debuffUntil&&tickN<S.debuffUntil)mul*=.85; /* 未淨化的降攻debuff：傷害-15% */
 let k=mul*(roll==null?1.025:roll)*(1-(m.defRed||0));
 let bd=typeof activeBossDebuff==="function"?activeBossDebuff():null;
-let phys=Math.max(1,a*mix.phys-(m.physDef||0))*k,mag=Math.max(1,a*mix.mag-(m.magDef||0))*k,el=Math.max(0,a*mix.elem*(1-elemDefRate(m))*(bd?1-bd.elemDown:1))*k; /* 王降屬性：屬性段再扣（降攻擊已含在atk()） */
+let pierce=pierceRate();let phys=Math.max(1,a*mix.phys-(m.physDef||0)*(1-pierce))*k,mag=Math.max(1,a*mix.mag-(m.magDef||0)*(1-pierce/2))*k,el=Math.max(0,a*mix.elem*(1-elemDefRate(m))*(bd?1-bd.elemDown:1))*k; /* 王降屬性：屬性段再扣（降攻擊已含在atk()） */
 return{phys,mag,elem:el,total:Math.max(1,phys+mag+el)}}
 function damageVsMonster(m,skill,roll){return damagePartsVsMonster(m,skill,roll).total}
 /* 傷害跳字拆三段（Zhang 追加同意）：物理白／魔法紫／屬性橘，上下錯開不疊字 */

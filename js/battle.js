@@ -61,7 +61,7 @@ let tm=rewardTierMul(m.tier),gm=growthTierMul(m.tier); /* 掉落跟下數走（�
 let coins=Math.round(rnd(3,8)*m.lv*(m.rewardMul||1)*tm*(fast?.5:1)),mat=ELEM_MAT[m.elem]||"木材";
 let matN=Math.floor(tm)+(Math.random()<(tm%1)?1:0);
 S.coins+=coins;session.coins+=coins;session.kills++;session.mats[mat]=(session.mats[mat]||0)+matN;
-S.bag[mat]=(S.bag[mat]||0)+matN;let extraMat=(m.dropMul>1&&Math.random()<Math.min(.8,m.dropMul-1))?1:0;if(extraMat){S.bag[mat]+=extraMat;session.mats[mat]+=extraMat;addFloat(m.x,m.y+1.1,(m.wl||"")+"之線掉落 "+mat+"+"+extraMat,"#fde68a")}let elemW=weight*boostMul("elem")*gm;let wood=Math.floor(.4*tm)+(Math.random()<((.4*tm)%1)?1:0);S.bag["木材"]+=wood;if(wood)session.mats["木材"]=(session.mats["木材"]||0)+wood;
+S.bag[mat]=(S.bag[mat]||0)+matN;let extraMat=(m.dropMul>1&&Math.random()<Math.min(.8,m.dropMul-1))?1:0;if(extraMat){S.bag[mat]+=extraMat;session.mats[mat]+=extraMat;addFloat(m.x,m.y+1.1,(m.wl||"")+"之線掉落 "+mat+"+"+extraMat,"#fde68a")}let elemW=weight*boostMul("elem")*gm*evoElemMul(m.evoP); /* 高壓紅利：壓力越高元素累積越快，滿壓翻倍 */let wood=Math.floor(.4*tm)+(Math.random()<((.4*tm)%1)?1:0);S.bag["木材"]+=wood;if(wood)session.mats["木材"]=(session.mats["木材"]||0)+wood;
 addFloat(m.x,m.y,"+"+coins+" 幣","#fbbf24");addFloat(m.x,m.y+.6,mat+"+"+matN,"#4ade80");S.elem[m.elem]=(S.elem[m.elem]||0)+elemW;if(m.sub)S.elem[m.sub]=(S.elem[m.sub]||0)+elemW*.35;
 let sk=["重擊","重矢","能量球","盾擊"][ri(0,3)];S.skills[sk]=(S.skills[sk]||0)+gm;S.learn[m.elem]=(S.learn[m.elem]||0)+weight*gm*learnMul();
 gainBehavior(gm); /* 行為成長：打怪升六項，成長倍率同步（已拿掉階級疊乘） */
@@ -70,9 +70,10 @@ gainEquipProg(weight*boostMul("equip")*gm).forEach(u=>{log("裝備靠擊殺成�
 if(u.awaken){log("✦ 裝備覺醒進階：「"+u.from+"」→「"+u.name+"」（"+EQUIP_LABEL[u.k]+"+"+S.equip[u.k]+"，覺醒"+u.awaken+"階，該件加成+"+Math.round((awakenMul(S.equip[u.k])-1)*100)+"%）");
 celebrate("✦ 裝備覺醒！"+u.name);burst(heroPos.x,heroPos.y,ELEM_COLOR[playerMainElem()]||"#fde68a",36);fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:ELEM_COLOR[playerMainElem()]||"#fde68a"});beep(1046,.25,"triangle",.08);setTimeout(()=>beep(1318,.3,"triangle",.07),150);
 if(S.chronicle)S.chronicle.push(new Date().toDateString()+" 裝備覺醒 "+u.name)}});
+let coreChance=evoCoreChance(m.evoP);if(coreChance>0&&Math.random()<coreChance){S.bag["演化核心"]=(S.bag["演化核心"]||0)+1;session.mats["演化核心"]=(session.mats["演化核心"]||0)+1;addFloat(m.x,m.y+1.4,"💎演化核心+1（高壓紅利）","#f0abfc");log("🔥 反演化高壓紅利：怪族群壓力"+Math.round((m.evoP||0)*100)+"%掉落稀有演化核心+1（元素累積×"+evoElemMul(m.evoP).toFixed(2)+"）")}
 checkFusions();
-if(S.auto&&S.auto.autoSell&&S.graduated){Object.keys(S.bag).forEach(k=>{let excess=S.bag[k]-(S.auto.keep||0);if(excess>0){let gain=excess*price(k);S.bag[k]-=excess;S.coins+=gain;session.coins+=gain;addFloat(m.x,m.y+1.2,"自動上架 "+k+"×"+excess+" +"+gain+"幣","#38bdf8") }})}
-gainExp(Math.round(6*m.lv*(m.rewardMul||1)*gm*boostMul("exp")*calendarExpMul()*expGainMul(S.lv))); /* 週末假日在線經驗×2 */log("擊敗"+m.name+"，遊戲幣+"+coins+"、"+mat+"+"+matN+"、"+ELEMS[m.elem]+"屬性累積+"+elemW.toFixed(1)+(fast?"（狩獵壓制：殺太快掉落衰減）":""));
+if(S.auto&&S.auto.autoSell&&S.graduated){Object.keys(S.bag).filter(k=>k!=="演化核心").forEach(k=>{let excess=S.bag[k]-(S.auto.keep||0); /* 演化核心稀有，不自動上架 */if(excess>0){let gain=excess*price(k);S.bag[k]-=excess;S.coins+=gain;session.coins+=gain;addFloat(m.x,m.y+1.2,"自動上架 "+k+"×"+excess+" +"+gain+"幣","#38bdf8") }})}
+gainExp(Math.round(6*m.lv*(m.rewardMul||1)*gm*boostMul("exp")*calendarExpMul()*expGainMul(S.lv))); /* 週末假日在線經驗×2 */log("擊敗"+m.name+"，遊戲幣+"+coins+"、"+mat+"+"+matN+"、"+ELEMS[m.elem]+"屬性累積+"+elemW.toFixed(1)+(evoBonusRate(m.evoP)>0?"（🔥高壓紅利元素×"+evoElemMul(m.evoP).toFixed(2)+"）":"")+(fast?"（狩獵壓制：殺太快掉落衰減）":""));
 if(S.kills%100===0)S.corruption=clamp(S.corruption+.02,0,100);
 if(S.kills%25===0){if(!S.announced){let ek=Object.keys(ELEMS);S.tomorrowElem=ek[(ek.indexOf(S.mapElem)+ri(1,ek.length-1))%ek.length];S.announced=true;S.announceDay=new Date().toDateString();log("世界公告：今天打太兇，明天地圖開始演化，主屬性可能翻轉為"+ELEMS[S.tomorrowElem]+"。公告歸公告，王不一定出公告的招。")}}
 let rq=S.repQuest;if(rq&&rq.active&&rq.active.type==="kill"&&S.inWorld&&m.elem===rq.active.elem&&rq.active.progress<rq.active.need){rq.active.progress++;if(rq.active.progress>=rq.active.need)log("📜 居民委託完成條件達成：回世界頁交付領聲望")}
@@ -301,7 +302,7 @@ $("offlineModal").classList.remove("hidden");save();return}
 let totalMins=Math.floor(hrs*60),mins=totalMins,m=MAPS[S.map],avgLv=(m.lvMin+m.lvMax)/2,wle=wlEffect();
 let weight=clamp(1+(avgLv-S.lv)*.25,.05,2)+wle.elite*.5; /* 與在線擊殺權重同式（精英期望值） */
 let hp=S.hp,shield=clamp(S.shieldVal||0,0,shieldMax()),kFloat=0,coins=0,exp=0,retreat=false,healCasts=0,shieldCasts=0,shieldAbsorbed=0,healTotal=0;
-let elemGain=0,equipGain=0,learnGain=0,matGain=0,woodGain=0,specialGain=0,equipUps=[];
+let elemGain=0,equipGain=0,learnGain=0,matGain=0,woodGain=0,specialGain=0,coreGain=0,equipUps=[];
 /* 離線同擊殺率、所有獲取減半（Zhang 2026-12-23 拍板）：
    擊殺率用在線同模型估（攻擊/怪血含反演化變厚→擊殺秒數，上限20隻/分=炎塔實測量級），
    不再舊版每分鐘0.3~2隻；經驗/遊戲幣/材料/屬性/裝備進度/技能學習一律在線一半，
@@ -315,7 +316,7 @@ let healPct=((S.auto&&S.auto.healPct)||35)/100,shieldPct=((S.auto&&S.auto.shield
 for(let i=0;i<totalMins&&!retreat;i++){let kk=offlineKpm()*(0.85+Math.random()*.3);kFloat+=kk;
 coins+=kk*rnd(3,8)*avgLv*m.rewardMul*wle.drop*tm*.5; /* 獎勵跟下數走，離線減半 */
 exp+=kk*3*avgLv*m.rewardMul*wle.drop*gm*expGainMul(S.lv); /* 3=在線6的一半，不吃商城/日曆加倍，成長不乘階級 */
-let eg=kk*weight*1.35*.5*gm,lg=kk*weight*.5*gm*learnMul();elemGain+=eg;learnGain+=lg;equipGain+=kk*weight*.5*gm;
+let eg=kk*weight*1.35*.5*gm*evoElemMul();coreGain+=kk*evoCoreChance(); /* 離線高壓紅利同式：元素倍率＋演化核心期望值 */lg=kk*weight*.5*gm*learnMul();elemGain+=eg;learnGain+=lg;equipGain+=kk*weight*.5*gm;
 S.elem[S.mapElem]+=eg;S.learn[S.mapElem]=(S.learn[S.mapElem]||0)+lg; /* 屬性逐分鐘入帳，攻擊力隨離線累積成長、擊殺率跟著變（同在線） */
 matGain+=kk*.5*tm;woodGain+=kk*.2*tm;if(S.inWorld)specialGain+=kk*.15*tm;
 gainBehavior(kk*gm*.5); /* 行為成長離線減半、成長不乘階級 */
@@ -334,6 +335,7 @@ S.hp=retreat?Math.round(S.maxhp*.3):Math.max(1,Math.round(hp));S.shieldVal=retre
 S.coins+=coins;S.kills+=k; /* 屬性/學習已逐分鐘入帳，不重複加 */
 if(S.learn[S.mapElem]>=10&&!S.skills[ELEMS[S.mapElem]+"系初階"]){S.skills[ELEMS[S.mapElem]+"系初階"]=1;log("離線打怪學會技能："+ELEMS[S.mapElem]+"系初階（技能學習離線減半）")}
 ["重擊","重矢","能量球","盾擊"].forEach(sk=>S.skills[sk]=(S.skills[sk]||0)+Math.floor(k/8*gm)); /* 基礎招熟練：在線每殺+1隨機一招，離線總量減半均分 */
+let coreN=Math.floor(coreGain)+(Math.random()<(coreGain%1)?1:0);if(coreN)S.bag["演化核心"]=(S.bag["演化核心"]||0)+coreN;
 if(matN)S.bag[mat]=(S.bag[mat]||0)+matN;if(woodN)S.bag["木材"]=(S.bag["木材"]||0)+woodN;
 if(specialN){let sp=curWorld().special;S.special[sp]=(S.special[sp]||0)+specialN}
 checkFusions();
@@ -342,14 +344,14 @@ let eff10=mins>0?Math.round(exp/mins*10):0,coin10=mins>0?Math.round(coins/mins*1
 let awakenUps=equipUps.filter(u=>u.awaken);awakenUps.forEach(u=>{if(S.chronicle)S.chronicle.push(new Date().toDateString()+" 裝備覺醒 "+u.name)});
 let upText=(equipUps.length?"裝備升級 "+equipUps.length+" 次（"+equipUps.slice(-4).map(u=>EQUIP_LABEL[u.k]+"+"+u.up).join("、")+(equipUps.length>4?"…":"")+"）":"裝備未升級")+(awakenUps.length?"；✦裝備覺醒進階 "+awakenUps.map(u=>"「"+u.from+"」→「"+u.name+"」").join("、"):"");
 if(!S.offHist)S.offHist=[];S.offHist.unshift({t:new Date().toLocaleString(),hrs:+hrs.toFixed(1),kills:k,coins,exp,retreat});S.offHist=S.offHist.slice(0,5);
-log("離線結算（擊殺率同在線、所有獲取減半、不吃加倍、逐分鐘模擬上限12小時）：約"+hrs.toFixed(1)+"小時、擊殺"+k+"、遊戲幣+"+coins+"、經驗+"+exp+"、"+ELEMS[S.mapElem]+"屬性+"+elemGain.toFixed(1)+"、裝備進度+"+equipGain.toFixed(1)+"（"+upText+"）、技能學習+"+learnGain.toFixed(1)+"、"+mat+"+"+matN+"、輔助補血與護盾與在線同頻率運作"+(retreat?"；撐不住撤退回村，只結算到撤退前":"")+"。生態報告：演化不分日夜，腐敗上升有上限。");gainExp(exp,false);
-$("offlineBody").innerHTML=`你不在的 <b>${hrs.toFixed(1)} 小時</b>，世界照樣演化（擊殺率同在線、所有獲取減半、不吃加倍）：<br>⚔️ 擊殺 ${k}　🪙 遊戲幣 +${coins}　✨ 經驗 +${exp}<br>🌈 ${ELEMS[S.mapElem]}屬性累積 +${elemGain.toFixed(1)}　🗡️ 裝備進度 +${equipGain.toFixed(1)}（${upText}）<br>✨ 技能學習 +${learnGain.toFixed(1)}　🎒 ${mat} +${matN}${woodN?"、木材 +"+woodN:""}${specialN?"、"+curWorld().special.replace("諸天特產·","")+"特產 +"+specialN:""}<br>🕊️ 輔助補血與🛡️護盾與在線同頻率運作（剩護盾 ${Math.round(S.shieldVal)}/${shieldMax()}）${evoText()?"　"+evoText():""}<br>📊 平均效率：經驗 ${eff10}／10分、遊戲幣 ${coin10}／10分${retreat?'<br><span class="warn">⚠️ 這張地圖撐不住，角色撤退回村，收益只結算到撤退前。先把裝備與補血門檻調好再掛。</span>':""}<br>🌍 生態報告：${wlEffectText()}、腐敗 ${S.corruption.toFixed(0)}（離線上升有上限）、繁榮 ${S.prosperity.toFixed(0)}、地圖主屬性 ${ELEMS[S.mapElem]}${S.announced?"、公告：明天可能翻轉為"+ELEMS[S.tomorrowElem]:""}。<br><span class="small">王記得你，村民也守了一夜。回來先看這張，再決定今天怎麼打。</span>`;
+log("離線結算（擊殺率同在線、所有獲取減半、不吃加倍、逐分鐘模擬上限12小時）：約"+hrs.toFixed(1)+"小時、擊殺"+k+"、遊戲幣+"+coins+"、經驗+"+exp+"、"+ELEMS[S.mapElem]+"屬性+"+elemGain.toFixed(1)+"、裝備進度+"+equipGain.toFixed(1)+"（"+upText+"）、技能學習+"+learnGain.toFixed(1)+ "、"+mat+"+"+matN+(coreN?"、💎演化核心+"+coreN+"（高壓紅利）":"")+"、輔助補血與護盾與在線同頻率運作"+(retreat?"；撐不住撤退回村，只結算到撤退前":"")+"。生態報告：演化不分日夜，腐敗上升有上限。");gainExp(exp,false);
+$("offlineBody").innerHTML=`你不在的 <b>${hrs.toFixed(1)} 小時</b>，世界照樣演化（擊殺率同在線、所有獲取減半、不吃加倍）：<br>⚔️ 擊殺 ${k}　🪙 遊戲幣 +${coins}　✨ 經驗 +${exp}<br>🌈 ${ELEMS[S.mapElem]}屬性累積 +${elemGain.toFixed(1)}　🗡️ 裝備進度 +${equipGain.toFixed(1)}（${upText}）<br>✨ 技能學習 +${learnGain.toFixed(1)}　🎒 ${mat} +${matN}${coreN?"　💎演化核心 +"+coreN+"（高壓紅利）":""}${woodN?"、木材 +"+woodN:""}${specialN?"、"+curWorld().special.replace("諸天特產·","")+"特產 +"+specialN:""}<br>🕊️ 輔助補血與🛡️護盾與在線同頻率運作（剩護盾 ${Math.round(S.shieldVal)}/${shieldMax()}）${evoText()?"　"+evoText():""}<br>📊 平均效率：經驗 ${eff10}／10分、遊戲幣 ${coin10}／10分${retreat?'<br><span class="warn">⚠️ 這張地圖撐不住，角色撤退回村，收益只結算到撤退前。先把裝備與補血門檻調好再掛。</span>':""}<br>🌍 生態報告：${wlEffectText()}、腐敗 ${S.corruption.toFixed(0)}（離線上升有上限）、繁榮 ${S.prosperity.toFixed(0)}、地圖主屬性 ${ELEMS[S.mapElem]}${S.announced?"、公告：明天可能翻轉為"+ELEMS[S.tomorrowElem]:""}。<br><span class="small">王記得你，村民也守了一夜。回來先看這張，再決定今天怎麼打。</span>`;
 $("offlineModal").classList.remove("hidden");save()}
 function build(k){if(!S)return;if(k==="wall"&&S.bag["木材"]>=5){S.bag["木材"]-=5;S.prosperity=clamp(S.prosperity+prosperityMul()/(1+S.buildings.wall),0,100);S.buildings.wall++;log("城牆建成：襲村時擋在前面，光之線村莊不會太快滅村")}
 else if(k==="farm"&&S.bag["木材"]>=3){S.bag["木材"]-=3;S.prosperity=clamp(S.prosperity+prosperityMul()/(1+S.buildings.farm),0,100);S.buildings.farm++;log("農田建成，村民開始收成")}
 else if(k==="temple"&&(S.lv>=10||S.prosperity>=40)){S.corruption=clamp(S.corruption-1/(1+S.buildings.temple),0,100);S.buildings.temple++;log("淨化神殿建成，腐敗下降")}
 else log("條件不足：村莊逐步開放，先打怪累積。");save()}
-function price(mat,mode){let base={"木材":5,"火晶":18,"冰晶":20,"毒囊":22,"雷核":30,"風羽":16,"水珠":15,"土核":14,"金砂":28,"木心":17,"光塵":34,"日晶":38,"月華":36,"暗影碎片":32,"闇晶":42,"黑魂":44,"混沌碎片":48}[mat]||10;let seed=new Date().getDate()+mat.length*7,p=base*(0.8+((seed*37)%50)/100);
+function price(mat,mode){let base={"木材":5,"火晶":18,"冰晶":20,"毒囊":22,"雷核":30,"風羽":16,"水珠":15,"土核":14,"金砂":28,"木心":17,"光塵":34,"日晶":38,"月華":36,"暗影碎片":32,"闇晶":42,"黑魂":44,"混沌碎片":48,"演化核心":300}[mat]||10;let seed=new Date().getDate()+mat.length*7,p=base*(0.8+((seed*37)%50)/100);
 /* 魅力：商人買價折扣、賣價加成 */if(S&&mode==="buy")p*=1-charismaDisc();else if(S&&mode==="sell")p*=1+charismaDisc()/2;
 return Math.max(1,Math.round(p))}
 function trade(mat,buy){if(!S)return;if(!S.graduated){log("市場尚未開放：先打後商，10級新手畢業後開放。");render();return}

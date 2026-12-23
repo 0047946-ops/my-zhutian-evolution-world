@@ -126,7 +126,7 @@ function updateMovement(dt,now){
 }
 let session={start:Date.now(),exp:0,coins:0,kills:0,mats:{}},floats=[],fx=[],particles=[],view={scale:1,ox:0,oy:0},heroAnim={atkAt:0,castAt:0,victoryAt:0,skill:"重擊",hurtAt:0,deathAt:0,dir:1,back:false},bossShowUntil=0,shakeUntil=0;
 const PORTAL={x:-4.5,y:-3.6};
-let logTab="combat",logFilter="all",toastUntil=0,resetArmed=0,lastHealTick=-99,lastHealLogTick=-999,lastShieldTick=-99,lastShieldLogTick=-999;
+let logTab="combat",logFilter="all",chatUnread=0,toastUntil=0,resetArmed=0,lastHealTick=-99,lastHealLogTick=-999,lastShieldTick=-99,lastShieldLogTick=-999;
 let muted=false;try{muted=localStorage.getItem("zhutian-muted")==="1"}catch(e){}
 let AC=null;function beep(f,d,type,vol){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();let o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(vol||.05,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.12));o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.12))}catch(e){}}
 function toggleMute(){muted=!muted;try{localStorage.setItem("zhutian-muted",muted?"1":"0")}catch(e){}$("muteBtn").textContent=muted?"🔇":"🔊";if(!muted)beep(660,.1)}
@@ -161,7 +161,7 @@ function fresh(bl,name){let st=bl?blind():Array(6).fill(10),mh=100+Math.round((s
 skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},skillOn:{},learn:{},learnTier:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipAwaken:{weapon:0,armor:0,shield:0,acc:0},evoPressure:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
 bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:Object.fromEntries(PRESET_WORLDS.map(w=>[w.special,0])),collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}},
 corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",bossCycle:{weekKey:"",monthKey:"",yearKey:"",weekDone:"",monthDone:"",yearDone:"",weekDoneDate:"",monthDoneDate:"",yearDoneDate:"",weekLadder:0,monthLadder:0,yearLadder:0},bossTierStats:{week:{wins:0,losses:0},month:{wins:0,losses:0},year:{wins:0,losses:0}},mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
-rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},worldId:"star",selectedWorldId:"star",worldRep:{star:0},worldRepQuest:{},inWorld:false,atVillage:true,mapVersion:2,auto:{healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,createdAt:Date.now(),awakenNodes:[],last:Date.now(),log:["歡迎來到諸天中樞村莊。點「地圖選單」去練功地圖打怪，或用村莊傳送門前往基本屬性預設世界（金木水火土日月黑闇暗光）與星砂玄幻界。"],chronicle:[]}}
+rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},worldId:"star",selectedWorldId:"star",worldRep:{star:0},worldRepQuest:{},inWorld:false,atVillage:true,mapVersion:2,auto:{healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],chatLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,createdAt:Date.now(),awakenNodes:[],last:Date.now(),log:["歡迎來到諸天中樞村莊。點「地圖選單」去練功地圖打怪，或用村莊傳送門前往基本屬性預設世界（金木水火土日月黑闇暗光）與星砂玄幻界。"],chronicle:[]}}
 /* 三地點（Zhang：傳送諸天中樞應該是村莊，不是炎塔）：
    village=諸天中樞村莊（房屋村民廣場）／training=練功地圖（野外洞穴塔）／world=星砂玄幻界。
    傳送門只在村莊↔星砂之間；練功圖要先回村莊。 */
@@ -182,7 +182,7 @@ out.auto=Object.assign({healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:
 out.equipAwaken=(data.equipAwaken&&typeof data.equipAwaken==="object")?{weapon:clamp(+data.equipAwaken.weapon||0,0,99),armor:clamp(+data.equipAwaken.armor||0,0,99),shield:clamp(+data.equipAwaken.shield||0,0,99),acc:clamp(+data.equipAwaken.acc||0,0,99)}:{weapon:equipStage(out.equip.weapon),armor:equipStage(out.equip.armor),shield:equipStage(out.equip.shield),acc:equipStage(out.equip.acc)}; /* 舊存檔無覺醒欄位：已達里程碑直接保留進階名稱與加成，不補跳慶祝 */
 out.skillOn=(data.skillOn&&typeof data.skillOn==="object")?Object.assign({},data.skillOn):{}; /* 舊存檔無勾選欄位：全部預設打勾可釋放 */
 out.learn=(data.learn&&typeof data.learn==="object")?Object.assign({},data.learn):{};out.learnTier=(data.learnTier&&typeof data.learnTier==="object")?Object.assign({},data.learnTier):{};out.skills=Object.assign({"重擊":0,"重矢":0,"能量球":0,"盾擊":0},data.skills); /* 舊存檔無中/高階學習欄位自動補，初階進度與已學技能原樣保留 */
-out.createdAt=+data.createdAt||Date.now();out.awakenNodes=Array.isArray(data.awakenNodes)?data.awakenNodes.filter(x=>[50,70,90].includes(x)):[50,70,90].filter(x=>out.lv>=x); /* 舊存檔已達覺醒節點直接保留外觀與新招，不補跳慶祝 */out.behavior=Array.isArray(data.behavior)?[0,1,2,3,4,5].map(i=>Math.max(0,+data.behavior[i]||0)):[0,0,0,0,0,0];out.debuffUntil=+data.debuffUntil||0;out.maxhp=maxHpFor(out);out.hp=clamp(+out.hp||out.maxhp,1,out.maxhp);out.shieldVal=clamp(+out.shieldVal||0,0,Math.round(out.maxhp*.25+((out.stats[3]||10)+(out.behavior[3]||0))*2+equipBonus(out.equip.shield,3)));out.evoPressure=clamp(+out.evoPressure||0,0,1); /* 舊存檔無反演化壓力欄位，自動補0 */if(!out.fusions)out.fusions=out.fusion?[out.fusion]:[];if(!out.offHist)out.offHist=[];if(!out.sysLog)out.sysLog=[];
+out.createdAt=+data.createdAt||Date.now();out.awakenNodes=Array.isArray(data.awakenNodes)?data.awakenNodes.filter(x=>[50,70,90].includes(x)):[50,70,90].filter(x=>out.lv>=x); /* 舊存檔已達覺醒節點直接保留外觀與新招，不補跳慶祝 */out.behavior=Array.isArray(data.behavior)?[0,1,2,3,4,5].map(i=>Math.max(0,+data.behavior[i]||0)):[0,0,0,0,0,0];out.debuffUntil=+data.debuffUntil||0;out.maxhp=maxHpFor(out);out.hp=clamp(+out.hp||out.maxhp,1,out.maxhp);out.shieldVal=clamp(+out.shieldVal||0,0,Math.round(out.maxhp*.25+((out.stats[3]||10)+(out.behavior[3]||0))*2+equipBonus(out.equip.shield,3)));out.evoPressure=clamp(+out.evoPressure||0,0,1); /* 舊存檔無反演化壓力欄位，自動補0 */if(!out.fusions)out.fusions=out.fusion?[out.fusion]:[];if(!out.offHist)out.offHist=[];if(!out.sysLog)out.sysLog=[];out.chatLog=Array.isArray(data.chatLog)?data.chatLog.filter(x=>typeof x==="string").slice(0,60):(Array.isArray(out.log)?out.log.filter(x=>/💬/.test(x)).slice(0,60):[]); /* 舊存檔無聊天欄位：從日誌撈回聊天行 */
 if(data.mapVersion!==2){out.map=[0,3,6][data.map]||0;out.mapVersion=2;out.mapElem=MAPS[out.map].elem}
 if(!MAPS[out.map])out.map=0;
 if(data.atVillage===undefined)out.atVillage=false; /* 舊存檔維持原本練功地圖，不擅自把掛機中的人拉回村莊 */
@@ -207,7 +207,7 @@ let pendingOffline=false;
 function progressText(){return S?`既有進度：${heroName()} Lv${S.lv} · ${currentPlace()==="village"?"🏠 諸天中樞村莊":currentPlace()==="world"?curWorld().icon+" "+curWorld().name:MAPS[S.map].name+"（"+MAPS[S.map].lvMin+"–"+MAPS[S.map].lvMax+"級）"} · 擊殺 ${S.kills} · 遊戲幣 ${S.coins}${S.graduated?" · 已畢業":" · 新手期"}`:"尚無既有進度，進入遊戲將建立新人物。"}
 function showTitle(){syncVisualModeUI();$("titleProgress").textContent=progressText();$("readSummary").textContent=progressText();$("enterHint").textContent=S?"繼續 "+heroName()+" Lv"+S.lv+" 的冒險":"建立新人物（明牌／盲盒）";$("titleScreen").classList.remove("hidden")}
 function enterGame(){$("titleScreen").classList.add("hidden");if(!S){$("start").classList.remove("hidden");let ni=$("heroNameInput");if(ni&&!ni.value.trim())ni.value=randomHeroName();draw();return}
-$("start").classList.add("hidden");showPage("battle");pendingOffline=false;offline(); /* 每次進入都檢查離線間隔（offline 內含 3 分鐘門檻），回標題放一晚再進來也結算 */if(!monsters.length)spawn();render()}
+$("start").classList.add("hidden");showPage("battle");pendingOffline=false;offline(); /* 每次進入都檢查離線間隔（offline 內含 3 分鐘門檻），回標題放一晚再進來也結算 */if(!monsters.length)spawn();render();if(typeof cloudPollChat==="function")cloudPollChat()}
 function toggleReadPanel(){$("readSummary").textContent=progressText();$("readPanel").classList.toggle("hidden")}
 function importTitleSave(){try{let x=JSON.parse(decodeURIComponent(escape(atob($("titleSaveBox").value.trim()))));if(x.sig!==sign(x.data))throw 0;
 if(S&&x.data.personal!==S.personal){toast("個人碼不符：不能覆蓋既有進度");return}
@@ -223,13 +223,31 @@ function choose(bl){let ni=$("heroNameInput"),nm=cleanHeroName(ni&&ni.value);
 if(!nm){toast("✏️ 先取名字再選人物（可按🎲隨機）");if(ni)ni.focus();return}
 S=fresh(bl,nm);$("titleScreen").classList.add("hidden");$("start").classList.add("hidden");
 log("✏️ 「"+S.name+"」踏入諸天中樞（排行榜／聊天／影子都顯示這個名字）");
-log(bl?"盲盒揭曉："+STATS.map((n,i)=>n+S.stats[i]).join("、")+"（總60）":"明牌人物：六項全10，共60點");offline();spawn();beep(784,.15,"triangle",.06);save()}
+log(bl?"盲盒揭曉："+STATS.map((n,i)=>n+S.stats[i]).join("、")+"（總60）":"明牌人物：六項全10，共60點");offline();spawn();beep(784,.15,"triangle",.06);save();if(typeof cloudPollChat==="function")cloudPollChat()}
 function toast(m){let t=$("toast");if(!t)return;t.textContent=m;t.classList.add("show");toastUntil=Date.now()+2600;setTimeout(()=>{if(Date.now()>=toastUntil)t.classList.remove("show")},2600)}
-function setLogFilter(f){logFilter=f;["all","drop","boss"].forEach(k=>$("lf-"+k).classList.toggle("active",k===f));render()}
-function showLog(tab){logTab=tab;$("logtab-combat").classList.toggle("active",tab==="combat");$("logtab-sys").classList.toggle("active",tab==="sys");render()}
+function setLogFilter(f){logFilter=f;if(f==="chat"){logTab="combat";chatUnread=0}
+["all","chat","drop","boss"].forEach(k=>{let b=$("lf-"+k);if(b)b.classList.toggle("active",k===f)});
+let tc=$("logtab-combat"),ts=$("logtab-sys");if(tc)tc.classList.toggle("active",logTab==="combat");if(ts)ts.classList.toggle("active",logTab==="sys");
+renderLog();if(typeof render==="function")render()}
+function showLog(tab){logTab=tab;if(tab==="sys"&&logFilter==="chat")logFilter="all";
+["all","chat","drop","boss"].forEach(k=>{let b=$("lf-"+k);if(b)b.classList.toggle("active",k===logFilter)});
+$("logtab-combat").classList.toggle("active",tab==="combat");$("logtab-sys").classList.toggle("active",tab==="sys");renderLog();if(typeof render==="function")render()}
 const SYS_RE=/公告|畢業|升級|建成|交易所|市場|存檔|離線|認證|模板|聲望|傳送|巡邏|自動上架|個人碼|匯入|匯出|學會|融合|裝備靠|覺醒|條件不足|自由點|編年史|地圖演化|前往|補血/;
+function escLog(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+/* 聊天行顯示：拿掉長時間戳（Zhang 回報只看到名字沒看到發言——時間+名字把文字擠出省略號），
+   聊天另存 S.chatLog 不被戰鬥訊息洗掉；renderLog 是訊息窗唯一渲染入口（全部/聊天/掉落/王怪/系統一致） */
+function renderLog(){if(!S||typeof document==="undefined")return;let el=$("log");if(!el)return;
+let cb=$("lf-chat");if(cb)cb.textContent=chatUnread>0?"聊天("+Math.min(chatUnread,99)+")":"聊天";
+let src=logFilter==="chat"?(S.chatLog&&S.chatLog.length?S.chatLog:(S.log||[]).filter(x=>/💬/.test(x))):(logTab==="sys"?(S.sysLog||[]):(S.log||[]));
+let lines=src.filter(x=>logFilter==="all"||logFilter==="chat"||(logFilter==="drop"?/遊戲幣\+|\+1|掉落|特產|演化核心/.test(x):/日王|週王|月王|年王|精英|反演化|高壓紅利|遇強|遇弱|debuff/.test(x)));
+el.innerHTML=lines.slice(0,30).map(x=>{let chat=/💬/.test(x);let disp=chat?String(x).replace(/^.*?💬/,"💬"):x;
+ return '<div'+(chat?' class="chatLine"':"")+">"+escLog(disp)+"</div>"}).join("")||'<div class="small">'+(logFilter==="chat"?"尚無世界聊天，在下方輸入送出。":"尚無紀錄。")+"</div>";
+el.scrollTop=0}
 function log(m){let line=new Date().toLocaleTimeString()+" "+m;S.log.unshift(line);S.log=S.log.slice(0,40);
+if(/💬/.test(m)){if(!Array.isArray(S.chatLog))S.chatLog=[];S.chatLog.unshift(line);S.chatLog=S.chatLog.slice(0,60);
+ if(logFilter!=="chat"&&/【世界】/.test(m))chatUnread++}
 if(SYS_RE.test(m)){if(!S.sysLog)S.sysLog=[];S.sysLog.unshift(line);S.sysLog=S.sysLog.slice(0,40)}
+renderLog();
 if(/畢業|升級|建成|公告|離線結算|學會|融合|覺醒/.test(m))toast(m.length>46?m.slice(0,46)+"…":m)}
 /* 經驗節奏（Zhang 定案）：基礎需求 lv×100（1級100、2級200，以此類推）；
    1–10 級正常獲取；之後每 10 級難度倍增（×4），且倍率已把商城加倍算進去

@@ -219,3 +219,7 @@ input,select,textarea{background:#0d1018;border:1px solid var(--line);color:#f0e
 #map{touch-action:none}
 #mapControls,#actionBtns{pointer-events:none}
 #mapControls button,#actionBtns button{pointer-events:auto}
+
+/* 世界聊天可讀性（2026-12-23 Zhang 回報只看到名字沒看到發言）：聊天行換行顯示全文、亮色區分，不被省略號吃掉 */
+#log>div.chatLine{white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word;color:#a5f3fc}
+#lf-chat.active{background:linear-gradient(180deg,#0e7490,#155e75)}

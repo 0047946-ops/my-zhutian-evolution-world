@@ -16,7 +16,7 @@ $("mapTitle").textContent=currentPlace()==="village"?`🏠 諸天中樞村莊 ·
 $("mapEff").textContent=`效率 經驗${Math.round(perMin(session.exp)*10)}/10分 · 幣${Math.round(perMin(session.coins)*10)}/10分`;
 $("top").innerHTML=`${heroName()} Lv${S.lv}｜遊戲幣 ${S.coins}｜擊殺 ${S.kills}｜世界線 <b>${wl}</b>`;
 $("statusbar").innerHTML=`<b>${heroName()} Lv${S.lv}</b><span class="expwrap"><span class="expbar"><i style="width:${clamp(S.exp/(expNeed(S.lv))*100,0,100)}%"></i></span></span><span>經驗 ${S.exp}/${expNeed(S.lv)}</span><span>🪙 ${S.coins}</span><span>⚔️ 擊殺 ${S.kills}</span><span>📈 每分鐘 經驗 ${perMin(session.exp)}／幣 ${perMin(session.coins)}／擊殺 ${perMin(session.kills)}</span><span>世界線 <b>${wl}</b></span>`;
-{let pi=$("portraitImg");if(pi){let src=characterAsset("hero");let psrc=src.startsWith("data:")?src:src+"?v=20261223t";if(pi.getAttribute("src")!==psrc)pi.src=psrc}
+{let pi=$("portraitImg");if(pi){let src=characterAsset("hero");let psrc=src.startsWith("data:")?src:src+"?v=20261223v";if(pi.getAttribute("src")!==psrc)pi.src=psrc}
 $("phName").textContent=heroName();$("phLv").textContent="Lv"+S.lv;
 let hpP=clamp(S.hp/S.maxhp*100,0,100),mpP=clamp(mpNow/mpMaxV*100,0,100);
 $("phHp").style.width=hpP+"%";$("phHpTxt").textContent=`HP ${Math.ceil(S.hp)} / ${S.maxhp}`+((S.shieldVal||0)>0?`　🛡️${Math.ceil(S.shieldVal)}`:"");
@@ -36,7 +36,7 @@ if(document.activeElement!==$("autoKeep"))$("autoKeep").value=(S.auto&&S.auto.ke
 if(document.activeElement!==$("autoBoss"))$("autoBoss").checked=!!(S.auto&&S.auto.autoBoss);
 if(document.activeElement!==$("powersave"))$("powersave").checked=!!(S.auto&&S.auto.powersave);
 /* 效能：戰鬥頁掛機時，背包/商城/技能等重頁面每 4 次 render 才重建一次（HUD 每幀照常） */
-window._renderN=(window._renderN||0)+1;{let bp=document.getElementById("page-battle");if(bp&&bp.classList.contains("active")&&window._renderN%4!==0){let ll=(logTab==="sys"?(S.sysLog||[]):S.log).slice(0,14);$("log").innerHTML=ll.map(x=>"<div>"+x+"</div>").join("");return}}
+window._renderN=(window._renderN||0)+1;{let bp=document.getElementById("page-battle");if(bp&&bp.classList.contains("active")&&window._renderN%4!==0){renderLog();return}}
 $("offHist").innerHTML=(S.offHist&&S.offHist.length)?S.offHist.map(h=>`<div class="listrow"><span>${h.t}（${h.hrs}小時${h.retreat?" · 撤退":""}）</span><span>擊殺 ${h.kills} · 幣 +${h.coins} · 經驗 +${h.exp}</span></div>`).join(""):"尚無離線結算紀錄。關掉瀏覽器也會結算（上限 12 小時），撐不住會撤退、只結算到撤退前。";
 renderDex();renderShop();
 $("editorLock").classList.toggle("hidden",!!S.graduated);$("editorBody").classList.toggle("hidden",!S.graduated);
@@ -94,8 +94,7 @@ if(S.rep>=30)html+=`<div class="small">🏪 世界商店（聲望30解鎖）：<
 $("repQuest").innerHTML=html}
 {let wlEl=$("worldList");if(wlEl)wlEl.innerHTML='<h4>🌍 基本屬性預設世界（金木水火土日月黑闇暗光＋星砂）</h4><div class="presetGrid">'+PRESET_WORLDS.map(w=>{let cur=S.inWorld&&S.worldId===w.id;return `<div class="tile"><b>${w.icon} ${w.name}</b> <span class="small">${ELEMS[w.elem]}屬性 · 聲望 ${worldRepOf(w.id)}${cur?" · 📍目前世界":""}</span><br><span class="small">${w.desc}<br>特產：${w.special}</span><br><button class="gold" onclick="enterWorld('${w.id}')">${cur?"回諸天中樞村莊":"🌀 傳送進入"}</button><button onclick="applyPresetWorld('${w.id}');showPage('editor')">🛠️ 編輯器模板</button></div>`}).join("")+'</div><div class="small">每個世界怪物池對應屬性、居民委託與聲望獨立計算；編輯器模板以該世界為骨架，規則仍由演化系統管理，只能生成平衡的一切。</div>'}
 $("saveInfo").textContent="個人碼："+S.personal+"｜簽章存檔於瀏覽器；複製給他人個人碼不符只能查看。純前端無法百分百防改，目標是篡改污染不了公開世界。";
-let logLines=(logTab==="sys"?(S.sysLog||[]):S.log).filter(x=>logFilter==="all"||(logFilter==="drop"?/遊戲幣\+|\+1|掉落|特產|演化核心/.test(x):/日王|週王|月王|年王|精英|反演化|高壓紅利|遇強|遇弱|debuff/.test(x)));
-$("log").innerHTML=logLines.map(x=>"<div>"+x+"</div>").join("")||'<div class="small">尚無紀錄。</div>'}
+renderLog()}
 if(load()){pendingOffline=true;spawn();render()}showTitle();draw()
 $("muteBtn").textContent=muted?"🔇":"🔊";drawGrid();addEventListener("resize",draw);setInterval(battleTick,900);/* rAF 連續幀：移動每幀以 dt 推進＋重畫，目標 60fps 絲滑；
    省電模式降為約 20fps（dt 累積，移動速度不變）。舊版 80ms 定時重畫只有 12.5fps。 */
@@ -190,8 +189,10 @@ function usePotion(){if(!S)return;if(potionN<=0){log("🧪 紅水用完了（重
  potionN--;let amt=Math.round(S.maxhp*.3),before=S.hp;S.hp=Math.min(S.maxhp,S.hp+amt);
  $("potionN").textContent="×"+potionN;addFloat(heroPos.x,heroPos.y,"+"+Math.round(S.hp-before)+" 紅水","#fda4af");
  beep(660,.09,"sine",.03);log("🧪 喝下紅水，回復 "+Math.round(S.hp-before)+" 生命（剩 "+potionN+" 瓶）")}
-function sendChat(){let inp=$("chatInput");if(!inp||!inp.value.trim())return;let txt=inp.value.trim();inp.value="";
- log("💬 【世界】"+heroName()+"："+txt);
+function sendChat(){let inp=$("chatInput");if(!inp||!inp.value.trim())return;if(!S){toast("先建立人物再聊天");return}
+ let txt=inp.value.trim().slice(0,60);inp.value="";
+ setLogFilter("chat"); /* 送出立刻切聊天分頁，自己的發言馬上看得到、不被戰鬥訊息洗掉 */
+ log("💬 【世界】"+heroName()+"："+txt);renderLog();
  let shadowReply=()=>{let replies=["這世界又在演化了…","剛打到一隻精英，好痛","傳送門那邊有新世界開了？","王說他今天帶毒又帶雷，笑死","掛機中，別吵我變強"];
  setTimeout(()=>{if(S)log("💬 【世界】"+(shadows[0]?shadows[0].name:"路人")+"："+replies[Math.floor(Math.random()*replies.length)])},900+Math.random()*1200)};
  /* 世界聊天先上雲（真玩家），後端連不上退回影子回覆，本地模式照常 */

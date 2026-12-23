@@ -188,10 +188,13 @@ export default {
       /* ===== 世界聊天 ===== */
       if (path === "/api/chat" && req.method === "GET") {
         const since = clampNum(url.searchParams.get("since") || 0, 0, 1e12);
-        const { results } = await db.prepare(
-          "SELECT id, name, text, created_at FROM chat WHERE id > ? ORDER BY id ASC LIMIT 50"
-        ).bind(since).all();
-        return json({ ok: true, list: results || [] });
+        /* since=0（剛進遊戲）回最新 50 句，不要回最舊 50 句害新訊息要輪詢好幾輪才出現 */
+        const { results } = since > 0
+          ? await db.prepare("SELECT id, name, text, created_at FROM chat WHERE id > ? ORDER BY id ASC LIMIT 50").bind(since).all()
+          : await db.prepare("SELECT id, name, text, created_at FROM chat ORDER BY id DESC LIMIT 50").all();
+        const list = results || [];
+        if (since <= 0) list.reverse();
+        return json({ ok: true, list });
       }
       if (path === "/api/chat" && req.method === "POST") {
         const b = await readBody(req);

@@ -4,7 +4,7 @@
    Worker 還沒貼程式（Hello World）或 D1 沒綁好時也一樣，不擋遊戲。
    個人碼是雲存檔鑰匙，只送給自己的 Worker；排行榜/聊天/影子顯示創角名字（有稱號帶稱號，不露個人碼）。 */
 const CLOUD_API="https://zhutian-api.0047946.workers.dev";
-let cloudState={online:false,worldLevel:null,ageDays:null,lastChatId:0,ownChatIds:{},lastSync:0,syncTimer:null,leaderboard:[],shadows:[],checked:false,event:null,server:null};
+let cloudState={online:false,worldLevel:null,ageDays:null,lastChatId:0,ownChatIds:{},chatPrimed:false,lastSync:0,syncTimer:null,leaderboard:[],shadows:[],checked:false,event:null,server:null};
 /* 智慧伺服器世界事件經驗倍率（揮刀經驗吃；連不上=1） */
 function eventExpMul(){return cloudState.online&&cloudState.event?clamp(cloudState.event.exp_mul||1,.5,2):1}
 function cloudName(){if(!S)return "諸天旅人";
@@ -105,17 +105,23 @@ function cloudSendChat(txt){
  if(!S||typeof fetch==="undefined")return Promise.resolve(false);
  return cloudFetch("/api/chat",{method:"POST",body:JSON.stringify({personal:S.personal,name:cloudName(),text:txt})})
   .then(j=>{if(j.id)cloudState.ownChatIds[j.id]=1;cloudSetOnline(true);cloudPollChat();return true})
-  .catch(()=>{cloudSetOnline(false);return false})}
-function cloudPollChat(){if(cloudState.polling)return Promise.resolve(false);cloudState.polling=true;
+  .catch(e=>{if(e&&e.message==="too_fast"){cloudSetOnline(true);
+    log("💬 ⚠️ 聊天冷卻 3 秒，上一句還沒送完，這句沒送到世界，稍等再送");toast("💬 聊天冷卻中，3 秒後再送");return true}
+   cloudSetOnline(false);return false})}
+function cloudPollChat(){if(!S||cloudState.polling)return Promise.resolve(false);cloudState.polling=true;
+ let priming=!cloudState.chatPrimed;
  return cloudFetch("/api/chat?since="+cloudState.lastChatId).then(j=>{
-  cloudSetOnline(true);
+  cloudSetOnline(true);cloudState.chatPrimed=true;
+  let fresh=0;
   (j.list||[]).forEach(m=>{cloudState.lastChatId=Math.max(cloudState.lastChatId,m.id);
    if(cloudState.ownChatIds[m.id])return; /* 自己送的不重複顯示 */
-   if(S)log("💬 【世界】"+m.name+"："+m.text)});
-  if(S&&(j.list||[]).length&&typeof render==="function")render();
+   fresh++;log("💬 【世界】"+m.name+"："+m.text)});
+  if(priming&&fresh)chatUnread=Math.max(0,chatUnread-fresh); /* 首次拉歷史聊天不算未讀 */
+  if(typeof renderLog==="function")renderLog();
   return true}).catch(()=>{cloudSetOnline(false);return false}).then(v=>{cloudState.polling=false;return v})}
 /* 啟動：查世界等級＋拉排行榜/影子/聊天，之後每 30 秒輪詢聊天與世界等級（連不上也照輪詢，貼好程式自動連上） */
 function cloudInit(){if(typeof fetch==="undefined")return;
  cloudCheckWorld().then(ok=>{if(ok){cloudRefreshLists();cloudPollChat();if(S)cloudQueueSync()}});
- setInterval(()=>{cloudCheckWorld().then(ok=>{if(ok)cloudPollChat()})},30000)}
+ setInterval(()=>{cloudCheckWorld()},30000);
+ setInterval(()=>{if(!document.hidden)cloudPollChat()},8000)} /* 世界聊天 8 秒輪詢，不再等 30 秒才看到別人說話 */
 if(typeof document!=="undefined"){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",cloudInit);else cloudInit()}

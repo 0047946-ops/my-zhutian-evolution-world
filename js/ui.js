@@ -1,5 +1,5 @@
 /* 圖鑑、介面渲染與啟動（須最後載入） */
-const DEX=[...MONSTERS.map(m=>({n:m.name,d:"主屬性"+ELEMS[m.elem]+" · 隱藏副屬性 ? · 材料"+ELEM_MAT[m.elem]+" · "+(m.habitat==="all"?"各類型地圖":MAP_TYPE[m.habitat].label)})),...MAPS.map(m=>({n:m.name,d:m.lvMin+"–"+m.lvMax+"級"+MAP_TYPE[m.type].label+" · 主屬性"+ELEMS[m.elem]+" · 怪傷害×"+m.dmgMul+" · 獎勵×"+m.rewardMul})),...Object.entries(ELEMS).map(([k,v])=>({n:v+"屬性",d:"打"+v+"屬性怪累積，材料"+ELEM_MAT[k]+"，可與其他屬性疊加融合"})),{n:"日王",d:"每天挑戰一次 · 勝階梯升、敗階梯降 · 公告不保證牠的招式"},{n:"極寒之焰",d:"火屬性15＋冰屬性10 疊加融合（疊加不覆蓋）"},{n:"六條世界線",d:"光怪弱掉落+15%／重生基準+5%／廢墟+20%／混沌精英20%變異30%掉落+25%／災厄傷+30%掉落+45%／裂隙傷+50%精英30%變異50%掉落+80%，由腐敗與繁榮推移"},{n:"影子交易所",d:"10級畢業開放 · 系統補貨錨定價格，商人無法囤貨"},{n:"怪物反演化",d:"殺越快怪族群壓力越高，新生怪血量與防禦跟著長（上限血+60%／減傷25%），停打回村壓力衰減"},{n:"裝備成長",d:"擊殺累積進度，門檻隨強化陡升（全+50約96小時量級）；+10後每+1加成邊際遞減，數字仍往上"},{n:"離線結算",d:"擊殺率同在線、所有獲取減半（經驗/幣/材料/屬性/裝備進度/技能學習），不吃加倍，撐不住撤退"},{n:"練功區分級",d:"野外初級全力型約3下／洞穴中級約6下／地上塔高級約9下（10級前新手錨）；獎勵跟下數走×1.4/×2.8/×4.1"},{n:"怪物三防",d:"物理防禦/魔法防禦固定值扣對應傷害段，屬性防禦：打主屬性全額、副屬性+10%、其他-10%"},{n:"行為成長",d:"打怪升六項：每100殺力量+0.6體質+0.5敏捷+0.5精神+0.3智力+0.5魅力+0.1（獎勵倍率同步、離線減半、軟上限）"},{n:"六項效果",d:"力量攻擊+1.2/點、體質防禦+0.5生命+4/點、敏捷閃避+0.4%連擊+0.8%/點、精神補血+1.5護盾+2淨化+1%/點、智力魔法與學習+1%/點、魅力商人折扣與繁榮聲望"}];
+const DEX=[...MONSTERS.map(m=>({n:m.name,d:"主屬性"+ELEMS[m.elem]+" · 隱藏副屬性 ? · 材料"+ELEM_MAT[m.elem]+" · "+(m.habitat==="all"?"各類型地圖":MAP_TYPE[m.habitat].label)})),...MAPS.map(m=>({n:m.name,d:m.lvMin+"–"+m.lvMax+"級"+MAP_TYPE[m.type].label+" · 主屬性"+ELEMS[m.elem]+" · 怪傷害×"+m.dmgMul+" · 獎勵×"+m.rewardMul})),...Object.entries(ELEMS).map(([k,v])=>({n:v+"屬性",d:"打"+v+"屬性怪累積，材料"+ELEM_MAT[k]+"，可與其他屬性疊加融合"})),{n:"日王",d:"每天挑戰一次 · 場上實體王戰 · 勝階梯升、敗階梯降 · 公告不保證牠的招式"},{n:"週王／月王／年王",d:"每週／每月／每年挑戰一次 · 強度累積日王勝敗階梯 · 年王是這一年的鏡子"},{n:"遇強則強遇弱則弱",d:"大小怪物與大小王全部適用：依玩家戰力即時縮放血量/防禦/傷害，挑戰區間不秒殺不打不贏，強玩家仍打得較快"},{n:"極寒之焰",d:"火屬性15＋冰屬性10 疊加融合（疊加不覆蓋）"},{n:"六條世界線",d:"光怪弱掉落+15%／重生基準+5%／廢墟+20%／混沌精英20%變異30%掉落+25%／災厄傷+30%掉落+45%／裂隙傷+50%精英30%變異50%掉落+80%，由腐敗與繁榮推移"},{n:"影子交易所",d:"10級畢業開放 · 系統補貨錨定價格，商人無法囤貨"},{n:"怪物反演化",d:"殺越快怪族群壓力越高，新生怪血量與防禦跟著長（上限血+60%／減傷25%），停打回村壓力衰減"},{n:"裝備成長",d:"擊殺累積進度，門檻隨強化陡升（全+50約96小時量級）；+10後每+1加成邊際遞減，數字仍往上"},{n:"離線結算",d:"擊殺率同在線、所有獲取減半（經驗/幣/材料/屬性/裝備進度/技能學習），不吃加倍，撐不住撤退"},{n:"練功區分級",d:"野外初級全力型約3下／洞穴中級約6下／地上塔高級約9下（10級前新手錨）；獎勵跟下數走×1.4/×2.8/×4.1"},{n:"怪物三防",d:"物理防禦/魔法防禦固定值扣對應傷害段，屬性防禦：打主屬性全額、副屬性+10%、其他-10%"},{n:"行為成長",d:"打怪升六項：每100殺力量+0.6體質+0.5敏捷+0.5精神+0.3智力+0.5魅力+0.1（獎勵倍率同步、離線減半、軟上限）"},{n:"六項效果",d:"力量攻擊+1.2/點、體質防禦+0.5生命+4/點、敏捷閃避+0.4%連擊+0.8%/點、精神補血+1.5護盾+2淨化+1%/點、智力魔法與學習+1%/點、魅力商人折扣與繁榮聲望"}];
 function renderDex(){let q=($("dexQ")&&$("dexQ").value||"").trim();let list=DEX.filter(x=>!q||x.n.includes(q)||x.d.includes(q));$("dex").innerHTML=list.length?list.map(x=>`<div class="listrow"><b>${x.n}</b><span class="small">${x.d}</span></div>`).join(""):'<div class="small">查無此項，換個關鍵字試試。</div>'}
 function render(){syncVisualModeUI();if(!S)return;draw();let wl=worldline();
 let mpMaxV=mpMax(),mpNow=Math.round(mpMaxV*(0.55+0.45*Math.sin(Date.now()/4000)**2));
@@ -10,7 +10,7 @@ $("leftBody").innerHTML=`<b>Lv${S.lv}</b> ${S.blind?"盲盒人物":"明牌人物
 <div class="vital exp">✨ 經驗 ${S.exp}/${expNeed(S.lv)}<div class="bar"><i style="width:${clamp(S.exp/(expNeed(S.lv))*100,0,100)}%"></i></div></div>
 🪙 遊戲幣 ${S.coins}　⚔️ 擊殺 ${S.kills}<br>攻擊 ${atk().toFixed(1)}　防禦 ${def().toFixed(1)}<br>
 🌍 世界線 <b>${wl}</b>　腐敗 ${S.corruption.toFixed(0)}　繁榮 ${S.prosperity.toFixed(0)}<br>
-👑 日王階梯 ${S.bossLadder}（勝${S.bossWins}/敗${S.bossLosses}）<br>
+${bossStatusText()}<br><span class="small">${autoScaleText()}（戰力比 ${playerPowerRatio().toFixed(2)}）</span><br>
 <span class="small">${STATS.map((n,i)=>n+effStat(i).toFixed(0)).join(" · ")}</span>`;
 $("mapTitle").textContent=currentPlace()==="village"?`🏠 諸天中樞村莊 · 房屋村民廣場 · 傳送門通往星砂玄幻界 · 點地圖選單去練功地圖打怪`:S.inWorld?`🌀 星砂玄幻界（玩家世界）· 星砂荒原 · 光／混沌屬性 · 特產：星砂 · 聲望獨立 · 點傳送門回諸天中樞村莊`:`🗺️ ${MAPS[S.map].name} ${MAPS[S.map].lvMin}–${MAPS[S.map].lvMax}級${MAP_TYPE[MAPS[S.map].type].label} · ${ELEMS[S.mapElem]}屬性 · 傷害×${MAPS[S.map].dmgMul}/獎勵×${MAPS[S.map].rewardMul}${S.announced?" · 📣明日演化→"+ELEMS[S.tomorrowElem]:" · 📣演化不分日夜"}`;
 $("mapEff").textContent=`效率 經驗${Math.round(perMin(session.exp)*10)}/10分 · 幣${Math.round(perMin(session.coins)*10)}/10分`;
@@ -23,8 +23,8 @@ $("phHp").style.width=hpP+"%";$("phHpTxt").textContent=`HP ${Math.ceil(S.hp)} / 
 $("phMp").style.width=mpP+"%";$("phMpTxt").textContent=`MP ${mpNow} / ${mpMaxV}`;
 let exP=clamp(S.exp/expNeed(S.lv)*100,0,100);$("phExp").style.width=exP+"%";$("phExpTxt").textContent="EXP "+exP.toFixed(1)+"%";
 $("minimapTitle").textContent=S.inWorld?"🌀 星砂玄幻界":currentPlace()==="village"?"🏠 諸天中樞村莊":MAPS[S.map].name;let pb=$("portalBtn");if(pb)pb.textContent=S.inWorld?"🌀 回諸天中樞村莊":currentPlace()==="village"?"🌀 傳送：星砂玄幻界":"🏠 回諸天中樞村莊"}
-let tgt=heroTargetMonster();$("targetBar").innerHTML=currentPlace()==="village"?`<div class="tgtHead"><span class="tgtName">🏠 諸天中樞村莊 · 休息中</span></div>`:tgt?`<div class="tgtHead"><span class="tgtName">${tgt.elite?"👑精英 ":"🎯 "}${tgt.name} Lv${tgt.lv}</span><span class="tgtElem">${ELEMS[tgt.elem]}·副?${tgt.mutant?" · 🧬變異":""} · ${tierOf(tgt.tier).label} 物防${Math.round(tgt.physDef||0)} 魔防${Math.round(tgt.magDef||0)} 屬防${Math.round(elemDefRate(tgt)*100)}%${(tgt.evoP||0)>=.03?" · 🧬演化血+"+Math.round((tgt.evoP)*60)+"%減傷"+Math.round((tgt.defRed||0)*100)+"%":""} · ${tgt.wl||wl}之線 傷×${(tgt.dmgMul||1).toFixed(2)} 掉×${(tgt.dropMul||1).toFixed(2)}</span><span class="tgtHp">${Math.max(0,Math.ceil(tgt.hp))}/${tgt.max}</span></div><div class="bar"><i style="width:${clamp(tgt.hp/tgt.max*100,0,100)}%"></i></div>`:`<div class="tgtHead"><span class="tgtName">🎯 尋找怪物中…</span></div>`;
-$("statusIcons").innerHTML=[`🌍 ${wl}之線 怪傷×${wlEffect(wl).dmg} 掉落×${wlEffect(wl).drop}`,`🩸 腐敗 ${S.corruption.toFixed(0)}`,`🏡 繁榮 ${S.prosperity.toFixed(0)}`,S.fusions&&S.fusions.length?"✨ "+S.fusions[S.fusions.length-1]:"",heroTitle()?"🏷️ "+heroTitle():"",expGainMul(S.lv)<1?"📉 50後經驗獲取×"+expGainMul(S.lv)+"（需求封頂）":"",boostMul("exp")>1?"🧪 經驗×"+boostMul("exp")+" 剩"+boostRemainMin("exp")+"分":"",boostMul("elem")>1?"🌈 屬性×"+boostMul("elem")+" 剩"+boostRemainMin("elem")+"分":"",boostMul("equip")>1?"🗡️ 成長×"+boostMul("equip")+" 剩"+boostRemainMin("equip")+"分":"",evoText()].filter(Boolean).map(x=>`<span>${x}</span>`).join("");
+let tgt=heroTargetMonster();$("targetBar").innerHTML=currentPlace()==="village"?`<div class="tgtHead"><span class="tgtName">🏠 諸天中樞村莊 · 休息中</span></div>`:tgt?`<div class="tgtHead"><span class="tgtName">${tgt.elite?"👑精英 ":"🎯 "}${tgt.name} Lv${tgt.lv}</span><span class="tgtElem">${ELEMS[tgt.elem]}·副?${tgt.mutant?" · 🧬變異":""} · ${tierOf(tgt.tier).label} 物防${Math.round(tgt.physDef||0)} 魔防${Math.round(tgt.magDef||0)} 屬防${Math.round(elemDefRate(tgt)*100)}%${(tgt.evoP||0)>=.03?" · 🧬演化血+"+Math.round((tgt.evoP)*60)+"%減傷"+Math.round((tgt.defRed||0)*100)+"%":""} · ${autoScaleText(tgt.scaleMul)}${tgt.isBoss?" · 階梯強度×"+(tgt.bossLadderF||1).toFixed(2):""} · ${tgt.wl||wl}之線 傷×${(tgt.dmgMul||1).toFixed(2)} 掉×${(tgt.dropMul||1).toFixed(2)}</span><span class="tgtHp">${Math.max(0,Math.ceil(tgt.hp))}/${tgt.max}</span></div><div class="bar"><i style="width:${clamp(tgt.hp/tgt.max*100,0,100)}%"></i></div>`:`<div class="tgtHead"><span class="tgtName">🎯 尋找怪物中…</span></div>`;
+$("statusIcons").innerHTML=[`🌍 ${wl}之線 怪傷×${wlEffect(wl).dmg} 掉落×${wlEffect(wl).drop}`,`🩸 腐敗 ${S.corruption.toFixed(0)}`,`🏡 繁榮 ${S.prosperity.toFixed(0)}`,S.fusions&&S.fusions.length?"✨ "+S.fusions[S.fusions.length-1]:"",heroTitle()?"🏷️ "+heroTitle():"",expGainMul(S.lv)<1?"📉 50後經驗獲取×"+expGainMul(S.lv)+"（需求封頂）":"",boostMul("exp")>1?"🧪 經驗×"+boostMul("exp")+" 剩"+boostRemainMin("exp")+"分":"",boostMul("elem")>1?"🌈 屬性×"+boostMul("elem")+" 剩"+boostRemainMin("elem")+"分":"",boostMul("equip")>1?"🗡️ 成長×"+boostMul("equip")+" 剩"+boostRemainMin("equip")+"分":"",autoScaleText(),evoText()].filter(Boolean).map(x=>`<span>${x}</span>`).join("");
 if(window._skillBtnsFor!==heroAnim.skill){window._skillBtnsFor=heroAnim.skill;$("skillBtns").innerHTML=["重擊","重矢","能量球","盾擊"].map(k=>`<button class="skillBtn ${heroAnim.skill===k?"on":""}" onclick="castSkill('${k}')" title="${k}"><span>${{重擊:"⚔️",重矢:"🏹",能量球:"🔮",盾擊:"🛡️"}[k]}</span><small>${k}</small></button>`).join("")}
 $("sessionStats").innerHTML=`上線 ${Math.max(1,Math.round((Date.now()-session.start)/60000))} 分鐘｜經驗 +${session.exp}｜遊戲幣 +${session.coins}｜擊殺 ${session.kills}<br>材料 ${Object.entries(session.mats).map(([k,v])=>k+"×"+v).join("、")||"尚無"}<br><span class="small">每分鐘：經驗 ${perMin(session.exp)}、幣 ${perMin(session.coins)}、擊殺 ${perMin(session.kills)}｜效率：經驗 ${Math.round(perMin(session.exp)*10)}／10分、幣 ${Math.round(perMin(session.coins)*10)}／10分</span>`;
 if(document.activeElement!==$("healPct")){$("healPct").value=(S.auto&&S.auto.healPct)||35;$("healPctVal").textContent=((S.auto&&S.auto.healPct)||35)+"%"}
@@ -78,7 +78,7 @@ $("market").innerHTML=!S.graduated?`<span class="warn">先打後商：10級新�
 :`<div>簡易走勢：${mats.map(m=>m+" "+price(m)).join("｜")}</div><div class="small">未點開：簡易走勢圖＋簡單拍賣（點上方展開全樣）</div>`);
 $("village").innerHTML=`繁榮 ${S.prosperity.toFixed(0)}｜腐敗 ${S.corruption.toFixed(0)}｜世界線 ${wl}${S.wlCandidate?`（正往${S.wlCandidate}之線演化，慣性 ${(S.wlCandidateMin/60).toFixed(1)}/8 小時）`:""}｜城牆 ${S.buildings.wall} 農田 ${S.buildings.farm} 神殿 ${S.buildings.temple}<br>`+
 (wl==="光"?"村民擺攤、孩童奔跑、農田豐收，村莊熱鬧。":S.corruption>60?"村民閉門躲避，只剩哨塔燈光，氣氛緊張。":"村民日常耕作巡邏，偶爾談起明日地圖演化。")+
-`<br><span class="small">🌍 生態報告：${wlEffectText(wl)}（精英比例 ${Math.round(wlEffect(wl).elite*100)}%）</span><br><span class="small">日王階梯 ${S.bossLadder}（勝${S.bossWins}/敗${S.bossLosses}）｜週王累積 勝${S.week.wins} 敗${S.week.losses} 最高階梯${S.week.maxLadder}｜月累積 ${S.monthAcc}｜年累積 ${S.yearAcc}（年王是這一年的鏡子）</span>`;
+`<br><span class="small">🌍 生態報告：${wlEffectText(wl)}（精英比例 ${Math.round(wlEffect(wl).elite*100)}%）</span><br><span class="small">${bossStatusText()}</span>`;
 $("world").innerHTML=`目前：${S.inWorld?"範例世界「星砂玄幻界」":currentPlace()==="village"?"🏠 諸天中樞村莊（傳送門在這裡）":"練功地圖「"+MAPS[S.map].name+"」（傳送門在諸天中樞村莊）"}｜世界獨立聲望 <b>${S.rep}</b><br><span class="small">聲望解鎖：${S.rep>=30?"✅":"🔒"}30 世界商店　${S.rep>=100?"✅":"🔒"}100 勢力委託（每日7件・獎勵15）　${S.rep>=200?"✅":"🔒"}200 居民信任（委託/商店八折）　${S.rep>=400?"✅":"🔒"}400 世界貴賓（每日10件・獎勵20）<br>創作收益欄位：${S.creatorRevenue}（預留）｜任務PvP影子版：對手 ${S.taskPvp.shadowTeam}，最佳成績 ${S.taskPvp.best}（預留，不強制PvP）</span>`;
 {let q=ensureRepQuest(),cd=Math.ceil((q.cooldownUntil-Date.now())/60000),html=`<h4>📜 居民委託（完成才給聲望）</h4><div class="small">今日完成 ${q.done}/${repDailyCap()} 件 · 每件獎勵聲望+${repReward()} · 完成後冷卻30分鐘</div>`;
 if(q.active){let c=q.active,ready=c.type==="kill"?(c.progress||0)>=c.need:c.type==="mat"?(S.bag[c.mat]||0)>=c.need:S.coins>=c.need;
@@ -89,7 +89,7 @@ else if(q.offer)html+=`<div class="tile"><b>${commissionText(q.offer)}</b><br><s
 if(S.rep>=30)html+=`<div class="small">🏪 世界商店（聲望30解鎖）：<button onclick="buyWorldShop()">買諸天特產·星砂（${Math.round(200*repDiscount())}幣）</button></div>`;
 $("repQuest").innerHTML=html}
 $("saveInfo").textContent="個人碼："+S.personal+"｜簽章存檔於瀏覽器；複製給他人個人碼不符只能查看。純前端無法百分百防改，目標是篡改污染不了公開世界。";
-let logLines=(logTab==="sys"?(S.sysLog||[]):S.log).filter(x=>logFilter==="all"||(logFilter==="drop"?/遊戲幣\+|\+1|掉落|特產/.test(x):/日王|精英|反演化|debuff/.test(x)));
+let logLines=(logTab==="sys"?(S.sysLog||[]):S.log).filter(x=>logFilter==="all"||(logFilter==="drop"?/遊戲幣\+|\+1|掉落|特產/.test(x):/日王|週王|月王|年王|精英|反演化|遇強|遇弱|debuff/.test(x)));
 $("log").innerHTML=logLines.map(x=>"<div>"+x+"</div>").join("")||'<div class="small">尚無紀錄。</div>'}
 if(load()){pendingOffline=true;spawn();render()}showTitle();draw()
 $("muteBtn").textContent=muted?"🔇":"🔊";drawGrid();addEventListener("resize",draw);setInterval(battleTick,900);/* rAF 連續幀：移動每幀以 dt 推進＋重畫，目標 60fps 絲滑；
@@ -121,17 +121,19 @@ let potionN=10;
 function attackNow(){if(!S||!monsters.length)return;let m=heroTargetMonster();if(!m)return;
  if(heroDistTo(m)>MELEE_RANGE){log("⚔️ 還沒走近"+m.name+"，人物正在走過去…");return}
  heroAnim.atkAt=Date.now();heroAnim.skill="重擊";m.hitAt=Date.now();
- let dmg=Math.max(1,Math.round(damageVsMonster(m,"重擊",0.9+Math.random()*.3)));m.hp-=dmg;
+ let parts=damagePartsVsMonster(m,"重擊",0.9+Math.random()*.3);m.hp-=parts.total;
  fx.push({kind:"重擊",x:heroPos.x,y:heroPos.y,tx:m.x,ty:m.y,t0:Date.now()});
- addFloat(m.x,m.y,dmg+"!","#fde68a");beep(220,.07,"square",.03);
- log("⚔️ 你揮劍攻擊 "+m.name+"，造成 "+dmg+" 傷害")}
+ addDamageFloats(m,parts);beep(220,.07,"square",.03);
+ log("⚔️ 你揮劍攻擊 "+m.name+"，造成 "+Math.round(parts.total)+" 傷害（物理"+Math.round(parts.phys)+"／魔法"+Math.round(parts.mag)+"／屬性"+Math.round(parts.elem)+"）");
+ if(m.isBoss&&m.hp<=0)bossResolve(m,true)}
 function castSkill(k){if(!S||!monsters.length)return;let m=heroTargetMonster();if(!m)return;
  if(heroDistTo(m)>skillRange(k)){log("✨ 距離不夠，人物先走近"+m.name+"…");return}
  if(k==="能量球"||k==="重矢")heroAnim.castAt=Date.now();else heroAnim.atkAt=Date.now();heroAnim.skill=k;m.hitAt=Date.now();S.skills[k]=(S.skills[k]||0)+1;
- let dmg=Math.max(1,Math.round(damageVsMonster(m,k,0.9+Math.random()*.3)));m.hp-=dmg;
+ let parts=damagePartsVsMonster(m,k,0.9+Math.random()*.3);m.hp-=parts.total;
  fx.push({kind:k,x:heroPos.x,y:heroPos.y,tx:m.x,ty:m.y,t0:Date.now()});
- addFloat(m.x,m.y,dmg+"!","#a5b4fc");beep(k==="能量球"?980:k==="重矢"?740:220,.07,"sine",.03);
- log("✨ 你施放【"+k+"】命中 "+m.name+"，造成 "+dmg+" 傷害")}
+ addDamageFloats(m,parts);beep(k==="能量球"?980:k==="重矢"?740:220,.07,"sine",.03);
+ log("✨ 你施放【"+k+"】命中 "+m.name+"，造成 "+Math.round(parts.total)+" 傷害（物理"+Math.round(parts.phys)+"／魔法"+Math.round(parts.mag)+"／屬性"+Math.round(parts.elem)+"）");
+ if(m.isBoss&&m.hp<=0)bossResolve(m,true)}
 function usePotion(){if(!S)return;if(potionN<=0){log("🧪 紅水用完了（重新整理補滿，本次上線限定）");return}
  if(S.hp>=S.maxhp){log("🧪 生命已滿，不用喝");return}
  potionN--;let amt=Math.round(S.maxhp*.3),before=S.hp;S.hp=Math.min(S.maxhp,S.hp+amt);

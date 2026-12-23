@@ -14,7 +14,7 @@ let band=document.createElement("div");band.className="wmBand";band.textContent=
 btn.className="wmNode "+type+((currentPlace()==="training"&&S.map===m.id)?" current":"")+(locked?" locked":"");
 btn.innerHTML=`${locked?"🔒":MAP_TYPE[type].icon} ${m.name}<small>${MAP_TYPE[type].label} · ${tierOf(type).label}（全力型約${tierOf(type).hits}下） · ${ELEMS[m.elem]}屬性<br>傷害×${m.dmgMul} · 獎勵×${(m.rewardMul*tierOf(type).reward).toFixed(1)}${locked?"<br>🔒 Lv"+m.lvMin+" 解鎖":((currentPlace()==="training"&&S.map===m.id)?"<br>📍 目前地點":"")}</small>`;
 btn.title=locked?("需要 Lv"+m.lvMin+" 解鎖"):("前往"+m.name);btn.onclick=()=>{if(locked){toast("🔒 需要 Lv"+m.lvMin+" 才能前往"+m.name);beep(180,.12,"square",.04);return}closeWorldMap();setMap(m.id)};row.appendChild(btn)});c.appendChild(row)})}
-function setMap(i){if(!S||!MAPS[i])return;if(S.lv<MAPS[i].lvMin){toast("🔒 需要 Lv"+MAPS[i].lvMin+" 才能前往"+MAPS[i].name);return}let wasPlace=currentPlace();S.inWorld=false;S.atVillage=false;S.map=i;S.mapElem=MAPS[i].elem;if(wasPlace==="world")log("🌀 已離開星砂玄幻界，前往練功地圖");else if(wasPlace==="village")log("🏠 離開諸天中樞村莊，前往練功地圖");monsters=[];dying=[];log("前往"+MAPS[i].name+"（"+MAPS[i].lvMin+"–"+MAPS[i].lvMax+"級"+MAP_TYPE[MAPS[i].type].label+"·"+tierOf(MAPS[i].type).label+"，主屬性 "+ELEMS[S.mapElem]+"，怪傷害×"+MAPS[i].dmgMul+"、獎勵×"+(MAPS[i].rewardMul*tierOf(MAPS[i].type).reward).toFixed(1)+"，全力型約"+tierOf(MAPS[i].type).hits+"下）");monsters=[];spawn();save()}
+function setMap(i){if(!S||!MAPS[i])return;abandonBossIfAny("換地圖");if(S.lv<MAPS[i].lvMin){toast("🔒 需要 Lv"+MAPS[i].lvMin+" 才能前往"+MAPS[i].name);return}let wasPlace=currentPlace();S.inWorld=false;S.atVillage=false;S.map=i;S.mapElem=MAPS[i].elem;if(wasPlace==="world")log("🌀 已離開星砂玄幻界，前往練功地圖");else if(wasPlace==="village")log("🏠 離開諸天中樞村莊，前往練功地圖");monsters=[];dying=[];log("前往"+MAPS[i].name+"（"+MAPS[i].lvMin+"–"+MAPS[i].lvMax+"級"+MAP_TYPE[MAPS[i].type].label+"·"+tierOf(MAPS[i].type).label+"，主屬性 "+ELEMS[S.mapElem]+"，怪傷害×"+MAPS[i].dmgMul+"、獎勵×"+(MAPS[i].rewardMul*tierOf(MAPS[i].type).reward).toFixed(1)+"，全力型約"+tierOf(MAPS[i].type).hits+"下）");monsters=[];spawn();save()}
 /* 星砂玄幻界專屬怪池：光/混沌星砂系（另含闇屬虛空凝視者），與諸天中樞練功圖明顯不同。
    居民委託的擊殺屬性必須從這個池子出，否則會出現「委託打火屬性怪、世界裡根本沒有火怪」解不了的委託（Zhang 回報）。 */
 function worldPool(){return MONSTERS.filter(m=>["星砂小精靈","裂隙跳跳獸","混沌幼龍","星塔龍裔","諸天守門龍","虛空凝視者","奧術守衛","光羽天馬影","晨光史萊姆","聖光騎士影"].includes(m.name)||m.elem==="light"||m.elem==="chaos")}
@@ -31,9 +31,12 @@ let questPool=questElem?pool.filter(m=>m.elem===questElem):[];
 let wle=wlEffect(),wlName=worldline();
 while(monsters.length<6){let sp=(questPool.length&&monsters.filter(m=>m.elem===questElem).length<2)?questPool[ri(0,questPool.length-1)]:pool[ri(0,pool.length-1)],slot=slots[(monsters.length+ri(0,2))%slots.length],lv=clamp(mp.lvMin+ri(0,Math.max(1,mp.lvMax-mp.lvMin-1)),mp.lvMin,mp.lvMax),elite=Math.random()<wle.elite,mutant=Math.random()<wle.mutant;
 let tierType=S.inWorld?"cave":mp.type,defs=monsterDefenses(lv,tierType);
-/* A案怪血：錨點面板×有效傷害率×3/6/9下，精英×1.55變異×1.18，世界線與反演化變厚再乘 */
-let max=Math.round(monsterBaseHp(lv,tierType)*wle.hp*(elite?1.55:1)*(mutant?1.18:1)*sp.scale*evoHpMul());
-monsters.push({x:slot[0]+rnd(-.55,.55),y:slot[1]+rnd(-.45,.45),tx:slot[0]+rnd(-1.1,1.1),ty:slot[1]+rnd(-.9,.9),hp:max,max,elem:sp.elem,sub:sp.sub,lv,tier:tierType,physDef:defs.physDef,magDef:defs.magDef,name:(mutant?"變異·":"")+(S.inWorld&&!sp.name.startsWith("星砂")?"星砂界·":"")+sp.name,shape:sp.shape,asset:sp.asset,color:sp.color,belly:sp.belly,scale:sp.scale*rnd(.9,1.12)*(mutant?1.08:1),elite,mutant,wl:wlName,defRed:evoDefRed(),evoP:evoPressure(),debuff:mutant||Math.random()<.15,dmgMul:mp.dmgMul*wle.dmg*(mutant?1.15:1),rewardMul:mp.rewardMul*wle.drop,dropMul:wle.drop,labelDy:(monsters.length%3)*10})}
+/* 遇強則強遇弱則弱（全部適用）：小怪/精英/變異依玩家戰力即時縮放血量/防禦/傷害 */
+let sc=autoScale(),scDmg=autoScaleDmg(),scDef=autoScaleDef();
+defs={physDef:defs.physDef*scDef,magDef:defs.magDef*scDef};
+/* A案怪血：錨點面板×有效傷害率×3/6/9下，精英×1.55變異×1.18，世界線與反演化變厚再乘，再乘遇強則強縮放 */
+let max=Math.round(monsterBaseHp(lv,tierType)*wle.hp*(elite?1.55:1)*(mutant?1.18:1)*sp.scale*evoHpMul()*sc);
+monsters.push({x:slot[0]+rnd(-.55,.55),y:slot[1]+rnd(-.45,.45),tx:slot[0]+rnd(-1.1,1.1),ty:slot[1]+rnd(-.9,.9),hp:max,max,elem:sp.elem,sub:sp.sub,lv,tier:tierType,physDef:defs.physDef,magDef:defs.magDef,name:(mutant?"變異·":"")+(S.inWorld&&!sp.name.startsWith("星砂")?"星砂界·":"")+sp.name,shape:sp.shape,asset:sp.asset,color:sp.color,belly:sp.belly,scale:sp.scale*rnd(.9,1.12)*(mutant?1.08:1),elite,mutant,wl:wlName,defRed:evoDefRed(),evoP:evoPressure(),debuff:mutant||Math.random()<.15,scaleMul:sc,scaleDmg:scDmg,dmgMul:mp.dmgMul*wle.dmg*(mutant?1.15:1)*scDmg,rewardMul:mp.rewardMul*wle.drop,dropMul:wle.drop,labelDy:(monsters.length%3)*10})}
 shadows=S.inWorld?[{x:-4.7,y:2.6,name:"星砂居民·阿砂",style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:"星砂商人·衡",style:2}]:[{x:-4.7,y:2.6,name:"影子商人·阿衡",style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:"影子旅人",style:2}]}
 function gainExp(n,online){if(online!==false)session.exp+=n;S.exp+=n;while(S.exp>=expNeed(S.lv)){S.exp-=expNeed(S.lv);S.lv++;S.free+=2;recalcMaxHp(false);S.hp=S.maxhp;S.shieldVal=shieldMax();burst(heroPos.x,heroPos.y,"#fde68a",26);fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:"#fde68a"});heroAnim.victoryAt=Date.now();celebrate("🎉 升級 Lv"+S.lv+"！");beep(880,.18,"triangle",.07);setTimeout(()=>beep(1175,.22,"triangle",.07),130);log("升級！Lv"+S.lv+"，自由點+2（行為成長為主、自由點為輔）");
 if(S.lv>=10&&!S.graduated){S.graduated=true;S.seed={fire:S.trial.fire/2,ice:S.trial.ice/2};S.elem.fire+=S.seed.fire;S.elem.ice+=S.seed.ice;S.genTier=2;log("10級新手畢業：試用屬性保留一半成種子，市場開放，生成權限升至二階。編年史已記錄。");S.chronicle.push("脫離新手期");celebrate("🎓 新手畢業！市場與編輯器開放");burst(heroPos.x,heroPos.y,"#4ade80",40)}}}
@@ -103,23 +106,100 @@ let skill=["重擊","重矢","能量球","盾擊"][tickN%4];
 if(heroDistTo(m)>skillRange(skill)){autoSupport();updateWorldline(.015);render();return}
 if(skill==="能量球"||skill==="重矢")heroAnim.castAt=Date.now();else heroAnim.atkAt=Date.now();heroAnim.skill=skill;m.hitAt=Date.now();
 fx.push({kind:skill,x:heroPos.x,y:heroPos.y,tx:m.x,ty:m.y,t0:Date.now()});beep(skill==="能量球"?980:skill==="重矢"?740:220,.07,skill==="重擊"||skill==="盾擊"?"square":"sine",.025);
-let dmg=damageVsMonster(m,skill,rnd(.8,1.25));m.hp-=dmg; /* 物防/魔防/屬性防禦/反演化減傷全扣 */addFloat(m.x,m.y-.8,"-"+Math.round(dmg),"#fff");
-if(m.hp>0&&Math.random()<extraStrikeChance()){let dmg2=damageVsMonster(m,skill,rnd(.8,1.25))*.6;m.hp-=dmg2;addFloat(m.x,m.y-1.3,"連擊-"+Math.round(dmg2),"#a7f3d0")} /* 敏捷攻速連擊 */
+let parts=damagePartsVsMonster(m,skill,rnd(.8,1.25));m.hp-=parts.total; /* 物防/魔防/屬性防禦/反演化減傷全扣 */addDamageFloats(m,parts);
+if(m.hp>0&&Math.random()<extraStrikeChance()){let p2=damagePartsVsMonster(m,skill,rnd(.8,1.25));p2={phys:p2.phys*.6,mag:p2.mag*.6,elem:p2.elem*.6,total:p2.total*.6};m.hp-=p2.total;addDamageFloats(m,p2,"連擊")} /* 敏捷攻速連擊 */
 if(m.debuff&&Math.random()<.25){if(Math.random()<cleanseChance())log(m.name+"施放降攻 debuff；輔助技能自動淨化成功（精神"+effStat(3).toFixed(0)+"，淨化率"+Math.round(cleanseChance()*100)+"%）");
 else{S.debuffUntil=tickN+5;log(m.name+"降攻 debuff 未淨化：傷害-15%，持續5 tick（精神越高淨化率越高）")}}
+else if(m.isBoss){bossRetaliate(m)} /* 王每tick反擊，傷害依玩家血量/防禦縮放（遇強則強遇弱則弱） */
 else if(Math.random()<.3){if(Math.random()<dodgeChance())addFloat(heroPos.x,heroPos.y,"閃避！","#a7f3d0"); /* 敏捷閃避 */
 else{let hurt=Math.max(0,((m.lv*1.7+S.corruption*.05)*(m.dmgMul||1))-def()*.4);damageHero(hurt)}}
 autoSupport();
-if(m.hp<=0){kill(m);monsters=monsters.filter(x=>x!==m);heroTarget=null;spawn()}
+if(m.isBoss&&m.hp>0&&S.hp<=1&&(S.shieldVal||0)<=0){bossResolve(m,false)} /* 被王打到瀕死=打輸，不無限拖 */
+else if(m.hp<=0){if(m.isBoss)bossResolve(m,true);else{kill(m);monsters=monsters.filter(x=>x!==m);heroTarget=null;spawn()}}
 updateWorldline(.015); /* 每 tick 0.9 秒 = 0.015 分鐘，累積世界線慣性 */
 if(tickN%100===0){S.corruption=clamp(S.corruption+(Math.random()<.5?.02:-.01),0,100);S.prosperity=clamp(S.prosperity+clamp(S.buildings.farm*.01-.005,-.01,.0125)*prosperityMul(),0,100)}
 if(tickN%10===0){if(counter)log(counter);save()}else render()}
-function fightBoss(){if(!S)return;if(currentPlace()==="village"){toast("🏠 村莊裡沒有日王，先去地圖選單選練功地圖");log("日王在練功地圖等你：先離開村莊前往野外／洞穴／塔再挑戰");render();return}let day=new Date().toDateString();if(S.lastBossDay===day){log("今日日王已挑戰；明天再來，王記得你。");render();return}
-S.lastBossDay=day;let power=atk()*8+S.lv*20,bossHp=power*(1.75+S.bossLadder*.12+S.corruption/250)*wlEffect().hp,win=power*rnd(.75,1.3)>bossHp*.55;
-bossBubble("👑 日王：又是你們來打我。",2800);shakeUntil=Date.now()+450;beep(98,.5,"sawtooth",.09);burst(4.6,-3.4,"#ef4444",36);log("日王登場（主屬性"+ELEMS[S.mapElem]+"，副屬性 ?）：「又是你們來打我。」");
-if(win){S.bossLadder=clamp(S.bossLadder+1,-5,20);S.bossWins++;S.week.wins++;S.week.maxLadder=Math.max(S.week.maxLadder,S.bossLadder);S.monthAcc++;S.yearAcc++;S.corruption=clamp(S.corruption-1,0,100);S.prosperity=clamp(S.prosperity+.5,0,100);S.coins+=120+S.bossLadder*20;bossBubble("👑 今天你打贏，我明天強一點！",3000);heroAnim.victoryAt=Date.now();celebrate("🏆 擊敗日王！");log("打贏日王！王說：「今天你打贏，我明天強一點」階梯升至"+S.bossLadder+"，勝敗累積進週／月／年王。")}
-else{heroAnim.deathAt=Date.now();S.bossLadder=clamp(S.bossLadder-1,-5,20);S.bossLosses++;S.week.losses++;S.monthAcc--;S.yearAcc--;S.corruption=clamp(S.corruption+1,0,100);bossBubble("👑 今天你打輸，我明天弱一點。",3000);log("打輸日王。王說：「今天你打輸，我明天弱一點」階梯降至"+S.bossLadder+"；我有"+ELEMS[S.mapElem]+"啊，只是帶毒。")}
-S.chronicle.push(day+" 日王"+(win?"勝":"敗"));save()}
+/* ===== 王戰實體化（Zhang 2026-12-23 拍板：遇強則強遇弱則弱全部適用大小怪物與大小王）=====
+   日王保留勝負階梯；週王/月王/年王做成真的能打：場上實體王、血條、反擊、台詞，
+   強度累積日王勝敗階梯（週=本週最高階梯與勝敗、月=月累積、年=年累積，年王是這一年的鏡子）。
+   王血依玩家實際每下傷害×目標下數縮放（強玩家王更厚、弱玩家王更薄，挑戰區間不秒殺不打不贏）；
+   王傷依玩家生命/護盾/防禦縮放；被打到瀕死=打輸，階梯降、王下次弱一點。 */
+const BOSS_TIERS={
+day:{label:"日王",icon:"👑",hits:30,dmgPct:.045,scale:1.3,period:"今天",next:"明天",coins:120,expK:12},
+week:{label:"週王",icon:"👑",hits:55,dmgPct:.058,scale:1.42,period:"本週",next:"下週",coins:600,expK:30},
+month:{label:"月王",icon:"👑",hits:85,dmgPct:.072,scale:1.52,period:"本月",next:"下個月",coins:2500,expK:90},
+year:{label:"年王",icon:"👑",hits:130,dmgPct:.088,scale:1.65,period:"今年",next:"明年",coins:10000,expK:300}};
+function isoWeekKey(d){d=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));let day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-day);let y0=new Date(Date.UTC(d.getUTCFullYear(),0,1));return d.getUTCFullYear()+"-W"+String(Math.ceil(((d-y0)/86400000+1)/7)).padStart(2,"0")}
+function bossKeys(now){now=now||new Date();return{week:isoWeekKey(now),month:now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"),year:String(now.getFullYear())}}
+function ensureBossCycles(){if(!S)return;if(!S.bossCycle)S.bossCycle={weekKey:"",monthKey:"",yearKey:"",weekDone:"",monthDone:"",yearDone:"",weekLadder:0,monthLadder:0,yearLadder:0};
+if(!S.bossTierStats)S.bossTierStats={week:{wins:0,losses:0},month:{wins:0,losses:0},year:{wins:0,losses:0}};
+let k=bossKeys(),c=S.bossCycle;
+if(c.weekKey&&c.weekKey!==k.week){S.week={wins:0,losses:0,maxLadder:S.bossLadder}} /* 新的一週：週累積歸零，最高階梯從目前階梯起算 */
+if(c.monthKey&&c.monthKey!==k.month)S.monthAcc=0;
+if(c.yearKey&&c.yearKey!==k.year)S.yearAcc=0;
+c.weekKey=k.week;c.monthKey=k.month;c.yearKey=k.year;return k}
+function bossDoneKey(tier){let k=ensureBossCycles();return tier==="day"?new Date().toDateString():k[tier]}
+function bossAlreadyDone(tier){ensureBossCycles();return tier==="day"?S.lastBossDay===bossDoneKey(tier):S.bossCycle[tier+"Done"]===bossDoneKey(tier)}
+function bossLadderFactor(tier){ensureBossCycles();
+if(tier==="day")return clamp(1+S.bossLadder*.06+S.corruption/500,.7,2.2);
+if(tier==="week")return clamp(1+S.week.maxLadder*.05+(S.week.wins-S.week.losses)*.03+S.bossCycle.weekLadder*.06,.75,2.4);
+if(tier==="month")return clamp(1+clamp(S.monthAcc,-20,60)*.015+S.bossCycle.monthLadder*.07,.75,2.6);
+return clamp(1+clamp(S.yearAcc,-30,120)*.01+S.bossCycle.yearLadder*.08,.7,3)}
+function bossStatusText(){ensureBossCycles();let f=t=>bossAlreadyDone(t)?"已挑戰":("可挑戰·強度×"+bossLadderFactor(t).toFixed(2));
+return "👑 日王階梯"+S.bossLadder+"（勝"+S.bossWins+"/敗"+S.bossLosses+"，"+f("day")+"）｜週王"+f("week")+"（本週勝"+S.week.wins+"敗"+S.week.losses+"最高階梯"+S.week.maxLadder+"）｜月王"+f("month")+"（月累積"+S.monthAcc+"）｜年王"+f("year")+"（年累積"+S.yearAcc+"，年王是這一年的鏡子）"}
+function activeBoss(){return monsters.find(m=>m.isBoss&&m.hp>0)||null}
+function fightBoss(tier){tier=BOSS_TIERS[tier]?tier:"day";if(!S)return;let B=BOSS_TIERS[tier];ensureBossCycles();
+if(currentPlace()==="village"){toast("🏠 村莊裡沒有"+B.label+"，先去地圖選單選練功地圖");log(B.label+"在練功地圖等你：先離開村莊前往野外／洞穴／塔再挑戰");render();return}
+if(activeBoss()){toast("👑 "+activeBoss().name+"還在場上，先打完這一場");return}
+if(bossAlreadyDone(tier)){log(B.period+B.label+"已挑戰；"+B.next+"再來，王記得你。");toast(B.period+B.label+"已挑戰，"+B.next+"再來");render();return}
+/* 開打即記次（防逃跑刷王）：打輸/逃跑都算，階梯降、王下次弱一點 */
+if(tier==="day")S.lastBossDay=bossDoneKey(tier);else S.bossCycle[tier+"Done"]=bossDoneKey(tier);
+let lf=bossLadderFactor(tier),sc=autoScale(),defs0=monsterDefenses(S.lv,"tower"),scDef=autoScaleDef();
+let subKeys=Object.keys(ELEMS).filter(k=>k!==S.mapElem);
+let boss={x:clamp(heroPos.x+2.6,-5,5),y:clamp(heroPos.y-1.2,-4,4),tx:heroPos.x+2.6,ty:heroPos.y-1.2,
+elem:S.mapElem,sub:subKeys[ri(0,subKeys.length-1)],lv:S.lv,tier:currentTierType(),physDef:defs0.physDef*scDef*1.25,magDef:defs0.magDef*scDef*1.25,
+name:B.label,shape:"dragon",asset:bossAsset(),color:"#b91c1c",belly:"#fecaca",scale:B.scale,elite:true,mutant:false,
+wl:worldline(),defRed:evoDefRed(),evoP:evoPressure(),debuff:true,scaleMul:sc,scaleDmg:autoScaleDmg(),
+dmgMul:1,rewardMul:1,dropMul:wlEffect().drop,labelDy:0,isBoss:true,bossTier:tier,bossLadderF:lf,bossTicks:0,bossEnraged:false};
+/* 王血=玩家平均每下傷害×目標下數×階梯強度：遇強則強（面板高王更厚）、遇弱則弱（面板低王更薄） */
+let avgDmg=["重擊","重矢","能量球","盾擊"].reduce((a,sk)=>a+damageVsMonster(boss,sk,1.025),0)/4;
+boss.max=Math.max(50,Math.round(avgDmg*B.hits*lf*wlEffect().hp));boss.hp=boss.max;
+/* 王傷=玩家生命池比例×階梯強度，防禦/閃避/護盾/補血都能減壓；弱玩家王傷同步變弱 */
+boss.bossDmg=Math.max(1,(S.maxhp+shieldMax())*B.dmgPct*Math.sqrt(lf)*autoScaleDmg()*clamp(1-def()/400,.55,1));
+monsters=[boss];dying=[];heroTarget=boss;
+bossBubble(B.icon+" "+B.label+"：又是你們來打我。"+(sc>1.08?"你變強了，我也變強。":sc<.92?"你還弱，我收著打。":""),3400);
+shakeUntil=Date.now()+450;beep(98,.5,"sawtooth",.09);burst(boss.x,boss.y,"#ef4444",36);
+log(B.label+"登場（主屬性"+ELEMS[boss.elem]+"，副屬性 ?，血量"+boss.max+"，階梯強度×"+lf.toFixed(2)+"，"+autoScaleText(sc)+"）：「又是你們來打我。」公告歸公告，牠不一定出公告的招。");
+celebrate(B.icon+" "+B.label+"登場！");save();render()}
+function bossRetaliate(m){let B=BOSS_TIERS[m.bossTier]||BOSS_TIERS.day;m.bossTicks=(m.bossTicks||0)+1;
+if(m.bossTicks%16===0){let lines=["我有"+ELEMS[m.elem]+"啊，只是帶"+ELEMS[m.sub]+"。","公告歸公告，我不一定出公告的招。","又是你們來打我，記性我可好得很。",autoScale()>1.08?"你變強了，我也變強。":"你還弱，我收著打。"];
+bossBubble(B.icon+" "+B.label+"："+lines[(m.bossTicks/16-1)%lines.length],2600)}
+if(m.bossTicks>B.hits*3&&!m.bossEnraged){m.bossEnraged=true;bossBubble(B.icon+" "+B.label+"：拖太久了，我要認真了！",3000);log(B.label+"狂暴：拖太久，王傷害開始上升")}
+if(Math.random()<dodgeChance()){addFloat(heroPos.x,heroPos.y,"閃避！","#a7f3d0");return}
+let enrage=m.bossEnraged?1+(m.bossTicks-B.hits*3)*.02:1;
+damageHero(m.bossDmg*rnd(.85,1.15)*enrage)}
+function bossResolve(m,win){let tier=m.bossTier||"day",B=BOSS_TIERS[tier]||BOSS_TIERS.day,lf=m.bossLadderF||1;
+monsters=monsters.filter(x=>x!==m);heroTarget=null;
+if(win){dying.push({...m,hp:0,deathAt:Date.now()});heroAnim.victoryAt=Date.now();celebrate("🏆 擊敗"+B.label+"！");
+let coins=Math.round((B.coins+S.lv*(tier==="day"?0:tier==="week"?30:tier==="month"?80:250)+Math.max(0,S.bossLadder)*(tier==="day"?20:0))*lf);
+let exp=Math.round(6*S.lv*B.expK*lf*expGainMul(S.lv));S.coins+=coins;session.coins+=coins;
+let mat=ELEM_MAT[m.elem]||"木材",matN=tier==="day"?2:tier==="week"?6:tier==="month"?15:40;S.bag[mat]=(S.bag[mat]||0)+matN;
+S.elem[m.elem]=(S.elem[m.elem]||0)+B.expK*.2;gainBehavior(B.expK*.5);
+gainEquipProg(B.expK*.5).forEach(u=>log("裝備靠擊殺成長："+({weapon:"武器",armor:"防具",shield:"盾牌",acc:"飾品"}[u.k])+" +"+u.up));
+checkFusions();gainExp(exp);
+if(tier==="day"){S.bossLadder=clamp(S.bossLadder+1,-5,20);S.bossWins++;S.week.wins++;S.week.maxLadder=Math.max(S.week.maxLadder,S.bossLadder);S.monthAcc++;S.yearAcc++;S.corruption=clamp(S.corruption-1,0,100);S.prosperity=clamp(S.prosperity+.5*prosperityMul(),0,100)}
+else{S.bossTierStats[tier].wins++;S.bossCycle[tier+"Ladder"]=clamp(S.bossCycle[tier+"Ladder"]+1,-5,20);
+S.corruption=clamp(S.corruption-(tier==="week"?3:tier==="month"?6:12),0,100);S.prosperity=clamp(S.prosperity+(tier==="week"?1.5:tier==="month"?3:6)*prosperityMul(),0,100)}
+bossBubble(B.icon+" "+B.period+"你打贏，我"+B.next+"強一點！",3200);
+log("打贏"+B.label+"！王說：「"+B.period+"你打贏，我"+B.next+"強一點」獎勵 遊戲幣+"+coins+"、經驗+"+exp+"、"+mat+"+"+matN+"；勝敗累積進週／月／年王。")}
+else{heroAnim.deathAt=Date.now();S.hp=Math.max(1,Math.round(S.maxhp*.3));S.shieldVal=0;
+if(tier==="day"){S.bossLadder=clamp(S.bossLadder-1,-5,20);S.bossLosses++;S.week.losses++;S.monthAcc--;S.yearAcc--;S.corruption=clamp(S.corruption+1,0,100)}
+else{S.bossTierStats[tier].losses++;S.bossCycle[tier+"Ladder"]=clamp(S.bossCycle[tier+"Ladder"]-1,-5,20);
+S.corruption=clamp(S.corruption+(tier==="week"?2:tier==="month"?4:8),0,100)}
+bossBubble(B.icon+" "+B.period+"你打輸，我"+B.next+"弱一點。",3200);
+log("打輸"+B.label+"。王說：「"+B.period+"你打輸，我"+B.next+"弱一點」；我有"+ELEMS[m.elem]+"啊，只是帶"+ELEMS[m.sub]+"。")}
+S.chronicle.push(new Date().toDateString()+" "+B.label+(win?"勝":"敗"));spawn();save();render()}
+function abandonBossIfAny(reason){let b=activeBoss();if(!b)return;log("🏃 "+reason+"離開王戰：視同打輸，"+(BOSS_TIERS[b.bossTier]||BOSS_TIERS.day).label+"階梯降，下次弱一點");bossResolve(b,false)}
 function offline(){let hrs=clamp((Date.now()-S.last)/3600000,0,12);if(hrs<.05){pendingOffline=false;return}pendingOffline=false; /* 先解除保留，結算後 save 才把 last 更新到現在，防重複結算 */
 if(currentPlace()==="village"){decayEvo(hrs*60);S.hp=S.maxhp;S.shieldVal=shieldMax();S.prosperity=clamp(S.prosperity+Math.min(2,hrs*.2)*prosperityMul(),0,100);updateWorldline(hrs*60);
 log("離線結算：你在諸天中樞村莊休息約"+hrs.toFixed(1)+"小時，生命全滿、繁榮微升；村莊不打怪，要掛機收益先去練功地圖。");
@@ -133,8 +213,8 @@ let elemGain=0,equipGain=0,learnGain=0,matGain=0,woodGain=0,specialGain=0,equipU
    擊殺率用在線同模型估（攻擊/怪血含反演化變厚→擊殺秒數，上限20隻/分=炎塔實測量級），
    不再舊版每分鐘0.3~2隻；經驗/遊戲幣/材料/屬性/裝備進度/技能學習一律在線一半，
    不吃商城加倍（加倍離線停表）。輔助補血/護盾維持與在線同頻率子步模擬。 */
-let tierType=currentTierType(),tm=rewardTierMul(tierType),defs=monsterDefenses(avgLv,tierType);
-function offlineKpm(){let mobHp=monsterBaseHp(avgLv,tierType)*wle.hp*(1+wle.elite*.55+wle.mutant*.18)*evoHpMul();
+let tierType=currentTierType(),tm=rewardTierMul(tierType),defs0=monsterDefenses(avgLv,tierType),defs={physDef:defs0.physDef*autoScaleDef(),magDef:defs0.magDef*autoScaleDef()}; /* 離線同遇強則強縮放 */
+function offlineKpm(){let mobHp=monsterBaseHp(avgLv,tierType)*wle.hp*(1+wle.elite*.55+wle.mutant*.18)*evoHpMul()*autoScale();
 let hypo={tier:tierType,elem:S.mapElem,sub:null,physDef:defs.physDef,magDef:defs.magDef,defRed:evoDefRed()};
 let hits=Math.max(1,mobHp/Math.max(1,damageVsMonster(hypo,"重擊",1.025)));
 return clamp(60/(2+.9*hits/(1+extraStrikeChance()*.6)),.3,tierType==='tower'?7:tierType==='cave'?10:15)} /* 走位2秒＋分級擊殺率上限，離線不比在線快 */
@@ -149,7 +229,7 @@ gainBehavior(kk*tm*.5); /* 行為成長離線減半 */
 equipUps=equipUps.concat(gainEquipProg(kk*weight*.5*tm)); /* 裝備進度減半，升級即時生效影響後續擊殺率/防禦 */
 gainEvo(kk);decayEvo(1); /* 離線殺怪同樣累積反演化壓力、同時衰減 */
 let healAmt=healAmount(),shieldAmt=shieldAmount();
-let danger=Math.max(0,((avgLv*1.7+S.corruption*.05)*m.dmgMul*wle.dmg)-def()*.4)*(1+Math.max(0,m.lvMin-S.lv-5)*.15)*(1-dodgeChance()); /* 敏捷閃避期望值 */ /* 越級離線掛機危險放大，撐不住仍撤退 */
+let danger=Math.max(0,((avgLv*1.7+S.corruption*.05)*m.dmgMul*wle.dmg*autoScaleDmg())-def()*.4)*(1+Math.max(0,m.lvMin-S.lv-5)*.15)*(1-dodgeChance()); /* 敏捷閃避期望值 */ /* 越級離線掛機危險放大，撐不住仍撤退 */
 for(let s=0;s<20;s++){let hurt=danger*.9,absorbed=Math.min(shield,hurt);shield-=absorbed;shieldAbsorbed+=absorbed;hp-=hurt-absorbed;
 if(s%7===0&&shield<shieldMax()*shieldPct){shield=Math.min(shieldMax(),shield+shieldAmt);shieldCasts++}
 if(hp<S.maxhp*healPct){let _b=hp;hp=Math.min(S.maxhp,hp+healAmt);healTotal+=hp-_b;healCasts++}
@@ -190,6 +270,7 @@ fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now()+150,color:"#c084fc"})
 /* 回諸天中樞村莊：房屋、村民、廣場、傳送門；不是練功地圖（Zhang 定案） */
 function goVillage(){if(!S)return;
 if(currentPlace()==="village"){toast("🏠 已在諸天中樞村莊");return}
+abandonBossIfAny("回村莊");
 let fromWorld=S.inWorld;S.inWorld=false;S.atVillage=true;monsters=[];dying=[];spawn();
 document.body.dataset.world="village";teleportFx("🏠 諸天中樞村莊","#7dd3fc");
 celebrate("🏠 回到諸天中樞村莊");
@@ -198,6 +279,7 @@ log(msg);toast(msg);save();render();draw()}
 /* 傳送門只連村莊↔星砂玄幻界；練功地圖沒有傳送門，先回村莊 */
 function enterWorld(){if(!S)return;
 if(currentPlace()==="training"){toast("🌀 傳送門在諸天中樞村莊，先回村莊");goVillage();return}
+abandonBossIfAny("傳送離開");
 if(currentPlace()==="world"){goVillage();return}
 S.inWorld=true;S.atVillage=false;monsters=[];dying=[];spawn();
 document.body.dataset.world="star-sand";teleportFx("🌀 星砂玄幻界","#facc15");

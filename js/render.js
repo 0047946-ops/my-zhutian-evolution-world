@@ -30,7 +30,7 @@ g.strokeStyle="#d8b4fe";g.lineWidth=2;g.stroke();
 g.fillStyle="#fff";g.textAlign="center";g.fillText(label,a,b+43+bobY)}
 /* 怪物顯示尺寸：物種體型只保留小幅差異，避免大體型物種佔半屏。
    主角圖檔約 101px；小怪約 78–90px、精英約 92–106px、日王約 140px。 */
-function monsterTier(m){if(m.name==="日王"||m.tier==="boss"||m.boss)return 1.7;if(m.tier==="bigBoss"||m.bigBoss)return 1.45;if(m.tier==="miniBoss"||m.miniBoss)return 1.3;if(m.elite)return 1.18;return 1}
+function monsterTier(m){if(m.isBoss||m.name==="日王"||m.tier==="boss"||m.boss)return 1.7;if(m.tier==="bigBoss"||m.bigBoss)return 1.45;if(m.tier==="miniBoss"||m.miniBoss)return 1.3;if(m.elite)return 1.18;return 1}
 function monsterScale(m){let species=clamp(m.scale||1,.78,1.5),speciesFactor=.92+(species-.78)*.18,asset=.72*speciesFactor*monsterTier(m);return{asset,fallback:asset*1.28}}
 /* 名稱牌＋血條最後一層繪製：避免被前方人物/怪物身體遮住，看起來像在腳下 */
 let labelQueue=[];
@@ -381,7 +381,7 @@ if(S){let ents=[];
 shadows.forEach((s,i)=>{let st=s.name.includes("商人")?0:s.name.includes("隊友")||s.name.includes("阿木")?1:2;ents.push({y:s.x+s.y,f:()=>{person(g,s.x,s.y,["#d97706","#059669","#64748b"][st],s.name,.88,t,false,st);if(s.name.includes("商人"))npcHint(g,s.x,s.y,t,"💬 商店")}})});
 let dayBoss={x:4.6,y:-3.4,name:"日王",shape:"dragon",asset:bossAsset(),color:"#b91c1c",belly:"#fecaca",scale:1.15,elem:S.mapElem,sub:"chaos",lv:S.lv,elite:true,hp:100,max:100,labelDy:0};
 dying=dying.filter(m=>t-m.deathAt<600);dying.forEach(m=>ents.push({y:m.x+m.y-.01,f:()=>monster(g,m,t)}));
-layoutMonsters(currentPlace()==="training"?[...monsters,dayBoss]:[...monsters]).forEach(m=>ents.push({y:m.x+m.y,f:()=>monster(g,m,t)}));
+layoutMonsters(currentPlace()==="training"&&!monsters.some(m=>m.isBoss)?[...monsters,dayBoss]:[...monsters]).forEach(m=>ents.push({y:m.x+m.y,f:()=>monster(g,m,t)}));
 ents.push({y:heroPos.x+heroPos.y,f:()=>person(g,heroPos.x,heroPos.y,"#2563eb",heroLabel(),1.05,t,true)});
 ents.sort((p,q)=>p.y-q.y).forEach(e=>e.f());
 if(scene==="field"||scene==="village"){g.save();g.globalAlpha=.92;tree(g,iso(-6.4,4.6)[0],iso(-6.4,4.6)[1],1.7,t);tree(g,iso(5.2,5.6)[0],iso(5.2,5.6)[1],1.9,t);bush(g,iso(-1.5,6.2)[0],iso(-1.5,6.2)[1],1.6,t);g.restore()}

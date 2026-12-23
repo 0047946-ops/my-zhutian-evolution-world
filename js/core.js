@@ -16,6 +16,7 @@ const HERO_MAX_SPEED=4.4; /* 等角座標單位/秒，螢幕約 150px/s */
 const AUTO_SEEK_SPEED=3.0,AUTO_STOP_DIST=1.15,MELEE_RANGE=1.55,RANGED_RANGE=2.7;
 let heroTarget=null,strollTarget=null,strollPauseUntil=0;
 function heroTargetMonster(){
+ let boss=monsters.find(m=>m.isBoss&&m.hp>0);if(boss){heroTarget=boss;return boss} /* 王戰優先鎖定王 */
  if(heroTarget&&monsters.includes(heroTarget)&&heroTarget.hp>0)return heroTarget;
  heroTarget=null;let best=1e9;
  monsters.forEach(m=>{if(m.hp<=0)return;let d=Math.hypot(m.x-heroPos.x,m.y-heroPos.y);if(d<best){best=d;heroTarget=m}});
@@ -127,7 +128,7 @@ function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a
 function fresh(bl){let st=bl?blind():Array(6).fill(10),mh=100+Math.round((st[1]-10)*4);return {v:1,personal:code(),blind:bl,visualMode:visualMode(),stats:st,behavior:[0,0,0,0,0,0],debuffUntil:0,free:0,lv:1,exp:0,coins:50,hp:mh,maxhp:mh,shieldVal:0,kills:0,map:0,paused:false,
 skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,evoPressure:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
 bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:{"諸天特產·星砂":0},collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}},
-corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
+corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",bossCycle:{weekKey:"",monthKey:"",yearKey:"",weekDone:"",monthDone:"",yearDone:"",weekLadder:0,monthLadder:0,yearLadder:0},bossTierStats:{week:{wins:0,losses:0},month:{wins:0,losses:0},year:{wins:0,losses:0}},mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
 rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},inWorld:false,atVillage:true,mapVersion:2,auto:{healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞村莊。點「地圖選單」去練功地圖打怪，或用村莊傳送門前往星砂玄幻界。"],chronicle:[]}}
 /* 三地點（Zhang：傳送諸天中樞應該是村莊，不是炎塔）：
    village=諸天中樞村莊（房屋村民廣場）／training=練功地圖（野外洞穴塔）／world=星砂玄幻界。
@@ -147,6 +148,9 @@ if(data.atVillage===undefined)out.atVillage=false; /* 舊存檔維持原本練�
 out.atVillage=!!out.atVillage&&!out.inWorld;
 if(!data.equipFixV1){out.equipFixV1=true;let avg=Math.floor((out.equip.weapon+out.equip.armor)/2);["shield","acc"].forEach(k=>{if(out.equip[k]<avg)out.equip[k]=avg})}
 if(!out.repQuest||typeof out.repQuest!=="object")out.repQuest={day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0};
+out.bossCycle=Object.assign({weekKey:"",monthKey:"",yearKey:"",weekDone:"",monthDone:"",yearDone:"",weekLadder:0,monthLadder:0,yearLadder:0},data.bossCycle);
+out.bossTierStats={week:Object.assign({wins:0,losses:0},data.bossTierStats&&data.bossTierStats.week),month:Object.assign({wins:0,losses:0},data.bossTierStats&&data.bossTierStats.month),year:Object.assign({wins:0,losses:0},data.bossTierStats&&data.bossTierStats.year)};
+out.week=Object.assign({wins:0,losses:0,maxLadder:0},data.week);out.bossLadder=clamp(+out.bossLadder||0,-5,20);out.monthAcc=+out.monthAcc||0;out.yearAcc=+out.yearAcc||0;
 if(typeof ensureShop==="function"){S=out;ensureShop()}else if(!out.shop)out.shop={owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}};
 out.visualMode=(data.visualMode==="normal"||data.visualMode==="q")?data.visualMode:visualMode();applyVisualMode(out.visualMode,false);
 if(!out.wlLine)out.wlLine=rawWorldline(out);if(out.wlCandidate===undefined)out.wlCandidate="";if(!(out.wlCandidateMin>=0))out.wlCandidateMin=0;
@@ -263,11 +267,35 @@ function elemDefRate(m){let t=tierOf(m.tier||currentTierType()),main=playerMainE
 return clamp(t.elemDef+(main===m.elem?0:main===m.sub?.10:-.10),0,.60)}
 /* 一下傷害：物理/魔法/屬性三段組成依技能不同，物防魔防固定值扣段、屬性防禦扣屬性段、反演化減傷扣總額 */
 const SKILL_MIX={"重擊":{phys:.70,mag:.10,elem:.20,mul:1.05},"重矢":{phys:.60,mag:.20,elem:.20,mul:1.05},"能量球":{phys:.10,mag:.70,elem:.20,mul:1.0},"盾擊":{phys:.60,mag:.20,elem:.20,mul:.70}};
-function damageVsMonster(m,skill,roll){let mix=SKILL_MIX[skill]||{phys:.55,mag:.25,elem:.20,mul:1},a=atk();
+function damagePartsVsMonster(m,skill,roll){let mix=SKILL_MIX[skill]||{phys:.55,mag:.25,elem:.20,mul:1},a=atk();
 let mul=mix.mul*(skill==="能量球"?magicMul():skill==="重矢"?1+Math.max(0,effStat(2)-10)*.005:1);
 if(S.debuffUntil&&tickN<S.debuffUntil)mul*=.85; /* 未淨化的降攻debuff：傷害-15% */
-let phys=Math.max(1,a*mix.phys-(m.physDef||0)),mag=Math.max(1,a*mix.mag-(m.magDef||0)),el=a*mix.elem*(1-elemDefRate(m));
-return Math.max(1,(phys+mag+el)*mul*(roll==null?1.025:roll)*(1-(m.defRed||0)))}
+let k=mul*(roll==null?1.025:roll)*(1-(m.defRed||0));
+let phys=Math.max(1,a*mix.phys-(m.physDef||0))*k,mag=Math.max(1,a*mix.mag-(m.magDef||0))*k,el=Math.max(0,a*mix.elem*(1-elemDefRate(m)))*k;
+return{phys,mag,elem:el,total:Math.max(1,phys+mag+el)}}
+function damageVsMonster(m,skill,roll){return damagePartsVsMonster(m,skill,roll).total}
+/* 傷害跳字拆三段（Zhang 追加同意）：物理白／魔法紫／屬性橘，上下錯開不疊字 */
+function addDamageFloats(m,parts,prefix){prefix=prefix||"";
+addFloat(m.x,m.y-.8,prefix+"⚔️物理-"+Math.round(parts.phys),"#ffffff");
+addFloat(m.x,m.y-1.25,prefix+"🔮魔法-"+Math.round(parts.mag),"#c4b5fd");
+addFloat(m.x,m.y-1.7,prefix+"🌈屬性-"+Math.round(parts.elem),"#fdba74")}
+/* ===== 遇強則強、遇弱則弱全部適用（Zhang 2026-12-23 拍板）：大小怪物與大小王 =====
+   挑戰區間（Challenge Window）：怪物依玩家戰力即時縮放，但彈性係數<1——
+   強玩家怪變強、仍打得比別人快（不秒殺）；弱玩家怪變弱、仍打得贏（不打不贏）。
+   戰力比=面板攻擊÷同等級Zhang型錨點面板（24級錨218，Zhang實測型比值≈1，維持初級4下/中級8下/高級12下量級）；
+   血量縮放=比值^0.68（夾0.32~3.0），傷害縮放=比值^0.45（夾0.55~1.7），防禦縮放=血量縮放^0.5。
+   以玩家等級為基準而非怪物等級：越級打高段圖怪血仍高，縮放不開越級刷怪後門；低段圖碾壓由狩獵壓制/權重衰減管。 */
+function zhangAnchorPanel(lv){lv=Math.max(1,lv||1);
+if(lv>=50)return ANCHOR_PANEL[8][1]+(lv-50)*8.9;
+for(let i=0;i<ANCHOR_PANEL.length-1;i++){let a=ANCHOR_PANEL[i],b=ANCHOR_PANEL[i+1];
+if(lv>=a[0]&&lv<=b[0])return a[1]+(b[1]-a[1])*(lv-a[0])/(b[0]-a[0])}
+return ANCHOR_PANEL[0][1]}
+function playerPowerRatio(){return clamp(atk()/Math.max(1,zhangAnchorPanel(S?S.lv:1)),.05,20)}
+function autoScale(){return clamp(Math.pow(playerPowerRatio(),.68),.32,3)}
+function autoScaleDmg(){return clamp(Math.pow(playerPowerRatio(),.45),.55,1.7)}
+function autoScaleDef(){return clamp(Math.sqrt(autoScale()),.7,1.6)}
+function autoScaleText(sc){sc=sc==null?autoScale():sc;
+return sc>1.08?"⚖️ 遇強則強 怪×"+sc.toFixed(2):sc<.92?"⚖️ 遇弱則弱 怪×"+sc.toFixed(2):"⚖️ 挑戰區間 怪×"+sc.toFixed(2)}
 /* 世界線慣性（Zhang：一個下午跑過重生/混沌/光太快）：
    腐敗/繁榮只決定「候選線」，候選須持續累積 8 小時遊戲時間（在線+離線）才正式切線；
    中途回到原線或改向其他線，累積歸零。一個人練功一天通常 0–1 次切線。 */

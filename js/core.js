@@ -127,13 +127,19 @@ function code(){return "P815-"+Math.random().toString(36).slice(2,10).toUpperCas
 function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a[i]<16){a[i]++;left--}}return a}
 function fresh(bl){let st=bl?blind():Array(6).fill(10),mh=100+Math.round((st[1]-10)*4);return {v:1,personal:code(),blind:bl,visualMode:visualMode(),stats:st,behavior:[0,0,0,0,0,0],debuffUntil:0,free:0,lv:1,exp:0,coins:50,hp:mh,maxhp:mh,shieldVal:0,kills:0,map:0,paused:false,
 skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipAwaken:{weapon:0,armor:0,shield:0,acc:0},evoPressure:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
-bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:{"諸天特產·星砂":0},collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}},
+bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:Object.fromEntries(PRESET_WORLDS.map(w=>[w.special,0])),collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}},
 corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",bossCycle:{weekKey:"",monthKey:"",yearKey:"",weekDone:"",monthDone:"",yearDone:"",weekLadder:0,monthLadder:0,yearLadder:0},bossTierStats:{week:{wins:0,losses:0},month:{wins:0,losses:0},year:{wins:0,losses:0}},mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
-rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},inWorld:false,atVillage:true,mapVersion:2,auto:{healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞村莊。點「地圖選單」去練功地圖打怪，或用村莊傳送門前往星砂玄幻界。"],chronicle:[]}}
+rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},worldId:"star",selectedWorldId:"star",worldRep:{star:0},worldRepQuest:{},inWorld:false,atVillage:true,mapVersion:2,auto:{healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞村莊。點「地圖選單」去練功地圖打怪，或用村莊傳送門前往基本屬性預設世界（金木水火土日月黑闇暗光）與星砂玄幻界。"],chronicle:[]}}
 /* 三地點（Zhang：傳送諸天中樞應該是村莊，不是炎塔）：
    village=諸天中樞村莊（房屋村民廣場）／training=練功地圖（野外洞穴塔）／world=星砂玄幻界。
    傳送門只在村莊↔星砂之間；練功圖要先回村莊。 */
 function currentPlace(){return !S?"village":S.inWorld?"world":S.atVillage?"village":"training"}
+/* 基本屬性預設世界（金木水火土日月黑闇暗光＋星砂保留）：聲望與居民委託各世界獨立，
+   S.rep/S.repQuest 是目前所在世界的，worldRep/worldRepQuest 存其他世界的，切換時互存互載。 */
+function presetWorld(id){return PRESET_WORLDS.find(w=>w.id===id)||PRESET_WORLDS[PRESET_WORLDS.length-1]}
+function curWorld(){return presetWorld(S?S.worldId:"star")}
+function selectedWorld(){return presetWorld(S?(S.selectedWorldId||S.worldId):"star")}
+function worldRepOf(id){if(!S)return 0;return id===S.worldId?(S.rep||0):((S.worldRep&&S.worldRep[id])||0)}
 function sign(o){let s=JSON.stringify(o)+o.personal,h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(16)}
 /* 離線結算未完成前 save 不得更新 S.last，否則標題畫面背後的自動存檔會把整晚離線時間洗掉（Zhang 今早上線沒跳結算） */
 function save(){if(!S)return;if(!pendingOffline)S.last=Date.now();localStorage.setItem("zhutian-save",JSON.stringify({data:S,sig:sign(S)}));render()}
@@ -149,6 +155,12 @@ if(data.atVillage===undefined)out.atVillage=false; /* 舊存檔維持原本練�
 out.atVillage=!!out.atVillage&&!out.inWorld;
 if(!data.equipFixV1){out.equipFixV1=true;let avg=Math.floor((out.equip.weapon+out.equip.armor)/2);["shield","acc"].forEach(k=>{if(out.equip[k]<avg)out.equip[k]=avg})}
 if(!out.repQuest||typeof out.repQuest!=="object")out.repQuest={day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0};
+out.special=Object.assign(Object.fromEntries(PRESET_WORLDS.map(w=>[w.special,0])),data.special);
+if(!PRESET_WORLDS.some(w=>w.id===out.worldId))out.worldId="star"; /* 舊存檔無世界欄位：在範例世界者視為星砂，聲望/委託原樣保留 */
+if(!PRESET_WORLDS.some(w=>w.id===out.selectedWorldId))out.selectedWorldId=out.worldId;
+out.worldRep=(data.worldRep&&typeof data.worldRep==="object")?Object.assign({},data.worldRep):{};
+out.worldRepQuest=(data.worldRepQuest&&typeof data.worldRepQuest==="object")?Object.assign({},data.worldRepQuest):{};
+out.worldRep[out.worldId]=out.rep||0;out.worldRepQuest[out.worldId]=out.repQuest;
 out.bossCycle=Object.assign({weekKey:"",monthKey:"",yearKey:"",weekDone:"",monthDone:"",yearDone:"",weekLadder:0,monthLadder:0,yearLadder:0},data.bossCycle);
 out.bossTierStats={week:Object.assign({wins:0,losses:0},data.bossTierStats&&data.bossTierStats.week),month:Object.assign({wins:0,losses:0},data.bossTierStats&&data.bossTierStats.month),year:Object.assign({wins:0,losses:0},data.bossTierStats&&data.bossTierStats.year)};
 out.week=Object.assign({wins:0,losses:0,maxLadder:0},data.week);out.bossLadder=clamp(+out.bossLadder||0,-5,20);out.monthAcc=+out.monthAcc||0;out.yearAcc=+out.yearAcc||0;
@@ -158,7 +170,7 @@ if(!out.wlLine)out.wlLine=rawWorldline(out);if(out.wlCandidate===undefined)out.w
 return out}
 function load(){try{let x=JSON.parse(localStorage.getItem("zhutian-save"));if(x&&x.sig===sign(x.data)){S=normalizeSave(x.data);return true}}catch(e){}return false}
 let pendingOffline=false;
-function progressText(){return S?`既有進度：Lv${S.lv} · ${currentPlace()==="village"?"🏠 諸天中樞村莊":currentPlace()==="world"?"🌀 星砂玄幻界":MAPS[S.map].name+"（"+MAPS[S.map].lvMin+"–"+MAPS[S.map].lvMax+"級）"} · 擊殺 ${S.kills} · 遊戲幣 ${S.coins}${S.graduated?" · 已畢業":" · 新手期"}`:"尚無既有進度，進入遊戲將建立新人物。"}
+function progressText(){return S?`既有進度：Lv${S.lv} · ${currentPlace()==="village"?"🏠 諸天中樞村莊":currentPlace()==="world"?curWorld().icon+" "+curWorld().name:MAPS[S.map].name+"（"+MAPS[S.map].lvMin+"–"+MAPS[S.map].lvMax+"級）"} · 擊殺 ${S.kills} · 遊戲幣 ${S.coins}${S.graduated?" · 已畢業":" · 新手期"}`:"尚無既有進度，進入遊戲將建立新人物。"}
 function showTitle(){syncVisualModeUI();$("titleProgress").textContent=progressText();$("readSummary").textContent=progressText();$("enterHint").textContent=S?"繼續 Lv"+S.lv+" 的冒險":"建立新人物（明牌／盲盒）";$("titleScreen").classList.remove("hidden")}
 function enterGame(){$("titleScreen").classList.add("hidden");if(!S){$("start").classList.remove("hidden");draw();return}
 $("start").classList.add("hidden");showPage("battle");pendingOffline=false;offline(); /* 每次進入都檢查離線間隔（offline 內含 3 分鐘門檻），回標題放一晚再進來也結算 */if(!monsters.length)spawn();render()}
@@ -208,7 +220,7 @@ function equipBonus(v,per){v=Math.max(0,v||0);let base=v<=10?per*v:per*10+per*25
    階位由強化值直接推導，舊存檔已達里程碑者直接顯示進階名稱與加成；equipAwaken記錄已慶祝階位防重複。 */
 const EQUIP_KEYS=["weapon","armor","shield","acc"];
 const EQUIP_LABEL={weapon:"武器",armor:"防具",shield:"盾牌",acc:"飾品"};
-const AWAKEN_ELEM_PREFIX={fire:"炎魔",ice:"極寒",thunder:"雷獄",poison:"淬毒",wind:"疾風",water:"滄海",earth:"大地",metal:"熔金",wood:"森海",light:"聖光",dark:"暗影",abyss:"闇淵",chaos:"混沌"};
+const AWAKEN_ELEM_PREFIX={fire:"炎魔",ice:"極寒",thunder:"雷獄",poison:"淬毒",wind:"疾風",water:"滄海",earth:"大地",metal:"熔金",wood:"森海",light:"聖光",sun:"曜日",moon:"月華",dark:"暗影",abyss:"闇淵",black:"黑魂",chaos:"混沌"};
 const AWAKEN_NAMES={
 weapon:["生鏽鐵劍","精煉鋼劍","{E}斬鐵劍","{E}諸天劍","{E}界王劍","{F}滅界劍"],
 armor:["粗布守村甲","精鍛守村甲","{E}護心甲","{E}諸天甲","{E}界王甲","{F}不滅甲"],
@@ -273,7 +285,7 @@ field:{label:"初級練功區",hits:3,reward:1.4,physCoef:.066,magCoef:.030,elem
 cave:{label:"中級練功區",hits:6,reward:2.8,physCoef:.121,magCoef:.050,elemDef:.25,eff:.701},
 tower:{label:"高級練功區",hits:9,reward:4.1,physCoef:.176,magCoef:.070,elemDef:.40,eff:.573}};
 function tierOf(type){return TIER[type]||TIER.field}
-function currentTierType(){return S&&S.inWorld?"cave":(MAPS[S.map]||MAPS[0]).type} /* 星砂玄幻界以中級計 */
+function currentTierType(){return S&&S.inWorld?"cave":(MAPS[S.map]||MAPS[0]).type} /* 預設世界以中級練功區計 */
 function rewardTierMul(type){return tierOf(type||currentTierType()).reward}
 /* 錨點面板（模擬表）：[等級,Zhang型,全力型]；10級前Zhang型錨、10級後全力型錨 */
 const ANCHOR_PANEL=[[1,34,44],[5,58,80],[10,121,167],[15,173,238],[20,202,278],[24,218,301],[30,280,386],[40,374,516],[50,463,639]];

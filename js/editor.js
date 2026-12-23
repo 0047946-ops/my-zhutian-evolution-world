@@ -20,14 +20,24 @@ function setBrush(v){brush=v;drawGrid()}
 function paintCell(i,e,drag){if(drag&&!painting)return;if(e&&e.preventDefault)e.preventDefault();painting=true;grid[i]=brush;drawGrid();
 if(!drag){let up=()=>{painting=false;removeEventListener("pointerup",up)};addEventListener("pointerup",up)}}
 function applyPreset(theme,tend){$("wtheme").value=theme;$("wtend").value=tend;genTemplate();setEditorStep(2)}
-function genTemplate(){if(!S){toast("先建立人物並完成新手畢業，才能正式生成世界");return}
-grid=grid.map(()=>{let r=Math.random();return r<.13?3:r<.19?2:r<.34?1:r<.48?4:r<.56?5:0});
-if(!grid.includes(2))grid[ri(0,35)]=2;drawGrid();log("模板生成完成（"+$("wtheme").value+"），下一步塗地形、放設施。生成權限階級："+S.genTier)}
+/* 基本屬性預設世界模板（金木水火土日月黑闇暗光＋星砂）：以預設世界為骨架改自己的版本 */
+function applyPresetWorld(id){let w=presetWorld(id);
+if($("wtheme"))$("wtheme").value=w.name;if($("wtend"))$("wtend").value=w.elem;
+if($("wname"))$("wname").value=w.name+"（我的版本）";
+if($("wstory"))$("wstory").value=w.desc+"。居民委託與聲望獨立，特產"+w.special+"；規則由演化系統管理，只能生成平衡的一切。";
+genTemplate();setEditorStep(2);toast(w.icon+" 已套用"+w.name+"模板（"+ELEMS[w.elem]+"屬性）")}
+function genTemplate(){let tend=$("wtend")?$("wtend").value:"fire";
+/* 地形傾向依屬性：水/月多水域、木多森林、火/土/金多怪物區與建築，其餘均衡 */
+let bias={water:[.10,.16,.30,.38,.62],moon:[.10,.16,.30,.42,.60],wood:[.10,.16,.30,.66,.72],fire:[.18,.24,.38,.44,.48],earth:[.16,.22,.40,.46,.50],metal:[.16,.22,.42,.48,.52],black:[.18,.24,.36,.42,.46],abyss:[.18,.24,.36,.42,.46]}[tend]||[.13,.19,.34,.48,.56];
+grid=grid.map(()=>{let r=Math.random();return r<bias[0]?3:r<bias[1]?2:r<bias[2]?1:r<bias[3]?4:r<bias[4]?5:0});
+if(!grid.includes(2))grid[ri(0,35)]=2;drawGrid();
+if(!S||!S.graduated){toast("模板預覽生成完成；正式生成/認證/匯出需10級新手畢業");return}
+log("模板生成完成（"+$("wtheme").value+"），下一步塗地形、放設施。生成權限階級："+S.genTier)}
 function certify(){if(!S){toast("先建立人物並完成新手畢業，才能平衡認證");return}let r=+$("wreward").value||1,mon=grid.filter(g=>g===3).length;let ok=r<=2&&mon<=14&&grid.includes(2);
 $("cert").innerHTML=ok?`<span class="good">平衡認證通過</span>：難度 ${mon>8?"中":"低"}、每小時獎勵上限 ${120+mon*15} 幣、可帶回特產上限 5。創作者收益欄位已預留（依真實遊玩/評分、上限防刷）。下一步可匯出。`
 :`<span class="warn">平衡認證未通過</span>：${!grid.includes(2)?"缺少傳送門；":""}獎勵倍率或怪物區超額。只能生成平衡的一切，離譜名稱不能換超額強度。`;drawGrid();log($("cert").textContent)}
 function exportWorld(){if(!S){toast("先建立人物並完成新手畢業，才能匯出世界");return}
-let w={name:$("wname").value,story:$("wstory")?$("wstory").value:"",theme:$("wtheme").value,tendency:$("wtend").value,grid,gridLegend:GT,rules:"managed-by-evolution-system",creatorRevenue:0,taskPvpShadow:{enabled:false}};
+let w={name:$("wname").value,story:$("wstory")?$("wstory").value:"",theme:$("wtheme").value,tendency:$("wtend").value,presetWorld:(PRESET_WORLDS.find(x=>x.name===$("wtheme").value)||{}).id||null,grid,gridLegend:GT,rules:"managed-by-evolution-system",creatorRevenue:0,taskPvpShadow:{enabled:false}};
 let txt=JSON.stringify(w,null,2);if($("worldJson"))$("worldJson").value=txt;$("saveBox").value=txt;log("世界 JSON 已匯出，可在編輯器第 6 步複製保存")}
 function exportSave(){if(!S)return;$("saveBox").value=btoa(unescape(encodeURIComponent(JSON.stringify({data:S,sig:sign(S)}))));log("存檔已匯出（個人碼簽章）")}
 function importSave(){try{let x=JSON.parse(decodeURIComponent(escape(atob($("saveBox").value.trim()))));if(x.sig!==sign(x.data))throw 0;if(S&&x.data.personal!==S.personal){log("個人碼不符：此存檔綁定其他個人碼，只能查看、不能匯入遊玩。");render();return}S=normalizeSave(x.data);log("存檔還原成功");spawn();save()}catch(e){log("匯入失敗：簽章不符或格式錯誤，篡改存檔被擋下。");render()}}

@@ -6,19 +6,30 @@ function renderWorldMap(){let c=$("wmCanvas");c.querySelectorAll(".wmRow").forEa
 let vband=document.createElement("div");vband.className="wmBand";vband.textContent="主世界";vrow.appendChild(vband);
 let vbtn=document.createElement("button");let inVillage=currentPlace()==="village";
 vbtn.className="wmNode field"+(inVillage?" current":"");
-vbtn.innerHTML=`🏠 諸天中樞村莊<small>房屋 · 村民 · 廣場 · 傳送門${inVillage?"<br>📍 目前地點":"<br>回村休息／用傳送門去星砂玄幻界"}</small>`;
+vbtn.innerHTML=`🏠 諸天中樞村莊<small>房屋 · 村民 · 廣場 · 傳送門${inVillage?"<br>📍 目前地點":"<br>回村休息／用傳送門去預設世界"}</small>`;
 vbtn.title="回諸天中樞村莊";vbtn.onclick=()=>{closeWorldMap();goVillage()};vrow.appendChild(vbtn);c.appendChild(vrow)}
+/* 基本屬性預設世界（金木水火土日月黑闇暗光＋星砂）：點選直接傳送，聲望各世界獨立 */
+for(let wi=0;wi<PRESET_WORLDS.length;wi+=4){let wrow=document.createElement("div");wrow.className="wmRow";wrow.style.gridTemplateColumns="56px repeat(4,minmax(0,1fr))";
+let wband=document.createElement("div");wband.className="wmBand";wband.textContent=wi===0?"基本屬性世界":"預設世界";wrow.appendChild(wband);
+PRESET_WORLDS.slice(wi,wi+4).forEach(w=>{let wbtn=document.createElement("button");let cur=S.inWorld&&S.worldId===w.id;
+wbtn.className="wmNode cave"+(cur?" current":"");
+wbtn.innerHTML=`${w.icon} ${w.name}<small>${ELEMS[w.elem]}屬性 · 聲望 ${worldRepOf(w.id)}${cur?"<br>📍 目前世界":"<br>特產："+w.special.replace("諸天特產·","")}</small>`;
+wbtn.title="傳送前往"+w.name;wbtn.onclick=()=>{closeWorldMap();enterWorld(w.id)};wrow.appendChild(wbtn)});c.appendChild(wrow)}
 MAP_BANDS.forEach((b,bi)=>{let lo=MAPS[bi*3].lvMin,hi=MAPS[bi*3].lvMax,row=document.createElement("div");row.className="wmRow";
 let band=document.createElement("div");band.className="wmBand";band.textContent=lo+"–"+hi+"級";row.appendChild(band);
 ["field","cave","tower"].forEach((type,ti)=>{let m=MAPS[bi*3+ti],locked=S.lv<m.lvMin,btn=document.createElement("button");
 btn.className="wmNode "+type+((currentPlace()==="training"&&S.map===m.id)?" current":"")+(locked?" locked":"");
 btn.innerHTML=`${locked?"🔒":MAP_TYPE[type].icon} ${m.name}<small>${MAP_TYPE[type].label} · ${tierOf(type).label}（全力型約${tierOf(type).hits}下） · ${ELEMS[m.elem]}屬性<br>傷害×${m.dmgMul} · 獎勵×${(m.rewardMul*tierOf(type).reward).toFixed(1)}${locked?"<br>🔒 Lv"+m.lvMin+" 解鎖":((currentPlace()==="training"&&S.map===m.id)?"<br>📍 目前地點":"")}</small>`;
 btn.title=locked?("需要 Lv"+m.lvMin+" 解鎖"):("前往"+m.name);btn.onclick=()=>{if(locked){toast("🔒 需要 Lv"+m.lvMin+" 才能前往"+m.name);beep(180,.12,"square",.04);return}closeWorldMap();setMap(m.id)};row.appendChild(btn)});c.appendChild(row)})}
-function setMap(i){if(!S||!MAPS[i])return;abandonBossIfAny("換地圖");if(S.lv<MAPS[i].lvMin){toast("🔒 需要 Lv"+MAPS[i].lvMin+" 才能前往"+MAPS[i].name);return}let wasPlace=currentPlace();S.inWorld=false;S.atVillage=false;S.map=i;S.mapElem=MAPS[i].elem;if(wasPlace==="world")log("🌀 已離開星砂玄幻界，前往練功地圖");else if(wasPlace==="village")log("🏠 離開諸天中樞村莊，前往練功地圖");monsters=[];dying=[];log("前往"+MAPS[i].name+"（"+MAPS[i].lvMin+"–"+MAPS[i].lvMax+"級"+MAP_TYPE[MAPS[i].type].label+"·"+tierOf(MAPS[i].type).label+"，主屬性 "+ELEMS[S.mapElem]+"，怪傷害×"+MAPS[i].dmgMul+"、獎勵×"+(MAPS[i].rewardMul*tierOf(MAPS[i].type).reward).toFixed(1)+"，全力型約"+tierOf(MAPS[i].type).hits+"下）");monsters=[];spawn();save()}
-/* 星砂玄幻界專屬怪池：光/混沌星砂系（另含闇屬虛空凝視者），與諸天中樞練功圖明顯不同。
-   居民委託的擊殺屬性必須從這個池子出，否則會出現「委託打火屬性怪、世界裡根本沒有火怪」解不了的委託（Zhang 回報）。 */
-function worldPool(){return MONSTERS.filter(m=>["星砂小精靈","裂隙跳跳獸","混沌幼龍","星塔龍裔","諸天守門龍","虛空凝視者","奧術守衛","光羽天馬影","晨光史萊姆","聖光騎士影"].includes(m.name)||m.elem==="light"||m.elem==="chaos")}
-function worldQuestElems(){return[...new Set(worldPool().map(m=>m.elem))]}
+function setMap(i){if(!S||!MAPS[i])return;abandonBossIfAny("換地圖");if(S.lv<MAPS[i].lvMin){toast("🔒 需要 Lv"+MAPS[i].lvMin+" 才能前往"+MAPS[i].name);return}let wasPlace=currentPlace();S.inWorld=false;S.atVillage=false;S.map=i;S.mapElem=MAPS[i].elem;if(wasPlace==="world")log("🌀 已離開"+curWorld().name+"，前往練功地圖");else if(wasPlace==="village")log("🏠 離開諸天中樞村莊，前往練功地圖");monsters=[];dying=[];log("前往"+MAPS[i].name+"（"+MAPS[i].lvMin+"–"+MAPS[i].lvMax+"級"+MAP_TYPE[MAPS[i].type].label+"·"+tierOf(MAPS[i].type).label+"，主屬性 "+ELEMS[S.mapElem]+"，怪傷害×"+MAPS[i].dmgMul+"、獎勵×"+(MAPS[i].rewardMul*tierOf(MAPS[i].type).reward).toFixed(1)+"，全力型約"+tierOf(MAPS[i].type).hits+"下）");monsters=[];spawn();save()}
+/* 預設世界怪池對應屬性（Zhang 拍板基本屬性世界都預設）：星砂保留光/混沌池；
+   基本屬性世界以該屬性主屬性怪為主（加倍權重）、副屬性為該屬性的怪混入。
+   居民委託擊殺屬性只出世界主屬性（星砂出池內屬性），保證委託打得到、解得完。 */
+function worldPool(){let w=curWorld();
+if(w.id==="star")return MONSTERS.filter(m=>["星砂小精靈","裂隙跳跳獸","混沌幼龍","星塔龍裔","諸天守門龍","虛空凝視者","奧術守衛","光羽天馬影","晨光史萊姆","聖光騎士影"].includes(m.name)||m.elem==="light"||m.elem==="chaos");
+let main=MONSTERS.filter(m=>m.elem===w.elem),sub=MONSTERS.filter(m=>m.elem!==w.elem&&m.sub===w.elem);
+return[...main,...main,...sub]}
+function worldQuestElems(){let w=curWorld();return w.id==="star"?[...new Set(worldPool().map(m=>m.elem))]:[w.elem]}
 function spawn(){let mp=MAPS[S.map]||MAPS[0];let pool;
 if(currentPlace()==="village"){monsters=[];shadows=[{x:-4.7,y:2.6,name:"村民·阿婆",style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:"影子商人·阿衡",style:2},{x:-1.6,y:3.2,name:"村民·阿木",style:1},{x:1.8,y:-2.6,name:"村莊守衛",style:2},{x:-3.4,y:-.6,name:"影子旅人",style:0}];return}
 if(S.inWorld){pool=worldPool()}else{
@@ -36,8 +47,8 @@ let sc=autoScale(),scDmg=autoScaleDmg(),scDef=autoScaleDef();
 defs={physDef:defs.physDef*scDef,magDef:defs.magDef*scDef};
 /* A案怪血：錨點面板×有效傷害率×3/6/9下，精英×1.55變異×1.18，世界線與反演化變厚再乘，再乘遇強則強縮放 */
 let max=Math.round(monsterBaseHp(lv,tierType)*wle.hp*(elite?1.55:1)*(mutant?1.18:1)*sp.scale*evoHpMul()*sc);
-monsters.push({x:slot[0]+rnd(-.55,.55),y:slot[1]+rnd(-.45,.45),tx:slot[0]+rnd(-1.1,1.1),ty:slot[1]+rnd(-.9,.9),hp:max,max,elem:sp.elem,sub:sp.sub,lv,tier:tierType,physDef:defs.physDef,magDef:defs.magDef,name:(mutant?"變異·":"")+(S.inWorld&&!sp.name.startsWith("星砂")?"星砂界·":"")+sp.name,shape:sp.shape,asset:sp.asset,color:sp.color,belly:sp.belly,scale:sp.scale*rnd(.9,1.12)*(mutant?1.08:1),elite,mutant,wl:wlName,defRed:evoDefRed(),evoP:evoPressure(),debuff:mutant||Math.random()<.15,scaleMul:sc,scaleDmg:scDmg,dmgMul:mp.dmgMul*wle.dmg*(mutant?1.15:1)*scDmg,rewardMul:mp.rewardMul*wle.drop,dropMul:wle.drop,labelDy:(monsters.length%3)*10})}
-shadows=S.inWorld?[{x:-4.7,y:2.6,name:"星砂居民·阿砂",style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:"星砂商人·衡",style:2}]:[{x:-4.7,y:2.6,name:"影子商人·阿衡",style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:"影子旅人",style:2}]}
+monsters.push({x:slot[0]+rnd(-.55,.55),y:slot[1]+rnd(-.45,.45),tx:slot[0]+rnd(-1.1,1.1),ty:slot[1]+rnd(-.9,.9),hp:max,max,elem:sp.elem,sub:sp.sub,lv,tier:tierType,physDef:defs.physDef,magDef:defs.magDef,name:(mutant?"變異·":"")+(S.inWorld&&!sp.name.startsWith("星砂")?curWorld().prefix+"·":"")+sp.name,shape:sp.shape,asset:sp.asset,color:sp.color,belly:sp.belly,scale:sp.scale*rnd(.9,1.12)*(mutant?1.08:1),elite,mutant,wl:wlName,defRed:evoDefRed(),evoP:evoPressure(),debuff:mutant||Math.random()<.15,scaleMul:sc,scaleDmg:scDmg,dmgMul:mp.dmgMul*wle.dmg*(mutant?1.15:1)*scDmg,rewardMul:mp.rewardMul*wle.drop,dropMul:wle.drop,labelDy:(monsters.length%3)*10})}
+shadows=S.inWorld?[{x:-4.7,y:2.6,name:curWorld().resident,style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:curWorld().merchant,style:2}]:[{x:-4.7,y:2.6,name:"影子商人·阿衡",style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:"影子旅人",style:2}]}
 function gainExp(n,online){if(online!==false)session.exp+=n;S.exp+=n;while(S.exp>=expNeed(S.lv)){S.exp-=expNeed(S.lv);S.lv++;S.free+=2;recalcMaxHp(false);S.hp=S.maxhp;S.shieldVal=shieldMax();burst(heroPos.x,heroPos.y,"#fde68a",26);fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:"#fde68a"});heroAnim.victoryAt=Date.now();celebrate("🎉 升級 Lv"+S.lv+"！");beep(880,.18,"triangle",.07);setTimeout(()=>beep(1175,.22,"triangle",.07),130);log("升級！Lv"+S.lv+"，自由點+2（行為成長為主、自由點為輔）");
 if(S.lv>=10&&!S.graduated){S.graduated=true;S.seed={fire:S.trial.fire/2,ice:S.trial.ice/2};S.elem.fire+=S.seed.fire;S.elem.ice+=S.seed.ice;S.genTier=2;log("10級新手畢業：試用屬性保留一半成種子，市場開放，生成權限升至二階。編年史已記錄。");S.chronicle.push("脫離新手期");celebrate("🎓 新手畢業！市場與編輯器開放");burst(heroPos.x,heroPos.y,"#4ade80",40)}}}
 function checkFusions(){let fresh=[];FUSION_RECIPES.forEach(f=>{if(S.elem[f[1]]>=f[2]&&S.elem[f[3]]>=f[4]&&!S.fusions.includes(f[0])){S.fusions.push(f[0]);S.fusion=f[0];fresh.push(f[0]);log("屬性疊加融合："+ELEMS[f[1]]+"＋"+ELEMS[f[3]]+" → "+f[0]+"（疊加不覆蓋）")}});return fresh}
@@ -65,7 +76,7 @@ gainExp(Math.round(6*m.lv*(m.rewardMul||1)*tm*boostMul("exp")*expGainMul(S.lv)))
 if(S.kills%100===0)S.corruption=clamp(S.corruption+.02,0,100);
 if(S.kills%25===0){if(!S.announced){let ek=Object.keys(ELEMS);S.tomorrowElem=ek[(ek.indexOf(S.mapElem)+ri(1,ek.length-1))%ek.length];S.announced=true;S.announceDay=new Date().toDateString();log("世界公告：今天打太兇，明天地圖開始演化，主屬性可能翻轉為"+ELEMS[S.tomorrowElem]+"。公告歸公告，王不一定出公告的招。")}}
 let rq=S.repQuest;if(rq&&rq.active&&rq.active.type==="kill"&&S.inWorld&&m.elem===rq.active.elem&&rq.active.progress<rq.active.need){rq.active.progress++;if(rq.active.progress>=rq.active.need)log("📜 居民委託完成條件達成：回世界頁交付領聲望")}
-if(S.inWorld&&Math.random()<Math.min(.9,.3*tm)){S.special["諸天特產·星砂"]++;log("範例世界特產「星砂」+1，可帶回諸天中樞")}}
+if(S.inWorld&&Math.random()<Math.min(.9,.3*tm)){let sp=curWorld().special;S.special[sp]=(S.special[sp]||0)+1;log(curWorld().name+"特產「"+sp.replace("諸天特產·","")+"」+1，可帶回諸天中樞")}}
 /* 輔助補血：舊版固定+25且只在受傷分支觸發，塔怪一擊約60，
    血被打到1再補回26循環卡住（Zhang 截圖 HP 一直26）。
    改為每 tick 檢查門檻、治療量隨 maxhp 與精神成長、3 tick 冷卻，
@@ -100,7 +111,7 @@ tickBoosts();tickN++;decayEvo(.015); /* 反演化壓力隨時間衰減（每tick
 if(currentPlace()==="village"){/* 村莊休息：無怪、緩慢回血回魔，演化照常推進；要打怪去地圖選單選練功圖 */
 if(S.hp<S.maxhp)S.hp=Math.min(S.maxhp,S.hp+Math.max(1,S.maxhp*.01));S.shieldVal=Math.min(shieldMax(),(S.shieldVal||0)+Math.max(1,shieldMax()*.02));
 updateWorldline(.015);if(tickN%10===0)save();else render();return}if(S.auto&&S.auto.autoBoss&&S.lastBossDay!==new Date().toDateString())fightBoss();
-if(S.announced&&S.announceDay&&S.announceDay!==new Date().toDateString()){S.mapElem=S.tomorrowElem;S.announced=false;S.announceDay="";monsters=[];spawn();log("地圖演化完成：主屬性翻轉為"+ELEMS[S.mapElem]+"，新怪物遷入。公告說中了方向，王的修飾屬性仍不劇透。")}
+if(currentPlace()==="training"&&S.announced&&S.announceDay&&S.announceDay!==new Date().toDateString()){S.mapElem=S.tomorrowElem;S.announced=false;S.announceDay="";monsters=[];spawn();log("地圖演化完成：主屬性翻轉為"+ELEMS[S.mapElem]+"，新怪物遷入。公告說中了方向，王的修飾屬性仍不劇透。")}
 /* 移動由 updateMovement 每幀推進（自動巡邏走近目標），戰鬥 tick 只結算戰鬥；
    距離不夠就不出手——先走過去，走近才揮刀，不再定點隔空打（Zhang 回報） */
 let m=heroTargetMonster();if(!m){spawn();return}
@@ -245,7 +256,7 @@ S.coins+=coins;S.kills+=k; /* 屬性/學習已逐分鐘入帳，不重複加 */
 if(S.learn[S.mapElem]>=10&&!S.skills[ELEMS[S.mapElem]+"系初階"]){S.skills[ELEMS[S.mapElem]+"系初階"]=1;log("離線打怪學會技能："+ELEMS[S.mapElem]+"系初階（技能學習離線減半）")}
 ["重擊","重矢","能量球","盾擊"].forEach(sk=>S.skills[sk]=(S.skills[sk]||0)+Math.floor(k/8*tm)); /* 基礎招熟練：在線每殺+1隨機一招，離線總量減半均分 */
 if(matN)S.bag[mat]=(S.bag[mat]||0)+matN;if(woodN)S.bag["木材"]=(S.bag["木材"]||0)+woodN;
-if(specialN)S.special["諸天特產·星砂"]=(S.special["諸天特產·星砂"]||0)+specialN;
+if(specialN){let sp=curWorld().special;S.special[sp]=(S.special[sp]||0)+specialN}
 checkFusions();
 S.corruption=clamp(S.corruption+Math.min(1.2,hrs*.1),0,100);updateWorldline(hrs*60);
 let eff10=mins>0?Math.round(exp/mins*10):0,coin10=mins>0?Math.round(coins/mins*10):0;
@@ -253,13 +264,13 @@ let awakenUps=equipUps.filter(u=>u.awaken);awakenUps.forEach(u=>{if(S.chronicle)
 let upText=(equipUps.length?"裝備升級 "+equipUps.length+" 次（"+equipUps.slice(-4).map(u=>EQUIP_LABEL[u.k]+"+"+u.up).join("、")+(equipUps.length>4?"…":"")+"）":"裝備未升級")+(awakenUps.length?"；✦裝備覺醒進階 "+awakenUps.map(u=>"「"+u.from+"」→「"+u.name+"」").join("、"):"");
 if(!S.offHist)S.offHist=[];S.offHist.unshift({t:new Date().toLocaleString(),hrs:+hrs.toFixed(1),kills:k,coins,exp,retreat});S.offHist=S.offHist.slice(0,5);
 log("離線結算（擊殺率同在線、所有獲取減半、不吃加倍、逐分鐘模擬上限12小時）：約"+hrs.toFixed(1)+"小時、擊殺"+k+"、遊戲幣+"+coins+"、經驗+"+exp+"、"+ELEMS[S.mapElem]+"屬性+"+elemGain.toFixed(1)+"、裝備進度+"+equipGain.toFixed(1)+"（"+upText+"）、技能學習+"+learnGain.toFixed(1)+"、"+mat+"+"+matN+"、輔助補血與護盾與在線同頻率運作"+(retreat?"；撐不住撤退回村，只結算到撤退前":"")+"。生態報告：演化不分日夜，腐敗上升有上限。");gainExp(exp,false);
-$("offlineBody").innerHTML=`你不在的 <b>${hrs.toFixed(1)} 小時</b>，世界照樣演化（擊殺率同在線、所有獲取減半、不吃加倍）：<br>⚔️ 擊殺 ${k}　🪙 遊戲幣 +${coins}　✨ 經驗 +${exp}<br>🌈 ${ELEMS[S.mapElem]}屬性累積 +${elemGain.toFixed(1)}　🗡️ 裝備進度 +${equipGain.toFixed(1)}（${upText}）<br>✨ 技能學習 +${learnGain.toFixed(1)}　🎒 ${mat} +${matN}${woodN?"、木材 +"+woodN:""}${specialN?"、星砂特產 +"+specialN:""}<br>🕊️ 輔助補血與🛡️護盾與在線同頻率運作（剩護盾 ${Math.round(S.shieldVal)}/${shieldMax()}）${evoText()?"　"+evoText():""}<br>📊 平均效率：經驗 ${eff10}／10分、遊戲幣 ${coin10}／10分${retreat?'<br><span class="warn">⚠️ 這張地圖撐不住，角色撤退回村，收益只結算到撤退前。先把裝備與補血門檻調好再掛。</span>':""}<br>🌍 生態報告：${wlEffectText()}、腐敗 ${S.corruption.toFixed(0)}（離線上升有上限）、繁榮 ${S.prosperity.toFixed(0)}、地圖主屬性 ${ELEMS[S.mapElem]}${S.announced?"、公告：明天可能翻轉為"+ELEMS[S.tomorrowElem]:""}。<br><span class="small">王記得你，村民也守了一夜。回來先看這張，再決定今天怎麼打。</span>`;
+$("offlineBody").innerHTML=`你不在的 <b>${hrs.toFixed(1)} 小時</b>，世界照樣演化（擊殺率同在線、所有獲取減半、不吃加倍）：<br>⚔️ 擊殺 ${k}　🪙 遊戲幣 +${coins}　✨ 經驗 +${exp}<br>🌈 ${ELEMS[S.mapElem]}屬性累積 +${elemGain.toFixed(1)}　🗡️ 裝備進度 +${equipGain.toFixed(1)}（${upText}）<br>✨ 技能學習 +${learnGain.toFixed(1)}　🎒 ${mat} +${matN}${woodN?"、木材 +"+woodN:""}${specialN?"、"+curWorld().special.replace("諸天特產·","")+"特產 +"+specialN:""}<br>🕊️ 輔助補血與🛡️護盾與在線同頻率運作（剩護盾 ${Math.round(S.shieldVal)}/${shieldMax()}）${evoText()?"　"+evoText():""}<br>📊 平均效率：經驗 ${eff10}／10分、遊戲幣 ${coin10}／10分${retreat?'<br><span class="warn">⚠️ 這張地圖撐不住，角色撤退回村，收益只結算到撤退前。先把裝備與補血門檻調好再掛。</span>':""}<br>🌍 生態報告：${wlEffectText()}、腐敗 ${S.corruption.toFixed(0)}（離線上升有上限）、繁榮 ${S.prosperity.toFixed(0)}、地圖主屬性 ${ELEMS[S.mapElem]}${S.announced?"、公告：明天可能翻轉為"+ELEMS[S.tomorrowElem]:""}。<br><span class="small">王記得你，村民也守了一夜。回來先看這張，再決定今天怎麼打。</span>`;
 $("offlineModal").classList.remove("hidden");save()}
 function build(k){if(!S)return;if(k==="wall"&&S.bag["木材"]>=5){S.bag["木材"]-=5;S.prosperity=clamp(S.prosperity+prosperityMul()/(1+S.buildings.wall),0,100);S.buildings.wall++;log("城牆建成：襲村時擋在前面，光之線村莊不會太快滅村")}
 else if(k==="farm"&&S.bag["木材"]>=3){S.bag["木材"]-=3;S.prosperity=clamp(S.prosperity+prosperityMul()/(1+S.buildings.farm),0,100);S.buildings.farm++;log("農田建成，村民開始收成")}
 else if(k==="temple"&&(S.lv>=10||S.prosperity>=40)){S.corruption=clamp(S.corruption-1/(1+S.buildings.temple),0,100);S.buildings.temple++;log("淨化神殿建成，腐敗下降")}
 else log("條件不足：村莊逐步開放，先打怪累積。");save()}
-function price(mat,mode){let base={"木材":5,"火晶":18,"冰晶":20,"毒囊":22,"雷核":30,"風羽":16,"水珠":15,"土核":14,"金砂":28,"木心":17,"光塵":34,"暗影碎片":32,"闇晶":42,"混沌碎片":48}[mat]||10;let seed=new Date().getDate()+mat.length*7,p=base*(0.8+((seed*37)%50)/100);
+function price(mat,mode){let base={"木材":5,"火晶":18,"冰晶":20,"毒囊":22,"雷核":30,"風羽":16,"水珠":15,"土核":14,"金砂":28,"木心":17,"光塵":34,"日晶":38,"月華":36,"暗影碎片":32,"闇晶":42,"黑魂":44,"混沌碎片":48}[mat]||10;let seed=new Date().getDate()+mat.length*7,p=base*(0.8+((seed*37)%50)/100);
 /* 魅力：商人買價折扣、賣價加成 */if(S&&mode==="buy")p*=1-charismaDisc();else if(S&&mode==="sell")p*=1+charismaDisc()/2;
 return Math.max(1,Math.round(p))}
 function trade(mat,buy){if(!S)return;if(!S.graduated){log("市場尚未開放：先打後商，10級新手畢業後開放。");render();return}
@@ -278,18 +289,27 @@ abandonBossIfAny("回村莊");
 let fromWorld=S.inWorld;S.inWorld=false;S.atVillage=true;monsters=[];dying=[];spawn();
 document.body.dataset.world="village";teleportFx("🏠 諸天中樞村莊","#7dd3fc");
 celebrate("🏠 回到諸天中樞村莊");
-let msg=fromWorld?"🌀 已帶著白名單特產回到諸天中樞村莊：房屋、村民、廣場都在這裡。點傳送門可再前往星砂玄幻界，點地圖選單去練功地圖。":"🏠 已回到諸天中樞村莊休息。點傳送門前往星砂玄幻界，點地圖選單去練功地圖打怪。";
+let msg=fromWorld?"🌀 已帶著白名單特產回到諸天中樞村莊：房屋、村民、廣場都在這裡。點傳送門可再前往"+selectedWorld().name+"，點地圖選單選預設世界或練功地圖。":"🏠 已回到諸天中樞村莊休息。點傳送門前往"+selectedWorld().name+"，點地圖選單選預設世界或練功地圖打怪。";
 log(msg);toast(msg);save();render();draw()}
-/* 傳送門只連村莊↔星砂玄幻界；練功地圖沒有傳送門，先回村莊 */
-function enterWorld(){if(!S)return;
-if(currentPlace()==="training"){toast("🌀 傳送門在諸天中樞村莊，先回村莊");goVillage();return}
+/* 傳送門連村莊↔預設世界（基本屬性十一界＋星砂）；世界頁/地圖選單可直接選世界傳送。
+   聲望與居民委託各世界獨立：切換時把目前世界的存回 worldRep/worldRepQuest，再載入目標世界的。 */
+function stashWorldState(){if(!S.worldRep)S.worldRep={};if(!S.worldRepQuest)S.worldRepQuest={};
+S.worldRep[S.worldId]=S.rep||0;S.worldRepQuest[S.worldId]=S.repQuest}
+function enterWorld(id){if(!S)return;
+if(!id){if(currentPlace()==="world"){goVillage();return}id=S.selectedWorldId||S.worldId||"star"}
+let w=presetWorld(id);
+if(currentPlace()==="world"&&S.worldId===w.id){goVillage();return}
 abandonBossIfAny("傳送離開");
-if(currentPlace()==="world"){goVillage();return}
-S.inWorld=true;S.atVillage=false;monsters=[];dying=[];spawn();
-document.body.dataset.world="star-sand";teleportFx("🌀 星砂玄幻界","#facc15");
-celebrate("🌀 傳送完成：星砂玄幻界");
-let msg="🌀 已從諸天中樞村莊傳送進範例玩家世界「星砂玄幻界」：星砂荒原、星砂系怪物、特產星砂、聲望獨立計算。再點傳送門回諸天中樞村莊。";
+stashWorldState();S.worldId=w.id;S.selectedWorldId=w.id;
+S.rep=(S.worldRep&&S.worldRep[w.id])||0;
+S.repQuest=(S.worldRepQuest&&S.worldRepQuest[w.id])||{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0};
+S.inWorld=true;S.atVillage=false;S.mapElem=w.elem;monsters=[];dying=[];spawn();
+document.body.dataset.world=w.id;teleportFx(w.icon+" "+w.name,ELEM_COLOR[w.elem]||"#facc15");
+celebrate(w.icon+" 傳送完成："+w.name);
+let msg=w.icon+" 已傳送進預設世界「"+w.name+"」："+w.desc+"，特產"+w.special.replace("諸天特產·","")+"、聲望獨立計算（目前 "+S.rep+"）。再點傳送門回諸天中樞村莊。";
 log(msg);toast(msg);save();render();draw()}
+function randomPresetWorld(){if(!S)return;let pool=PRESET_WORLDS.filter(w=>!(S.inWorld&&w.id===S.worldId));
+enterWorld(pool[ri(0,pool.length-1)].id)}
 function usePortal(){if(!S){toast("先建立人物，再使用諸天中樞傳送門");return}
 burst(PORTAL.x,PORTAL.y,"#c084fc",26);burst(heroPos.x,heroPos.y,"#7dd3fc",18);
 fx.push({kind:"ring",x:PORTAL.x,y:PORTAL.y,t0:Date.now(),color:"#c084fc"});
@@ -305,23 +325,24 @@ function repDiscount(){return S.rep>=200?.8:1}
 function ensureRepQuest(){if(!S.repQuest)S.repQuest={day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0};
 let today=new Date().toDateString(),q=S.repQuest;
 if(q.day!==today){q.day=today;q.done=0;if(q.cooldownUntil<Date.now())q.cooldownUntil=0}
-/* 修復舊委託：擊殺屬性不在星砂怪池（例如火屬性，世界裡沒有火怪）就換成池內屬性，進度保留，不用放棄等冷卻 */
-[q.active,q.offer].forEach(c=>{if(c&&c.type==="kill"&&!worldQuestElems().includes(c.elem)){let oldElem=ELEMS[c.elem]||c.elem,eks=worldQuestElems();c.elem=eks[((q.completed||0)+(q.done||0))%eks.length];c.title="居民委託：驅逐"+ELEMS[c.elem]+"屬性怪物";c.desc="在範例世界擊殺指定屬性怪物（接取後計算），保護居民聚落。";log("📜 委託更正：星砂玄幻界沒有"+oldElem+"屬性怪物，委託改為驅逐"+ELEMS[c.elem]+"屬性怪物，進度保留。")}})
+/* 修復舊委託：擊殺屬性不在本世界怪池就換成本世界屬性，進度保留，不用放棄等冷卻 */
+[q.active,q.offer].forEach(c=>{if(c&&c.type==="kill"&&!worldQuestElems().includes(c.elem)){let oldElem=ELEMS[c.elem]||c.elem,eks=worldQuestElems();c.elem=eks[((q.completed||0)+(q.done||0))%eks.length];c.title="居民委託：驅逐"+ELEMS[c.elem]+"屬性怪物";c.desc="在"+curWorld().name+"擊殺指定屬性怪物（接取後計算），保護居民聚落。";log("📜 委託更正："+curWorld().name+"沒有"+oldElem+"屬性怪物，委託改為驅逐"+ELEMS[c.elem]+"屬性怪物，進度保留。")}})
 if(!q.active&&!q.offer&&q.done<repDailyCap()&&Date.now()>=q.cooldownUntil)q.offer=genCommission();
 return q}
 function genCommission(){let seed=[...new Date().toDateString()].reduce((a,c)=>a+c.charCodeAt(0),0)+(S.repQuest.done||0)*7+(S.repQuest.completed||0)*13;
 let type=["mat","kill","coins"][seed%3],lv=S.lv||1,disc=repDiscount();
-if(type==="mat"){let mats=Object.values(ELEM_MAT),mat=mats[seed%mats.length];
-return{type,mat,need:Math.max(1,Math.round((3+Math.floor(lv/5))*disc)),progress:0,title:"居民委託：收集"+mat,desc:"星砂玄幻界居民需要材料修補結界，交付材料換取信任。"}}
-if(type==="kill"){let eks=worldQuestElems(),elem=eks[seed%eks.length];/* 只出星砂怪池有的屬性（光/混沌/闇），委託保證可完成 */
-return{type,elem,need:8+Math.floor(lv/3),progress:0,title:"居民委託：驅逐"+ELEMS[elem]+"屬性怪物",desc:"在範例世界擊殺指定屬性怪物（接取後計算），保護居民聚落。"}}
-return{type,need:Math.round((100+lv*20)*disc),progress:0,title:"居民委託：出資修繕聚落",desc:"花遊戲幣修繕星砂玄幻界的房屋與傳送陣基座。"}}
+let w=curWorld();
+if(type==="mat"){let mats=Object.values(ELEM_MAT),mat=seed%2?ELEM_MAT[w.elem]:mats[seed%mats.length]; /* 一半出本世界屬性材料 */
+return{type,mat,need:Math.max(1,Math.round((3+Math.floor(lv/5))*disc)),progress:0,title:"居民委託：收集"+mat,desc:w.name+"居民需要材料修補結界，交付材料換取信任。"}}
+if(type==="kill"){let eks=worldQuestElems(),elem=eks[seed%eks.length];/* 只出本世界怪池有的屬性，委託保證可完成 */
+return{type,elem,need:8+Math.floor(lv/3),progress:0,title:"居民委託：驅逐"+ELEMS[elem]+"屬性怪物",desc:"在"+w.name+"擊殺指定屬性怪物（接取後計算），保護居民聚落。"}}
+return{type,need:Math.round((100+lv*20)*disc),progress:0,title:"居民委託：出資修繕聚落",desc:"花遊戲幣修繕"+w.name+"的房屋與傳送陣基座。"}}
 function commissionText(c){if(!c)return"";
 if(c.type==="mat")return c.title+" ×"+c.need+"（背包現有 "+(S.bag[c.mat]||0)+"）";
 if(c.type==="kill")return c.title+" "+Math.min(c.progress||0,c.need)+"/"+c.need+" 隻";
 return c.title+"："+c.need+" 遊戲幣（現有 "+S.coins+"）"}
 function acceptCommission(){if(!S)return;let q=ensureRepQuest();
-if(!S.inWorld){toast("先傳送進範例世界「星砂玄幻界」，才能接居民委託");log("居民委託需在範例世界接取：先用傳送門進入星砂玄幻界");save();return}
+if(!S.inWorld){toast("先傳送進預設世界「"+curWorld().name+"」，才能接居民委託");log("居民委託需在預設世界接取：先用傳送門或世界頁進入"+curWorld().name);save();return}
 if(q.active){toast("已有進行中的委託，先完成或放棄");return}
 if(q.done>=repDailyCap()){toast("今日委託已達上限 "+repDailyCap()+" 件，明天再來");return}
 if(Date.now()<q.cooldownUntil){toast("居民委託冷卻中，還要 "+Math.ceil((q.cooldownUntil-Date.now())/60000)+" 分鐘");return}
@@ -329,20 +350,21 @@ if(!q.offer)q.offer=genCommission();
 q.active=q.offer;q.offer=null;if(q.active.type==="kill"){monsters=[];dying=[];spawn()}log("📜 接取"+commissionText(q.active)+"（完成獎勵聲望+"+repReward()+"）");toast("已接取委託："+q.active.title);save()}
 function completeCommission(){if(!S)return;let q=ensureRepQuest(),c=q.active;
 if(!c){toast("沒有進行中的委託");return}
-if(!S.inWorld){toast("回範例世界交付委託");return}
+if(!S.inWorld){toast("回"+curWorld().name+"交付委託");return}
 if(c.type==="mat"){if((S.bag[c.mat]||0)<c.need){toast("材料不足："+c.mat+" 需要 "+c.need+"，現有 "+(S.bag[c.mat]||0));log("委託交付失敗："+c.mat+"不足，不給聲望");save();return}S.bag[c.mat]-=c.need}
 else if(c.type==="coins"){if(S.coins<c.need){toast("遊戲幣不足：需要 "+c.need);log("委託交付失敗：遊戲幣不足，不給聲望");save();return}S.coins-=c.need}
 else if((c.progress||0)<c.need){toast("擊殺進度未滿："+(c.progress||0)+"/"+c.need);return}
-let before=S.rep,gain=repReward();S.rep+=gain;S.stats[5]+=0.1;q.done++;q.completed=(q.completed||0)+1;q.active=null;q.cooldownUntil=Date.now()+REP_COOLDOWN_MS;
+let before=S.rep,gain=repReward();S.rep+=gain;if(S.worldRep)S.worldRep[S.worldId]=S.rep;S.stats[5]+=0.1;q.done++;q.completed=(q.completed||0)+1;q.active=null;q.cooldownUntil=Date.now()+REP_COOLDOWN_MS;
 let unlock=before<30&&S.rep>=30?"🎉 解鎖世界商店（聲望30）":before<100&&S.rep>=100?"🎉 解鎖勢力委託：每日上限7、獎勵聲望15（聲望100）":before<200&&S.rep>=200?"🎉 解鎖居民信任：委託與世界商店八折（聲望200）":before<400&&S.rep>=400?"🎉 解鎖世界貴賓：每日上限10、獎勵聲望20（聲望400）":"";
-log("📜 委託完成：世界聲望+"+gain+"（目前 "+S.rep+"，今日 "+q.done+"/"+repDailyCap()+"，下一件冷卻30分鐘）"+(unlock?" "+unlock:""));
+log("📜 委託完成："+curWorld().name+"聲望+"+gain+"（目前 "+S.rep+"，今日 "+q.done+"/"+repDailyCap()+"，下一件冷卻30分鐘）"+(unlock?" "+unlock:""));
 toast("委託完成，聲望+"+gain+(unlock?" "+unlock:""));beep(880,.15,"triangle",.06);save()}
 function abandonCommission(){if(!S)return;let q=ensureRepQuest();if(!q.active)return;
 log("放棄委託「"+q.active.title+"」，冷卻10分鐘後才有新委託（防刷委託）");q.active=null;q.offer=null;q.cooldownUntil=Date.now()+REP_ABANDON_MS;save()}
 function buyWorldShop(){if(!S)return;
-if(S.rep<30){toast("世界商店需聲望30解鎖（目前 "+S.rep+"）");return}
-if(!S.inWorld){toast("世界商店在範例世界內，先傳送進入");return}
+let w=curWorld();
+if(S.rep<30){toast(w.name+"世界商店需聲望30解鎖（目前 "+S.rep+"）");return}
+if(!S.inWorld){toast("世界商店在"+w.name+"內，先傳送進入");return}
 let cost=Math.round(200*repDiscount()*(1-charismaDisc()));
-if(S.coins<cost){toast("遊戲幣不足：星砂特產需要 "+cost+" 幣");return}
-S.coins-=cost;S.special["諸天特產·星砂"]=(S.special["諸天特產·星砂"]||0)+1;
-log("世界商店：以 "+cost+" 幣買入諸天特產·星砂×1（聲望"+S.rep+(repDiscount()<1?"，居民信任八折":"")+"）");save()}
+if(S.coins<cost){toast("遊戲幣不足："+w.special+"需要 "+cost+" 幣");return}
+S.coins-=cost;S.special[w.special]=(S.special[w.special]||0)+1;
+log("世界商店：以 "+cost+" 幣買入"+w.special+"×1（"+w.name+"聲望"+S.rep+(repDiscount()<1?"，居民信任八折":"")+"）");save()}

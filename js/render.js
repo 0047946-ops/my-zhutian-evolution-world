@@ -389,6 +389,7 @@ ents.sort((p,q)=>p.y-q.y).forEach(e=>e.f());
 if(scene==="field"||scene==="village"){g.save();g.globalAlpha=.92;tree(g,iso(-6.4,4.6)[0],iso(-6.4,4.6)[1],1.7,t);tree(g,iso(5.2,5.6)[0],iso(5.2,5.6)[1],1.9,t);bush(g,iso(-1.5,6.2)[0],iso(-1.5,6.2)[1],1.6,t);g.restore()}
 drawFx(g,t);
 floats=floats.filter(f=>t-f.t0<1400);floats.forEach(f=>{let[a,b]=iso(f.x,f.y),age=(t-f.t0)/1400;g.save();g.globalAlpha=1-age;g.font="bold 16px sans-serif";g.textAlign="center";g.strokeStyle="rgba(0,0,0,.65)";g.lineWidth=4;g.strokeText(f.text,a,b-62-age*40);g.fillStyle=f.color;g.fillText(f.text,a,b-62-age*40);g.restore()})}
+if(moveTarget){let[tx,ty]=iso(moveTarget.x,moveTarget.y),pulse=1+Math.sin(t/180)*.18;g.save();g.strokeStyle="rgba(125,211,252,.95)";g.lineWidth=3;g.beginPath();g.ellipse(tx,ty+6,26*pulse,11*pulse,0,0,7);g.stroke();g.fillStyle="#7dd3fc";g.beginPath();g.arc(tx,ty+6,4,0,7);g.fill();g.font="bold 15px sans-serif";g.textAlign="center";g.fillText("🚶",tx,ty-14);g.restore()} /* 手動點擊移動目標標記：點了立刻看得到要走去哪 */
 flushNamePlates(g);
 g.restore();
 if(cor>35){let fog=g.createLinearGradient(0,H*.35,0,H);fog.addColorStop(0,"rgba(88,28,135,0)");fog.addColorStop(1,`rgba(59,20,80,${clamp((cor-35)/130,0,.5)})`);g.fillStyle=fog;g.fillRect(0,0,W,H);
@@ -403,8 +404,20 @@ monsters.forEach(m=>dot(m.x,m.y,scene==="star"||scene==="preset"?"#facc15":m.eli
 dot(heroPos.x,heroPos.y,"#69f0ae",3.6);mg.strokeStyle="#fff";mg.lineWidth=1.2;mg.beginPath();mg.arc(clamp((heroPos.x+7)/14,0,1)*mw,clamp((heroPos.y+6)/12,0,1)*mh,5,0,7);mg.stroke()}}
 if(typeof teleportFlashUntil!=="undefined"&&t<teleportFlashUntil){let a=(teleportFlashUntil-t)/900;g.fillStyle=`rgba(216,180,254,${a*.55})`;g.fillRect(0,0,W,H);g.save();g.globalAlpha=Math.min(1,a*1.6);g.font="bold 34px sans-serif";g.textAlign="center";g.strokeStyle="rgba(0,0,0,.7)";g.lineWidth=6;g.strokeText(teleportBanner,W/2,H*.42);g.fillStyle="#fde68a";g.fillText(teleportBanner,W/2,H*.42);g.restore()}
 }
-$("map").onclick=e=>{if(!S)return;let r=e.target.getBoundingClientRect(),mx=(e.clientX-r.left-view.ox)/view.scale,my=(e.clientY-r.top-view.oy)/view.scale;
+/* 點擊移動（Zhang 回報沒反應修復）：舊版只綁 click，手機點按稍有滑動就不觸發、也沒即時回饋；
+   改 pointerdown 按下立刻設定移動目標（標記＋粒子＋日誌），按住拖曳目標跟著手指走，放開後走過去，
+   到達恢復自動巡邏找怪。點 NPC 開對話、點傳送門傳送，維持原行為。 */
+(function(){let c=$("map");if(!c||c.dataset.clickMove)return;c.dataset.clickMove=1;let down=false;
+function toWorld(e){let r=c.getBoundingClientRect();return[(e.clientX-r.left-view.ox)/view.scale,(e.clientY-r.top-view.oy)/view.scale]}
+function setMove(mx,my,announce){moveTarget={x:clamp(((mx-450)/44+(my-215)/22)/2,-5.5,5.5),y:clamp(((my-215)/22-(mx-450)/44)/2,-4.5,4.5)};patrol.x=moveTarget.x;patrol.y=moveTarget.y;
+if(announce){burst(moveTarget.x,moveTarget.y,"#7dd3fc",8);beep(660,.06,"triangle",.03);log("🚶 手動移動：走向點擊位置（到達後恢復自動巡邏）")}}
+c.addEventListener("pointerdown",e=>{if(!S)return;let[mx,my]=toWorld(e);
+if(paused){toast("⏸ 已暫停放置，先按「繼續放置」再移動");log("⏸ 已暫停放置，點擊移動不生效；按繼續後再點地圖");return}
 let[pa,pb]=iso(PORTAL.x,PORTAL.y);
 let npc=shadows.map(s=>{let[a,b]=iso(s.x,s.y);return{s,d:((mx-a)/52)**2+((my-(b-34))/62)**2}}).filter(o=>o.d<=1).sort((p,q)=>p.d-q.d)[0];if(npc){openNpc(npc.s.name);return}
 if(currentPlace()!=="training"&&((mx-pa)/95)**2+((my-(pb+4))/78)**2<=1){usePortal();return}
-moveTarget={x:clamp(((mx-450)/44+(my-215)/22)/2,-5.5,5.5),y:clamp(((my-215)/22-(mx-450)/44)/2,-4.5,4.5)};patrol.x=moveTarget.x;patrol.y=moveTarget.y;burst(moveTarget.x,moveTarget.y,"#7dd3fc",8);beep(660,.06,"triangle",.03);log("巡邏點已改變")};
+down=true;try{c.setPointerCapture(e.pointerId)}catch(_){}
+setMove(mx,my,true);e.preventDefault()});
+c.addEventListener("pointermove",e=>{if(!down||!S)return;let[mx,my]=toWorld(e);setMove(mx,my,false)});
+let end=()=>{down=false};
+c.addEventListener("pointerup",end);c.addEventListener("pointercancel",end)})();

@@ -366,7 +366,7 @@ return null}
 function learnedElemSkills(){if(!S)return[];return Object.keys(S.skills||{}).map(k=>{let p=parseElemSkill(k);return p?{name:k,elem:p.elem,tier:p.tier}:null}).filter(Boolean)}
 /* 技能勾選型（Zhang 2026-12-23 定案）：打勾才能釋放，沒打勾不能釋放——自動輪替、最佳屬性系、手動按鈕全算；預設全打勾，舊存檔相容 */
 function skillEnabled(name){return !S||!S.skillOn||S.skillOn[name]!==false}
-function setSkillOn(name,on){if(!S)return;if(!S.skillOn)S.skillOn={};S.skillOn[name]=!!on;if(typeof window!=="undefined")window._skillBtnsFor=null;log((on?"☑ ":"☐ ")+name+(on?" 已打勾：可以釋放":" 取消勾選：不能釋放（自動輪替與手動都不放）"));save()}
+function setSkillOn(name,on){if(!S)return;if(!S.skillOn)S.skillOn={};S.skillOn[name]=!!on;if(typeof window!=="undefined")window._skillMenuFor=null;log((on?"☑ ":"☐ ")+name+(on?" 已打勾：可以釋放":" 取消勾選：不能釋放（自動輪替與手動都不放）"));save()}
 function bestElemSkillFor(m){let list=learnedElemSkills().filter(s=>skillEnabled(s.name));if(!list.length)return null;
 let weak=s=>!m?0:(s.elem===m.elem?2:s.elem===m.sub?1:0); /* 弱點屬性優先：屬防-10% */
 list.sort((a,b)=>b.tier-a.tier||weak(a)-weak(b)||((S.elem[b.elem]||0)-(S.elem[a.elem]||0)));

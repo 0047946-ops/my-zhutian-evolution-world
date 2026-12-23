@@ -156,15 +156,18 @@ function bossDoneKey(tier){let k=ensureBossCycles();return tier==="day"?new Date
 function bossAlreadyDone(tier){ensureBossCycles();return tier==="day"?S.lastBossDay===bossDoneKey(tier):S.bossCycle[tier+"Done"]===bossDoneKey(tier)}
 
 /* 王挑戰時序（Zhang 2026-12-23 定案）：週王第七天（週日）日王打完後才能點；
-   月王當月最後一天、且本月週王打完後才能點；年王最後一個月最後一日（12/31）
-   依序連打四王：日王→週王→月王→年王（12/31 週王不受第七天限制，但須當日日王先打完，
+   月王當月最後一天、且本月週王打完後才能點；年王最後一個月最後一日
+   （動態判定當月最後一天，不寫死 12/31，12 月只有 30 日時 12/30 即年底）
+   依序連打四王：日王→週王→月王→年王（年底最後一日週王不受第七天限制，但須當日日王先打完，
    且就算本週週日已打過週王，年底連打仍可再打一次當日週王）。
    「打完」含勝敗（階梯照勝負走）；王還在場上未打完不算。 */
 function bossDateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-function isYearEndDay(now){return now.getMonth()===11&&now.getDate()===31}
+function monthLastDay(now){return new Date(now.getFullYear(),now.getMonth()+1,0).getDate()} /* 當月最後一天動態判定（28/29/30/31 皆可，不寫死） */
+function isMonthEndDay(now){return now.getDate()===monthLastDay(now)}
+function isYearEndDay(now){return now.getMonth()===11&&isMonthEndDay(now)} /* 最後一個月最後一日：12 月 30 日曆法下 12/30 即年底連打日 */
 function bossGate(tier,now){now=now||new Date();ensureBossCycles();let c=S.bossCycle,act=activeBoss(),today=bossDateKey(now);
 if(tier==="day")return bossAlreadyDone("day")?{open:false,short:"已挑戰",reason:"今日日王已挑戰，明天再來"}:{open:true,short:"",reason:"可挑戰"};
-/* 12/31 連打四王：週王當日專屬開放（打完當日週王者視為已挑戰，進月王） */
+/* 年底最後一日連打四王：週王當日專屬開放（打完當日週王者視為已挑戰，進月王） */
 if(tier==="week"&&isYearEndDay(now)){
 if(c.weekDoneDate===today)return{open:false,short:"已挑戰",reason:"年底連打週王已打完，接著打月王"};
 if(S.lastBossDay!==now.toDateString())return{open:false,short:"先打日王",reason:"年底最後一日依序連打四王：日王→週王→月王→年王，先打完今日日王"};
@@ -176,8 +179,8 @@ if(dow!==7)return{open:false,short:"第七天開放",reason:"週王第七天（�
 if(S.lastBossDay!==now.toDateString())return{open:false,short:"先打日王",reason:"週王要第七天日王打完後才能點，先打完今日日王"};
 if(act&&act.bossTier==="day")return{open:false,short:"日王未打完",reason:"日王還在場上，打完後週王才能點"};
 return{open:true,short:"",reason:"第七天日王已打完，週王可挑戰"}}
-if(tier==="month"){let last=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
-if(now.getDate()!==last)return{open:false,short:"月底開放",reason:"月王當月最後一天（"+(now.getMonth()+1)+"/"+last+"）週王打完後才能點"};
+if(tier==="month"){let last=monthLastDay(now);
+if(!isMonthEndDay(now))return{open:false,short:"月底開放",reason:"月王當月最後一天（"+(now.getMonth()+1)+"/"+last+"）週王打完後才能點"};
 if(isYearEndDay(now)){ /* 年底連打：月王須當日週王打完後 */
 if(c.weekDoneDate!==today)return{open:false,short:"先打週王",reason:"年底連打四王：日王→週王→月王→年王，先打完今日週王"};
 if(act&&act.bossTier==="week")return{open:false,short:"週王未打完",reason:"週王還在場上，打完後月王才能點"};
@@ -189,8 +192,8 @@ if(!weekDone)return{open:false,short:"先打週王",reason:"月王要當月最�
 if(act&&act.bossTier==="week")return{open:false,short:"週王未打完",reason:"週王還在場上，打完後月王才能點"};
 return{open:true,short:"",reason:"當月最後一天且週王已打完，月王可挑戰"}}
 /* year */
-if(!isYearEndDay(now))return{open:false,short:"12/31開放",reason:"年王最後一個月最後一日（12/31）依序連打四王：日王→週王→月王→年王"};
-if(!(c.monthDoneDate===today||(!c.monthDoneDate&&c.monthDone===now.getFullYear()+"-12")))return{open:false,short:"先打月王",reason:"年底連打四王：日王→週王→月王→年王，先打完今日月王"};
+if(!isYearEndDay(now))return{open:false,short:"年底開放",reason:"年王最後一個月最後一日（12/"+monthLastDay(new Date(now.getFullYear(),11,1))+"，動態判定不寫死）依序連打四王：日王→週王→月王→年王"};
+if(!(c.monthDoneDate===today||(!c.monthDoneDate&&c.monthDone===bossKeys(now).month)))return{open:false,short:"先打月王",reason:"年底連打四王：日王→週王→月王→年王，先打完今日月王"};
 if(act&&act.bossTier==="month")return{open:false,short:"月王未打完",reason:"月王還在場上，打完後年王才能點"};
 return{open:true,short:"年底連打",reason:"年底連打四王：月王已打完，年王可挑戰"}}
 function updateBossButtons(){if(!S||typeof document==="undefined")return;["day","week","month","year"].forEach(t=>{let b=document.getElementById("bossBtn-"+t);if(!b)return;let g=bossGate(t);

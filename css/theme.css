@@ -202,3 +202,10 @@ input,select,textarea{background:#0d1018;border:1px solid var(--line);color:#f0e
 #mapControls button.bossLocked{filter:grayscale(.85);opacity:.62}
 #mapControls button small{display:block;font-size:9px;line-height:1.2;font-weight:700}
 #battleLog{flex:none;position:relative;z-index:2}
+
+/* 六世界線加成表（Zhang 追加列出）：手機可橫向捲動，目前線高亮 */
+.wlTableWrap{overflow-x:auto;margin:6px 0}
+.wlTable{border-collapse:collapse;min-width:620px;width:100%;font-size:12px}
+.wlTable th,.wlTable td{border:1px solid #4a3f28;padding:5px 7px;text-align:left;white-space:nowrap}
+.wlTable th{background:#171208;color:#fde68a}
+.wlTable tr.wlCur{background:#3a2c10;color:#fde68a;font-weight:700}

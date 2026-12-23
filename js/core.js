@@ -246,7 +246,10 @@ function evoText(){let p=evoPressure();return p<.03?"":`🧬 反演化 血+${Mat
 /* ===== A案整批（Zhang 2026-12-23 拍板）：行為成長＋屬性攻擊遞減＋怪物三防＋3/6/9下＋獎勵跟下數走＋六項真效果 =====
    錨點（Zhang 實測）：24級面板240.5、屬性總和1147、五項20精神10未全力；新手穩打10級、保留一半打到20級。
    練功區分級（Zhang 定）：野外=初級3下、洞穴=中級6下、地上塔=高級9下（全力型為準，10級前以Zhang型為錨新手穩打）。
-   獎勵跟下數走：初級×1.4／中級×2.8／高級×4.1，經驗/幣/屬性/裝備/技能/材料/行為成長一起乘，離線同步減半。 */
+   獎勵跟下數走（2026-12-23 後續調整）：幣/材料掉落維持初級×1.4／中級×2.8／高級×4.1，
+   但經驗/屬性/裝備/技能/行為成長拿掉階級疊乘——成長倍率正規化為初級×0.34／中級×0.68／高級×1
+   （原階級值÷4.1，保留三級相對補償、不再與塔×1.8/世界線掉落三層疊乘衝爆節奏：
+   全程掛機模擬月底由81級回落約59級），離線同步減半。週休二日與假日在線經驗×2（平常正常倍數）。 */
 const BEHAVIOR_RATES=[.006,.005,.005,.003,.005,.001]; /* 每殺基礎行為成長：每100殺力量+0.6體質+0.5敏捷+0.5精神+0.3智力+0.5魅力+0.1 */
 const BEHAVIOR_CAPS=[25,21,21,13,21,8]; /* 軟上限：越接近上限成長越慢（指數衰減），不線性爆炸 */
 function effStat(i,st){st=st||S;return (st.stats[i]||0)+((st.behavior&&st.behavior[i])||0)}
@@ -260,8 +263,10 @@ function addFreePoint(i){if(!S||S.free<=0)return;S.stats[i]++;S.free--;recalcMax
 function elemSum(st){st=st||S;return Object.values(st.elem||{}).reduce((a,b)=>a+b,0)}
 /* 屬性攻擊遞減：總和≤300全額×0.15（前期不砍），之後對數遞減封住無上限迴圈（1147→約152，舊172） */
 function elemAtk(sum){sum=sum==null?elemSum():sum;return sum<=300?sum*.15:45+80*Math.log(1+(sum-300)/300)}
-function atk(){return 8+effStat(0)*1.2+equipBonus(S.equip.weapon,2)+equipBonus(S.equip.acc,.8)+elemAtk()+(S.graduated?0:6)} /* 力量每點攻擊+1.2 */
-function def(){return 2+effStat(1)*.5+equipBonus(S.equip.armor,1.5)+equipBonus(S.equip.shield,1.2)} /* 體質每點防禦+0.5 */
+function atk(){let a=8+effStat(0)*1.2+equipBonus(S.equip.weapon,2)+equipBonus(S.equip.acc,.8)+elemAtk()+(S.graduated?0:6);
+let bd=typeof activeBossDebuff==="function"?activeBossDebuff():null;return bd?a*(1-bd.atkDown):a} /* 力量每點攻擊+1.2；週/月/年王降攻擊生效中面板同步下降 */
+function def(){let d=2+effStat(1)*.5+equipBonus(S.equip.armor,1.5)+equipBonus(S.equip.shield,1.2);
+let bd=typeof activeBossDebuff==="function"?activeBossDebuff():null;return bd?d*(1-bd.defDown):d} /* 體質每點防禦+0.5；王降防禦生效中面板同步下降 */
 /* 敏捷：閃避（10點基準，每點+0.4%，上限25%）＋連擊攻速（每點+0.8%機率多打一下60%傷害，上限40%） */
 function dodgeChance(){return clamp((effStat(2)-10)*.004,0,.25)}
 function extraStrikeChance(){return clamp((effStat(2)-10)*.008,0,.40)}
@@ -286,7 +291,18 @@ cave:{label:"中級練功區",hits:6,reward:2.8,physCoef:.121,magCoef:.050,elemD
 tower:{label:"高級練功區",hits:9,reward:4.1,physCoef:.176,magCoef:.070,elemDef:.40,eff:.573}};
 function tierOf(type){return TIER[type]||TIER.field}
 function currentTierType(){return S&&S.inWorld?"cave":(MAPS[S.map]||MAPS[0]).type} /* 預設世界以中級練功區計 */
-function rewardTierMul(type){return tierOf(type||currentTierType()).reward}
+function rewardTierMul(type){return tierOf(type||currentTierType()).reward} /* 幣/材料掉落倍率：跟下數走，維持原值 */
+function growthTierMul(type){return tierOf(type||currentTierType()).reward/4.1} /* 成長倍率（經驗/屬性/裝備/技能/行為）：拿掉階級4.1疊乘，高級=1、初/中依比例 */
+/* 週休二日與假日經驗加倍（Zhang 2026-12-23 拍板）：平常正常倍數，週六日與假日在線經驗×2，
+   與商城經驗加倍相乘、假日撞週末不疊成×4；離線結算仍減半且不吃日曆加倍。
+   假日表：固定日期國定假日＋2026/2027農曆節日（春節假期/端午/中秋），之後年份固定日期照算、農曆待更新。 */
+const FIXED_HOLIDAYS={"01-01":"元旦","02-28":"和平紀念日","04-04":"兒童節","04-05":"清明節","05-01":"勞動節","09-28":"教師節","10-10":"國慶日","10-25":"光復節","12-25":"行憲紀念日"};
+const LUNAR_HOLIDAYS={"2026-02-15":"春節假期","2026-02-16":"除夕","2026-02-17":"春節","2026-02-18":"春節假期","2026-02-19":"春節假期","2026-06-19":"端午節","2026-09-25":"中秋節","2027-02-04":"春節假期","2027-02-05":"除夕","2027-02-06":"春節","2027-02-07":"春節假期","2027-02-08":"春節假期","2027-06-09":"端午節","2027-09-15":"中秋節"};
+function holidayName(now){now=now||new Date();let md=String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+let ymd=now.getFullYear()+"-"+md;return LUNAR_HOLIDAYS[ymd]||FIXED_HOLIDAYS[md]||""}
+function calendarExpMul(now){now=now||new Date();return(now.getDay()===0||now.getDay()===6||holidayName(now))?2:1}
+function calendarExpText(now){now=now||new Date();let h=holidayName(now);
+return h?"🎉 "+h+"經驗×2":(now.getDay()===0||now.getDay()===6)?"🎉 週休二日經驗×2":""}
 /* 錨點面板（模擬表）：[等級,Zhang型,全力型]；10級前Zhang型錨、10級後全力型錨 */
 const ANCHOR_PANEL=[[1,34,44],[5,58,80],[10,121,167],[15,173,238],[20,202,278],[24,218,301],[30,280,386],[40,374,516],[50,463,639]];
 function anchorPanel(lv){lv=Math.max(1,lv||1);let idx=lv<10?1:2;
@@ -307,7 +323,8 @@ function damagePartsVsMonster(m,skill,roll){let mix=SKILL_MIX[skill]||{phys:.55,
 let mul=mix.mul*(skill==="能量球"?magicMul():skill==="重矢"?1+Math.max(0,effStat(2)-10)*.005:1);
 if(S.debuffUntil&&tickN<S.debuffUntil)mul*=.85; /* 未淨化的降攻debuff：傷害-15% */
 let k=mul*(roll==null?1.025:roll)*(1-(m.defRed||0));
-let phys=Math.max(1,a*mix.phys-(m.physDef||0))*k,mag=Math.max(1,a*mix.mag-(m.magDef||0))*k,el=Math.max(0,a*mix.elem*(1-elemDefRate(m)))*k;
+let bd=typeof activeBossDebuff==="function"?activeBossDebuff():null;
+let phys=Math.max(1,a*mix.phys-(m.physDef||0))*k,mag=Math.max(1,a*mix.mag-(m.magDef||0))*k,el=Math.max(0,a*mix.elem*(1-elemDefRate(m))*(bd?1-bd.elemDown:1))*k; /* 王降屬性：屬性段再扣（降攻擊已含在atk()） */
 return{phys,mag,elem:el,total:Math.max(1,phys+mag+el)}}
 function damageVsMonster(m,skill,roll){return damagePartsVsMonster(m,skill,roll).total}
 /* 傷害跳字拆三段（Zhang 追加同意）：物理白／魔法紫／屬性橘，上下錯開不疊字 */
@@ -350,6 +367,13 @@ const WL_EFFECTS={
 "裂隙":{icon:"🌌",hp:1.45,dmg:1.50,elite:.30,mutant:.50,drop:1.80,desc:"裂隙侵蝕：怪血+45% 傷+50% 精英30% 變異50%，掉落+80%"}};
 function wlEffect(line){return WL_EFFECTS[line||worldline()]||WL_EFFECTS["重生"]}
 function wlEffectText(line){let e=wlEffect(line);return e.icon+(line||worldline())+"之線生態："+e.desc}
+/* 六世界線加成表（Zhang 2026-12-23 追加：各世界線加成等效果要列出來）：
+   村莊頁與世界頁都顯示同一張表，數字直接讀 WL_EFFECTS（與實際刷怪/掉落同一份），
+   目前所在線高亮、演化候選線標記；切線條件與8小時慣性一併列出。 */
+const WL_CONDITIONS={"光":"腐敗≤15 且繁榮≥55","重生":"其他情況（基準線）","廢墟":"繁榮<20（腐敗<45）","混沌":"腐敗≥45","災厄":"腐敗≥65","裂隙":"腐敗≥85"};
+function wlTableHtml(){let cur=S?worldline():"重生",cand=S?S.wlCandidate:"";
+let rows=Object.entries(WL_EFFECTS).map(([name,e])=>`<tr class="${name===cur?"wlCur":""}"><td><b>${e.icon} ${name}之線</b>${name===cur?" 📍目前":name===cand?" ⏳演化中":""}</td><td>×${e.hp.toFixed(2)}</td><td>×${e.dmg.toFixed(2)}</td><td>${Math.round(e.elite*100)}%</td><td>${Math.round(e.mutant*100)}%</td><td>×${e.drop.toFixed(2)}</td><td>${WL_CONDITIONS[name]}</td><td>${e.desc}</td></tr>`).join("");
+return `<h4>🌍 六世界線加成表（目前：${cur}之線，腐敗 ${S?S.corruption.toFixed(0):0}／繁榮 ${S?S.prosperity.toFixed(0):0}${cand?`，正往${cand}之線演化 ${(S.wlCandidateMin/60).toFixed(1)}/8 小時`:""}）</h4><div class="wlTableWrap"><table class="wlTable"><thead><tr><th>世界線</th><th>怪血</th><th>怪傷</th><th>精英率</th><th>變異率</th><th>掉落</th><th>切線條件</th><th>效果</th></tr></thead><tbody>${rows}</tbody></table></div><div class="small">強線怪更強、掉落同步提高（經驗/幣/材料都吃掉落倍率）；候選線須持續累積 8 小時遊戲時間才正式切線，世界有慣性，不會一個下午跑完三條線。</div>`}
 function updateWorldline(minutes){if(!S)return;if(!S.wlLine)S.wlLine=rawWorldline();let raw=rawWorldline();
 if(raw===S.wlLine){S.wlCandidate="";S.wlCandidateMin=0;return}
 if(S.wlCandidate!==raw){S.wlCandidate=raw;S.wlCandidateMin=0;return}

@@ -105,7 +105,7 @@ function updateMovement(dt,now){
 }
 let session={start:Date.now(),exp:0,coins:0,kills:0,mats:{}},floats=[],fx=[],particles=[],view={scale:1,ox:0,oy:0},heroAnim={atkAt:0,castAt:0,victoryAt:0,skill:"重擊",hurtAt:0,deathAt:0,dir:1,back:false},bossShowUntil=0,shakeUntil=0;
 const PORTAL={x:-4.5,y:-3.6};
-let logTab="combat",logFilter="all",toastUntil=0,resetArmed=0,lastHealTick=-99,lastHealLogTick=-999;
+let logTab="combat",logFilter="all",toastUntil=0,resetArmed=0,lastHealTick=-99,lastHealLogTick=-999,lastShieldTick=-99,lastShieldLogTick=-999;
 let muted=false;try{muted=localStorage.getItem("zhutian-muted")==="1"}catch(e){}
 let AC=null;function beep(f,d,type,vol){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();let o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(vol||.05,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.12));o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.12))}catch(e){}}
 function toggleMute(){muted=!muted;try{localStorage.setItem("zhutian-muted",muted?"1":"0")}catch(e){}$("muteBtn").textContent=muted?"🔇":"🔊";if(!muted)beep(660,.1)}
@@ -117,17 +117,18 @@ function addFloat(x,y,text,color){floats.push({x,y,text,color:color||"#fff",t0:D
 function perMin(v){let m=Math.max((Date.now()-session.start)/60000,1/6);return (v/m).toFixed(1)}
 function closeOffline(){$("offlineModal").classList.add("hidden")}
 function setHealPct(v){if(!S)return;S.auto.healPct=+v;$("healPctVal").textContent=v+"%";let b=$("skillHealPctVal");if(b)b.textContent=v+"%";save()}
+function setShieldPct(v){if(!S)return;S.auto.shieldPct=+v;let a=$("shieldPctVal");if(a)a.textContent=v+"%";let b=$("skillShieldPctVal");if(b)b.textContent=v+"%";save()}
 function setAutoSell(v){if(!S)return;S.auto.autoSell=!!v;log(v?"自動上架已開：超過保留量的材料自動賣到影子交易所":"自動上架已關");save()}
 function setAutoKeep(v){if(!S)return;S.auto.keep=clamp(+v||0,0,99);save()}
 function setAutoBoss(v){if(!S)return;S.auto.autoBoss=!!v;log(v?"自動挑戰日王已開：每天自動打一次，王記得你":"自動挑戰日王已關");save()}
 function setPowersave(v){if(!S)return;S.auto.powersave=!!v;log(v?"省電模式開：粒子與刷新減少，收益不變":"省電模式關");save()}
 function code(){return "P815-"+Math.random().toString(36).slice(2,10).toUpperCase()}
 function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a[i]<16){a[i]++;left--}}return a}
-function fresh(bl){let st=bl?blind():Array(6).fill(10);return {v:1,personal:code(),blind:bl,visualMode:visualMode(),stats:st,free:0,lv:1,exp:0,coins:50,hp:100,maxhp:100,kills:0,map:0,paused:false,
+function fresh(bl){let st=bl?blind():Array(6).fill(10);return {v:1,personal:code(),blind:bl,visualMode:visualMode(),stats:st,free:0,lv:1,exp:0,coins:50,hp:100,maxhp:100,shieldVal:0,kills:0,map:0,paused:false,
 skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
 bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:{"諸天特產·星砂":0},collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}},
 corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
-rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},inWorld:false,atVillage:true,mapVersion:2,auto:{healPct:35,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞村莊。點「地圖選單」去練功地圖打怪，或用村莊傳送門前往星砂玄幻界。"],chronicle:[]}}
+rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},inWorld:false,atVillage:true,mapVersion:2,auto:{healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞村莊。點「地圖選單」去練功地圖打怪，或用村莊傳送門前往星砂玄幻界。"],chronicle:[]}}
 /* 三地點（Zhang：傳送諸天中樞應該是村莊，不是炎塔）：
    village=諸天中樞村莊（房屋村民廣場）／training=練功地圖（野外洞穴塔）／world=星砂玄幻界。
    傳送門只在村莊↔星砂之間；練功圖要先回村莊。 */
@@ -138,8 +139,8 @@ function save(){if(!S)return;if(!pendingOffline)S.last=Date.now();localStorage.s
 function normalizeSave(data){let out=Object.assign(fresh(false),data);out.equip=Object.assign({weapon:0,armor:0,shield:0,acc:0},data.equip);
 out.elem=Object.assign(Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),data.elem);
 out.bag=Object.assign(Object.assign({"木材":0},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),data.bag);
-out.auto=Object.assign({healPct:35,autoSell:false,keep:10,autoBoss:false,powersave:false},data.auto);
-if(!out.fusions)out.fusions=out.fusion?[out.fusion]:[];if(!out.offHist)out.offHist=[];if(!out.sysLog)out.sysLog=[];
+out.auto=Object.assign({healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},data.auto);
+out.shieldVal=clamp(+out.shieldVal||0,0,Math.round(out.maxhp*.25+(out.stats[3]||10)*2+out.equip.shield*3));if(!out.fusions)out.fusions=out.fusion?[out.fusion]:[];if(!out.offHist)out.offHist=[];if(!out.sysLog)out.sysLog=[];
 if(data.mapVersion!==2){out.map=[0,3,6][data.map]||0;out.mapVersion=2;out.mapElem=MAPS[out.map].elem}
 if(!MAPS[out.map])out.map=0;
 if(data.atVillage===undefined)out.atVillage=false; /* 舊存檔維持原本練功地圖，不擅自把掛機中的人拉回村莊 */
@@ -188,6 +189,8 @@ function expNeed(lv){if(lv>=50)return 12800000;if(lv<=10)return lv*100;let seg=M
 function expGainMul(lv){if(lv<=60)return 1;return Math.pow(.5,Math.floor((lv-61)/10)+1)}
 function atk(){return 8+S.stats[0]*1.2+S.equip.weapon*2+S.equip.acc*.8+Object.values(S.elem).reduce((a,b)=>a+b,0)*.15+(S.graduated?0:6)}
 function def(){return 2+S.stats[1]*.5+S.equip.armor*1.5+S.equip.shield*1.2}
+/* 真護盾值（Zhang：護盾要真的）：上限隨生命上限/精神/盾牌強化成長，傷害先扣護盾再扣生命 */
+function shieldMax(){return Math.round(S.maxhp*.25+(S.stats[3]||10)*2+S.equip.shield*3)}
 /* 世界線慣性（Zhang：一個下午跑過重生/混沌/光太快）：
    腐敗/繁榮只決定「候選線」，候選須持續累積 8 小時遊戲時間（在線+離線）才正式切線；
    中途回到原線或改向其他線，累積歸零。一個人練功一天通常 0–1 次切線。 */

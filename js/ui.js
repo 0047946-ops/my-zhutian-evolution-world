@@ -5,6 +5,7 @@ function render(){syncVisualModeUI();if(!S)return;draw();let wl=worldline();
 let mpMax=50+S.stats[3]*5,mpNow=Math.round(mpMax*(0.55+0.45*Math.sin(Date.now()/4000)**2));
 $("leftBody").innerHTML=`<b>Lv${S.lv}</b> ${S.blind?"盲盒人物":"明牌人物"}${S.graduated?" · 🎓已畢業":" · 🌱新手期"}
 <div class="vital">❤️ 生命 ${Math.ceil(S.hp)}/${S.maxhp}<div class="bar"><i style="width:${clamp(S.hp/S.maxhp*100,0,100)}%"></i></div></div>
+<div class="vital shield">🛡️ 護盾 ${Math.ceil(S.shieldVal||0)}/${shieldMax()}<div class="bar"><i style="width:${clamp((S.shieldVal||0)/shieldMax()*100,0,100)}%;background:#38bdf8"></i></div></div>
 <div class="vital mp">🔷 精神力 ${mpNow}/${mpMax}<div class="bar"><i style="width:${mpNow/mpMax*100}%"></i></div></div>
 <div class="vital exp">✨ 經驗 ${S.exp}/${expNeed(S.lv)}<div class="bar"><i style="width:${clamp(S.exp/(expNeed(S.lv))*100,0,100)}%"></i></div></div>
 🪙 遊戲幣 ${S.coins}　⚔️ 擊殺 ${S.kills}<br>攻擊 ${atk().toFixed(1)}　防禦 ${def().toFixed(1)}<br>
@@ -18,7 +19,7 @@ $("statusbar").innerHTML=`<b>Lv${S.lv}</b><span class="expwrap"><span class="exp
 {let pi=$("portraitImg");if(pi){let src=characterAsset("hero");let psrc=src.startsWith("data:")?src:src+"?v=20261222q";if(pi.getAttribute("src")!==psrc)pi.src=psrc}
 $("phName").textContent=S.inWorld?"玩家世界旅人":currentPlace()==="village"?"諸天中樞村民":"諸天旅人";$("phLv").textContent="Lv"+S.lv;
 let hpP=clamp(S.hp/S.maxhp*100,0,100),mpP=clamp(mpNow/mpMax*100,0,100);
-$("phHp").style.width=hpP+"%";$("phHpTxt").textContent=`HP ${Math.ceil(S.hp)} / ${S.maxhp}`;
+$("phHp").style.width=hpP+"%";$("phHpTxt").textContent=`HP ${Math.ceil(S.hp)} / ${S.maxhp}`+((S.shieldVal||0)>0?`　🛡️${Math.ceil(S.shieldVal)}`:"");
 $("phMp").style.width=mpP+"%";$("phMpTxt").textContent=`MP ${mpNow} / ${mpMax}`;
 let exP=clamp(S.exp/expNeed(S.lv)*100,0,100);$("phExp").style.width=exP+"%";$("phExpTxt").textContent="EXP "+exP.toFixed(1)+"%";
 $("minimapTitle").textContent=S.inWorld?"🌀 星砂玄幻界":currentPlace()==="village"?"🏠 諸天中樞村莊":MAPS[S.map].name;let pb=$("portalBtn");if(pb)pb.textContent=S.inWorld?"🌀 回諸天中樞村莊":currentPlace()==="village"?"🌀 傳送：星砂玄幻界":"🏠 回諸天中樞村莊"}
@@ -27,6 +28,7 @@ $("statusIcons").innerHTML=[`🌍 ${wl}之線 怪傷×${wlEffect(wl).dmg} 掉落
 if(window._skillBtnsFor!==heroAnim.skill){window._skillBtnsFor=heroAnim.skill;$("skillBtns").innerHTML=["重擊","重矢","能量球","盾擊"].map(k=>`<button class="skillBtn ${heroAnim.skill===k?"on":""}" onclick="castSkill('${k}')" title="${k}"><span>${{重擊:"⚔️",重矢:"🏹",能量球:"🔮",盾擊:"🛡️"}[k]}</span><small>${k}</small></button>`).join("")}
 $("sessionStats").innerHTML=`上線 ${Math.max(1,Math.round((Date.now()-session.start)/60000))} 分鐘｜經驗 +${session.exp}｜遊戲幣 +${session.coins}｜擊殺 ${session.kills}<br>材料 ${Object.entries(session.mats).map(([k,v])=>k+"×"+v).join("、")||"尚無"}<br><span class="small">每分鐘：經驗 ${perMin(session.exp)}、幣 ${perMin(session.coins)}、擊殺 ${perMin(session.kills)}｜效率：經驗 ${Math.round(perMin(session.exp)*10)}／10分、幣 ${Math.round(perMin(session.coins)*10)}／10分</span>`;
 if(document.activeElement!==$("healPct")){$("healPct").value=(S.auto&&S.auto.healPct)||35;$("healPctVal").textContent=((S.auto&&S.auto.healPct)||35)+"%"}
+if($("shieldPct")&&document.activeElement!==$("shieldPct")){$("shieldPct").value=(S.auto&&S.auto.shieldPct)!=null?S.auto.shieldPct:50;$("shieldPctVal").textContent=(((S.auto&&S.auto.shieldPct)!=null?S.auto.shieldPct:50))+"%"}
 if(document.activeElement!==$("autoSell"))$("autoSell").checked=!!(S.auto&&S.auto.autoSell);
 if(document.activeElement!==$("autoKeep"))$("autoKeep").value=(S.auto&&S.auto.keep!=null)?S.auto.keep:10;
 if(document.activeElement!==$("autoBoss"))$("autoBoss").checked=!!(S.auto&&S.auto.autoBoss);
@@ -37,7 +39,7 @@ $("offHist").innerHTML=(S.offHist&&S.offHist.length)?S.offHist.map(h=>`<div clas
 renderDex();renderShop();
 $("editorLock").classList.toggle("hidden",!!S.graduated);$("editorBody").classList.toggle("hidden",!S.graduated);
 $("announce").textContent=S.announced?`世界公告：明天地圖開始演化，主屬性可能翻轉為${ELEMS[S.tomorrowElem]}（王的修飾屬性不劇透）`:"世界公告：演化不分日夜，快慢都會影響。";
-$("hero").innerHTML=`生命 <div class="bar"><i style="width:${clamp(S.hp/S.maxhp*100,0,100)}%"></i></div>${Math.ceil(S.hp)}/${S.maxhp}　攻擊 ${atk().toFixed(1)}　防禦 ${def().toFixed(1)}　經驗 ${S.exp}/${expNeed(S.lv)}<br>
+$("hero").innerHTML=`生命 <div class="bar"><i style="width:${clamp(S.hp/S.maxhp*100,0,100)}%"></i></div>${Math.ceil(S.hp)}/${S.maxhp}　🛡️護盾 ${Math.ceil(S.shieldVal||0)}/${shieldMax()}　攻擊 ${atk().toFixed(1)}　防禦 ${def().toFixed(1)}　經驗 ${S.exp}/${expNeed(S.lv)}<br>
 裝備成長 武器+${S.equip.weapon} 防具+${S.equip.armor} 盾+${S.equip.shield} 飾品+${S.equip.acc}（擊殺進度 ${S.equipProg.toFixed(1)}）<br>
 元素累積 ${Object.entries(S.elem).filter(([,v])=>v>0).map(([k,v])=>ELEMS[k]+v.toFixed(1)).join("、")||"尚無"}${S.fusions&&S.fusions.length?"｜融合："+S.fusions.join("、"):""}${S.graduated?"｜種子屬性已保留一半":"｜新手試用裝生效中，10級畢業保留一半"}`;
 $("stats").innerHTML='<div class="grid">'+STATS.map((n,i)=>`<div class="tile">${n} ${S.stats[i].toFixed(1)} ${S.free?`<button onclick="S.stats[${i}]++;S.free--;save()">+自由點</button>`:""}</div>`).join("")+"</div>"+(S.free?`自由點 ${S.free}`:"");
@@ -51,6 +53,7 @@ let elemMax=Math.max(15,...Object.values(S.elem));
 $("elemProg").innerHTML='<div class="learnGrid">'+Object.keys(ELEMS).map(k=>`<div class="learnCell"><span style="color:${ELEM_COLOR[k]}">●</span> ${ELEMS[k]}屬性 ${(S.elem[k]||0).toFixed(1)}<div class="bar"><i style="width:${clamp((S.elem[k]||0)/elemMax*100,0,100)}%;background:${ELEM_COLOR[k]}"></i></div></div>`).join("")+"</div>"+(S.fusions&&S.fusions.length?'<div class="small">已融合：<b>'+S.fusions.join("、")+"</b>（疊加不覆蓋，繼續打怪還能再疊）</div>":"");
 $("fusionProg").innerHTML=FUSION_RECIPES.map(f=>{let done=S.fusions&&S.fusions.includes(f[0]);let pct=clamp(Math.min((S.elem[f[1]]||0)/f[2],(S.elem[f[3]]||0)/f[4])*100,0,100);return `<div class="listrow"><span>${done?"✅":"◐"} <b>${f[0]}</b> <span class="small">${ELEMS[f[1]]}${(S.elem[f[1]]||0).toFixed(1)}/${f[2]} ＋ ${ELEMS[f[3]]}${(S.elem[f[3]]||0).toFixed(1)}/${f[4]}</span></span><span class="small">${done?"已融合":Math.floor(pct)+"%"}</span></div>`}).join("");
 if(document.activeElement!==$("skillHealPct")){$("skillHealPct").value=(S.auto&&S.auto.healPct)||35;$("skillHealPctVal").textContent=((S.auto&&S.auto.healPct)||35)+"%"}
+if($("skillShieldPct")&&document.activeElement!==$("skillShieldPct")){$("skillShieldPct").value=(S.auto&&S.auto.shieldPct)!=null?S.auto.shieldPct:50;$("skillShieldPctVal").textContent=(((S.auto&&S.auto.shieldPct)!=null?S.auto.shieldPct:50))+"%"}
 
 let eqNeed=12+Math.max(...Object.values(S.equip))*4,eqPct=clamp(S.equipProg/eqNeed*100,0,100);
 let eqItems=[["assets/equipment/weapon.svg","🗡️","武器","起始武器·諸天劍",S.equip.weapon,"攻擊 +"+(S.equip.weapon*2)],["assets/equipment/armor.svg","👕","防具","新手防具·守村甲",S.equip.armor,"防禦 +"+(S.equip.armor*1.5).toFixed(1)],["assets/equipment/shield.svg","🛡️","盾牌","重擊盾·鎮門盾",S.equip.shield,"格擋防禦 +"+(S.equip.shield*1.2).toFixed(1)+" · 盾擊成長"],["assets/equipment/accessory.svg","💍","飾品","星砂飾品",S.equip.acc,"屬性共鳴攻擊 +"+(S.equip.acc*.8).toFixed(1)]];

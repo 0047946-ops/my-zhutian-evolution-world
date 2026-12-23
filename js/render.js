@@ -406,13 +406,14 @@ if(typeof teleportFlashUntil!=="undefined"&&t<teleportFlashUntil){let a=(telepor
 }
 /* 點擊移動（Zhang 回報沒反應修復）：舊版只綁 click，手機點按稍有滑動就不觸發、也沒即時回饋；
    改 pointerdown 按下立刻設定移動目標（標記＋粒子＋日誌），按住拖曳目標跟著手指走，放開後走過去，
-   到達恢復自動巡邏找怪。點 NPC 開對話、點傳送門傳送，維持原行為。 */
+   到達恢復自動巡邏找怪。點 NPC 開對話、點傳送門傳送，維持原行為。
+   手動模式（暫停放置）不擋點擊移動：暫停的是自動打怪，不是玩家操作。 */
 (function(){let c=$("map");if(!c||c.dataset.clickMove)return;c.dataset.clickMove=1;let down=false;
 function toWorld(e){let r=c.getBoundingClientRect();return[(e.clientX-r.left-view.ox)/view.scale,(e.clientY-r.top-view.oy)/view.scale]}
 function setMove(mx,my,announce){moveTarget={x:clamp(((mx-450)/44+(my-215)/22)/2,-5.5,5.5),y:clamp(((my-215)/22-(mx-450)/44)/2,-4.5,4.5)};patrol.x=moveTarget.x;patrol.y=moveTarget.y;
-if(announce){burst(moveTarget.x,moveTarget.y,"#7dd3fc",8);beep(660,.06,"triangle",.03);log("🚶 手動移動：走向點擊位置（到達後恢復自動巡邏）")}}
+if(announce){burst(moveTarget.x,moveTarget.y,"#7dd3fc",8);beep(660,.06,"triangle",.03);log(paused?"🚶 手動模式移動：走向點擊位置（怪物照常巡邏，走近按攻擊打怪）":"🚶 手動移動：走向點擊位置（到達後恢復自動巡邏）")}}
 c.addEventListener("pointerdown",e=>{if(!S)return;let[mx,my]=toWorld(e);
-if(paused){toast("⏸ 已暫停放置，先按「繼續放置」再移動");log("⏸ 已暫停放置，點擊移動不生效；按繼續後再點地圖");return}
+/* 手動模式（暫停放置）點地圖一樣移動——這正是手動操作，不再擋（Zhang 回報沒反應） */
 let[pa,pb]=iso(PORTAL.x,PORTAL.y);
 let npc=shadows.map(s=>{let[a,b]=iso(s.x,s.y);return{s,d:((mx-a)/52)**2+((my-(b-34))/62)**2}}).filter(o=>o.d<=1).sort((p,q)=>p.d-q.d)[0];if(npc){openNpc(npc.s.name);return}
 if(currentPlace()!=="training"&&((mx-pa)/95)**2+((my-(pb+4))/78)**2<=1){usePortal();return}

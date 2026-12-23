@@ -42,4 +42,8 @@ let txt=JSON.stringify(w,null,2);if($("worldJson"))$("worldJson").value=txt;$("s
 function exportSave(){if(!S)return;$("saveBox").value=btoa(unescape(encodeURIComponent(JSON.stringify({data:S,sig:sign(S)}))));log("存檔已匯出（個人碼簽章）")}
 function importSave(){try{let x=JSON.parse(decodeURIComponent(escape(atob($("saveBox").value.trim()))));if(x.sig!==sign(x.data))throw 0;if(S&&x.data.personal!==S.personal){log("個人碼不符：此存檔綁定其他個人碼，只能查看、不能匯入遊玩。");render();return}S=normalizeSave(x.data);log("存檔還原成功");spawn();save()}catch(e){log("匯入失敗：簽章不符或格式錯誤，篡改存檔被擋下。");render()}}
 function resetGame(){if(Date.now()-resetArmed>4000){resetArmed=Date.now();toast("⚠️ 再按一次「重開」才會刪除存檔");log("防手滑：重開需要再按一次確認");render();return}localStorage.removeItem("zhutian-save");location.reload()}
-function togglePause(){paused=!paused;$("pauseBtn").textContent=paused?"繼續放置":"暫停放置"}
+function togglePause(){paused=!paused;let b=$("pauseBtn");if(b)b.textContent=paused?"▶ 繼續放置（自動）":"⏸ 暫停放置（手動）";
+/* Zhang 2026-12-23 定義：按鈕顯示「繼續放置」時是手動打怪（搖桿/點地圖移動、自己按攻擊，
+   怪物照常巡邏走動）；顯示「暫停放置」時是自動打怪。切換當下講清楚，不再誤會沒反應。 */
+if(S){let msg=paused?"✋ 手動模式：自動放置已暫停，搖桿/點地圖移動、按攻擊技能打怪，怪物照常巡邏走動":"🤖 自動模式：繼續放置自動打怪";
+toast(msg);log(msg+"（按「"+(paused?"繼續放置":"暫停放置")+"」切換）");if(typeof render==="function")render()}}

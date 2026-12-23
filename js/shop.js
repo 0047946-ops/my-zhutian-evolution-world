@@ -50,9 +50,9 @@ function boostDayReset(){ensureShop();let today=new Date().toDateString();
 if(S.shop.boostDay!==today){S.shop.boostDay=today;S.shop.boostUsed={exp:0,elem:0,equip:0}}
 return S.shop.boostUsed}
 let boostTickAt=0;
-/* 加倍只扣線上時間：戰鬥 tick 呼叫，頁面隱藏/暫停不扣；離線結算完全不碰。 */
+/* 加倍只扣線上時間：戰鬥 tick 呼叫，頁面隱藏不扣；手動模式也是線上遊玩、收益吃加倍，照扣。離線結算完全不碰。 */
 function tickBoosts(){if(!S)return;let now=Date.now();
-if(!boostTickAt||paused||(typeof document!=="undefined"&&document.hidden)){boostTickAt=now;return}
+if(!boostTickAt||(typeof document!=="undefined"&&document.hidden)){boostTickAt=now;return}
 let dt=Math.min(5,(now-boostTickAt)/1000);boostTickAt=now;if(dt<=0)return;ensureShop();
 ["exp","elem","equip"].forEach(k=>{let b=S.shop.boosts[k];if(b.remainSec>0){b.remainSec=Math.max(0,b.remainSec-dt);if(b.remainSec<=0)b.mul=1}})}
 function shopItem(id){return SHOP_COSMETICS.find(x=>x.id===id)}

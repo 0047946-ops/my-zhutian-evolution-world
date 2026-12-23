@@ -25,7 +25,8 @@ function heroDistTo(m){return m?Math.hypot(m.x-heroPos.x,m.y-heroPos.y):1e9}
 function skillRange(skill){return (skill==="重矢"||skill==="能量球"||(typeof parseElemSkill==="function"&&parseElemSkill(skill)))?RANGED_RANGE:MELEE_RANGE} /* 屬性系技能遠程施放 */
 function stopHeroMotion(){heroVel.x=0;heroVel.y=0;moveTarget=null;joyVec.active=false;joyVec.x=0;joyVec.y=0;heroTarget=null;strollTarget=null}
 function updateMovement(dt,now){
- if(!S||paused)return;
+ if(!S)return; /* paused=手動模式（暫停放置）：搖桿/鍵盤/點地圖照常移動、怪物照常巡邏走動，
+   只是主角不自動找怪/散步（Zhang 2026-12-23 回報：繼續放置時移動沒反應、怪物沒走動） */
  dt=Math.min(Math.max(dt,0),.05); if(dt<=0)return;
  let desX=0,desY=0,sx=0,sy=0,mag=0;
  if(joyVec.active){sx=joyVec.x;sy=joyVec.y}
@@ -43,7 +44,7 @@ function updateMovement(dt,now){
    if(dist<.05){moveTarget=null}
    else{let sp=HERO_MAX_SPEED*Math.min(1,dist/.85); /* 接近目標平滑減速，不急停 */
      desX=dx/dist*sp;desY=dy/dist*sp}
- }else if(currentPlace()==="village"){
+ }else if(!paused&&currentPlace()==="village"){
    /* 村莊散步巡邏：走到一點停一下再換下一點，不再站著不動 */
    let tNow=now||Date.now();
    if(tNow>=strollPauseUntil){
@@ -52,8 +53,8 @@ function updateMovement(dt,now){
      if(dist<.18){strollTarget=null;strollPauseUntil=tNow+rnd(1400,3000)}
      else{let sp=1.35*Math.min(1,dist/.7+.25);desX=dx/dist*sp;desY=dy/dist*sp}
    }
- }else{
-   /* 自動找怪：鎖定最近的怪走過去，進入停步距離就站定面向牠揮刀；
+ }else if(!paused){
+   /* 自動找怪（自動放置模式）：鎖定最近的怪走過去，進入停步距離就站定面向牠揮刀；
       怪巡邏走遠就跟上去，不定點隔空打 */
    let m=heroTargetMonster();
    if(m){

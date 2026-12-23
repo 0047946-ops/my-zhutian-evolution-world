@@ -123,22 +123,22 @@ document.addEventListener&&document.addEventListener("visibilitychange",()=>{
 /* ===== 影片組織操作：搖桿 / 攻擊鈕 / 技能鈕 / 紅水 / 聊天（呈現層，存檔不動） ===== */
 let potionN=10;
 function attackNow(){if(!S||!monsters.length)return;let m=heroTargetMonster();if(!m)return;
- if(heroDistTo(m)>MELEE_RANGE){log("⚔️ 還沒走近"+m.name+"，人物正在走過去…");return}
+ if(heroDistTo(m)>MELEE_RANGE){log(paused?"⚔️ 還沒走近"+m.name+"，先用搖桿或點地圖走過去再打":"⚔️ 還沒走近"+m.name+"，人物正在走過去…");return}
  heroAnim.atkAt=Date.now();heroAnim.skill="重擊";m.hitAt=Date.now();
  let parts=damagePartsVsMonster(m,"重擊",0.9+Math.random()*.3);m.hp-=parts.total;
  fx.push({kind:"重擊",x:heroPos.x,y:heroPos.y,tx:m.x,ty:m.y,t0:Date.now()});
  addDamageFloats(m,parts);beep(220,.07,"square",.03);
  log("⚔️ 你揮劍攻擊 "+m.name+"，造成 "+Math.round(parts.total)+" 傷害（物理"+Math.round(parts.phys)+"／魔法"+Math.round(parts.mag)+"／屬性"+Math.round(parts.elem)+"）");
- if(m.isBoss){bossCheckHeal(m);if(m.hp<=0)bossResolve(m,true)}}
+ if(m.isBoss){bossCheckHeal(m);if(m.hp<=0)bossResolve(m,true)}else if(m.hp<=0){kill(m);monsters=monsters.filter(x=>x!==m);heroTarget=null;spawn();save()}} /* 手動打死當場結算（手動模式沒有自動 tick 幫忙收尾） */
 function castSkill(k){if(!S||!monsters.length)return;if(!skillEnabled(k)){toast("☐ "+k+" 沒打勾，不能釋放（技能選單勾選）");log("☐ "+k+" 未勾選，不能釋放");return}let m=heroTargetMonster();if(!m)return;
- if(heroDistTo(m)>skillRange(k)){log("✨ 距離不夠，人物先走近"+m.name+"…");return}
+ if(heroDistTo(m)>skillRange(k)){log(paused?"✨ 距離不夠，先用搖桿或點地圖走近"+m.name+"再放":"✨ 距離不夠，人物先走近"+m.name+"…");return}
  let es=parseElemSkill(k);
  if(k==="能量球"||k==="重矢"||es)heroAnim.castAt=Date.now();else heroAnim.atkAt=Date.now();heroAnim.skill=k;m.hitAt=Date.now();S.skills[k]=(S.skills[k]||0)+1;
  let parts=damagePartsVsMonster(m,k,0.9+Math.random()*.3);m.hp-=parts.total;
  fx.push({kind:k,x:heroPos.x,y:heroPos.y,tx:m.x,ty:m.y,t0:Date.now(),color:es?ELEM_COLOR[es.elem]:null});
  addDamageFloats(m,parts);beep(es?620+es.tier*220:k==="能量球"?980:k==="重矢"?740:220,.07,"sine",.03);
  log("✨ 你施放【"+k+"】命中 "+m.name+"，造成 "+Math.round(parts.total)+" 傷害（物理"+Math.round(parts.phys)+"／魔法"+Math.round(parts.mag)+"／屬性"+Math.round(parts.elem)+"）");
- if(m.isBoss){bossCheckHeal(m);if(m.hp<=0)bossResolve(m,true)}}
+ if(m.isBoss){bossCheckHeal(m);if(m.hp<=0)bossResolve(m,true)}else if(m.hp<=0){kill(m);monsters=monsters.filter(x=>x!==m);heroTarget=null;spawn();save()}} /* 手動打死當場結算（手動模式沒有自動 tick 幫忙收尾） */
 /* 技能選單（Zhang 2026-12-23 定案）：重擊/重矢/能量球/盾擊等圖示收進選單，戰鬥界面只留一顆技能鈕，不占空間；選單內勾選（打勾才能釋放）＋手動釋放 */
 function skillMenuRows(){let rows=BASE_SKILLS.map(([n,ic,d])=>({name:n,icon:ic,desc:d}));
 learnedElemSkills().sort((a,b)=>b.tier-a.tier||(S.elem[b.elem]||0)-(S.elem[a.elem]||0)).forEach(s=>{let t=SKILL_TIERS[s.tier];rows.push({name:s.name,icon:"✨",desc:ELEMS[s.elem]+"系"+t.name+" · 傷害×"+t.mul+" · 物理"+Math.round(t.mix.phys*100)+"%／魔法"+Math.round(t.mix.mag*100)+"%／屬性"+Math.round(t.mix.elem*100)+"%"})});

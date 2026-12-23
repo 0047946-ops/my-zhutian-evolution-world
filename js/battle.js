@@ -105,9 +105,35 @@ S.shieldVal=(S.shieldVal||0)-absorbed;let hpDmg=hurt-absorbed;
 if(absorbed>0)addFloat(heroPos.x,heroPos.y,"護盾吸收 "+Math.round(absorbed),"#38bdf8");
 if(hpDmg>0){S.hp=Math.max(1,S.hp-hpDmg);heroAnim.hurtAt=Date.now()}
 return{absorbed,hpDmg}}
-function battleTick(){if(paused||!S){if(typeof tickBoosts==="function")tickBoosts();return}
+/* 手動模式 tick（暫停放置，Zhang 2026-12-23 定義）：主角不自動出手，
+   玩家自己搖桿/點地圖移動、按攻擊/技能打怪；怪物照常巡邏走動（updateMovement），
+   靠近時照自動模式同機率反擊/debuff（不能站著免費農），輔助補血/護盾照常，
+   王照常反擊/降攻降防降屬性/血過半回血，被王打到瀕死一樣算打輸。
+   按「繼續放置」才回自動打怪。 */
+function manualBattleTick(){
+tickBoosts();tickN++;decayEvo(.015);
+if(currentPlace()==="village"){
+if(S.hp<S.maxhp)S.hp=Math.min(S.maxhp,S.hp+Math.max(1,S.maxhp*.01));S.shieldVal=Math.min(shieldMax(),(S.shieldVal||0)+Math.max(1,shieldMax()*.02));
+updateWorldline(.015);if(tickN%10===0)save();else render();return}
+monsters.filter(x=>x.hp<=0).forEach(x=>{if(x.isBoss)bossResolve(x,true);else{kill(x);monsters=monsters.filter(y=>y!==x)}}); /* 手動打死的先結算（heroTargetMonster 會跳過 hp<=0，不掃會留屍體） */
+let m=heroTargetMonster();if(!m){spawn();render();return}
+if(m.hp>0&&heroDistTo(m)<=RANGED_RANGE){ /* 怪在攻擊距離內才反擊，跑遠就追不到你 */
+if(m.isBoss){bossCheckHeal(m);if(m.hp>0)bossRetaliate(m)}
+else if(m.debuff&&Math.random()<.25){if(Math.random()<cleanseChance())log(m.name+"施放降攻 debuff；輔助技能自動淨化成功（精神"+effStat(3).toFixed(0)+"，淨化率"+Math.round(cleanseChance()*100)+"%）");
+else{S.debuffUntil=tickN+5;log(m.name+"降攻 debuff 未淨化：傷害-15%，持續5 tick（精神越高淨化率越高）")}}
+else if(Math.random()<.3){if(Math.random()<dodgeChance())addFloat(heroPos.x,heroPos.y,"閃避！","#a7f3d0");
+else{let hurt=Math.max(0,((m.lv*1.7+S.corruption*.05)*(m.dmgMul||1))-def()*.4)*rnd(.85,1.15);
+let cr=rollMonsterCrit(m);if(cr.crit){hurt*=cr.mul;addFloat(heroPos.x,heroPos.y,"💥爆擊 -"+Math.round(hurt),"#f87171");shakeUntil=Date.now()+250;beep(140,.15,"square",.05)}
+damageHero(hurt)}}}
+autoSupport();
+if(m.isBoss&&m.hp>0&&S.hp<=1&&(S.shieldVal||0)<=0)bossResolve(m,false);
+else if(m.hp<=0){if(m.isBoss)bossResolve(m,true);else{kill(m);monsters=monsters.filter(x=>x!==m);heroTarget=null;spawn()}}
+updateWorldline(.015);
+if(tickN%10===0)save();else render()}
+function battleTick(){if(!S){if(typeof tickBoosts==="function")tickBoosts();return}
 if(pendingOffline||(typeof document!=="undefined"&&document.hidden))return; /* 標題未進入/頁面隱藏時不打怪不存檔，離線間隔保留給結算 */
 try{let _ts=document.getElementById("titleScreen");if(_ts&&!_ts.classList.contains("hidden"))return}catch(e){}
+if(paused){manualBattleTick();return} /* 暫停放置=手動打怪；繼續放置=自動打怪 */
 tickBoosts();tickN++;decayEvo(.015); /* 反演化壓力隨時間衰減（每tick 0.015分鐘） */
 if(currentPlace()==="village"){/* 村莊休息：無怪、緩慢回血回魔，演化照常推進；要打怪去地圖選單選練功圖 */
 if(S.hp<S.maxhp)S.hp=Math.min(S.maxhp,S.hp+Math.max(1,S.maxhp*.01));S.shieldVal=Math.min(shieldMax(),(S.shieldVal||0)+Math.max(1,shieldMax()*.02));

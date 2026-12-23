@@ -62,7 +62,10 @@ S.hp=Math.min(S.maxhp,S.hp+amt);amt=Math.round(S.hp-before);
 addFloat(heroPos.x,heroPos.y,"+"+amt+" 補血","#4ade80");
 fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:"#4ade80"});
 if(tickN-lastHealLogTick>=20){lastHealLogTick=tickN;log("輔助技能自動補血／護盾 +"+amt+"（門檻 "+Math.round(pct*100)+"%，無藥水、無卷軸）")}}
-function battleTick(){if(paused||!S){if(typeof tickBoosts==="function")tickBoosts();return}tickBoosts();tickN++;
+function battleTick(){if(paused||!S){if(typeof tickBoosts==="function")tickBoosts();return}
+if(pendingOffline||(typeof document!=="undefined"&&document.hidden))return; /* 標題未進入/頁面隱藏時不打怪不存檔，離線間隔保留給結算 */
+try{let _ts=document.getElementById("titleScreen");if(_ts&&!_ts.classList.contains("hidden"))return}catch(e){}
+tickBoosts();tickN++;
 if(currentPlace()==="village"){/* 村莊休息：無怪、緩慢回血回魔，演化照常推進；要打怪去地圖選單選練功圖 */
 if(S.hp<S.maxhp)S.hp=Math.min(S.maxhp,S.hp+Math.max(1,S.maxhp*.01));
 updateWorldline(.015);if(tickN%10===0)save();else render();return}if(S.auto&&S.auto.autoBoss&&S.lastBossDay!==new Date().toDateString())fightBoss();
@@ -89,11 +92,11 @@ bossBubble("👑 日王：又是你們來打我。",2800);shakeUntil=Date.now()+
 if(win){S.bossLadder=clamp(S.bossLadder+1,-5,20);S.bossWins++;S.week.wins++;S.week.maxLadder=Math.max(S.week.maxLadder,S.bossLadder);S.monthAcc++;S.yearAcc++;S.corruption=clamp(S.corruption-1,0,100);S.prosperity=clamp(S.prosperity+.5,0,100);S.coins+=120+S.bossLadder*20;bossBubble("👑 今天你打贏，我明天強一點！",3000);heroAnim.victoryAt=Date.now();celebrate("🏆 擊敗日王！");log("打贏日王！王說：「今天你打贏，我明天強一點」階梯升至"+S.bossLadder+"，勝敗累積進週／月／年王。")}
 else{heroAnim.deathAt=Date.now();S.bossLadder=clamp(S.bossLadder-1,-5,20);S.bossLosses++;S.week.losses++;S.monthAcc--;S.yearAcc--;S.corruption=clamp(S.corruption+1,0,100);bossBubble("👑 今天你打輸，我明天弱一點。",3000);log("打輸日王。王說：「今天你打輸，我明天弱一點」階梯降至"+S.bossLadder+"；我有"+ELEMS[S.mapElem]+"啊，只是帶毒。")}
 S.chronicle.push(day+" 日王"+(win?"勝":"敗"));save()}
-function offline(){let hrs=clamp((Date.now()-S.last)/3600000,0,12);if(hrs<.05)return;
+function offline(){let hrs=clamp((Date.now()-S.last)/3600000,0,12);if(hrs<.05){pendingOffline=false;return}pendingOffline=false; /* 先解除保留，結算後 save 才把 last 更新到現在，防重複結算 */
 if(currentPlace()==="village"){S.hp=S.maxhp;S.prosperity=clamp(S.prosperity+Math.min(2,hrs*.2),0,100);updateWorldline(hrs*60);
 log("離線結算：你在諸天中樞村莊休息約"+hrs.toFixed(1)+"小時，生命全滿、繁榮微升；村莊不打怪，要掛機收益先去練功地圖。");
 $("offlineBody").innerHTML=`你不在的 <b>${hrs.toFixed(1)} 小時</b>，角色在諸天中樞村莊休息：生命全滿、村民守著村莊、世界照樣演化。<br>🌍 生態報告：${wlEffectText()}、腐敗 ${S.corruption.toFixed(0)}、繁榮 ${S.prosperity.toFixed(0)}。<br><span class="small">村莊是休息與傳送的地方；要離線掛機收益，離開前先去地圖選單選一張練功地圖。</span>`;
-$("offlineModal").classList.remove("hidden");return}
+$("offlineModal").classList.remove("hidden");save();return}
 let mins=Math.floor(hrs*60),m=MAPS[S.map],mobHp=(22+m.lv*12)*m.hpMul,kpm=clamp(atk()/mobHp,.3,2);
 let hp=S.hp,k=0,coins=0,exp=0,retreat=false,danger=Math.max(0,((m.lv*1.7+S.corruption*.05)*m.dmgMul*wlEffect().dmg)-def()*.4);
 for(let i=0;i<mins;i++){let kk=kpm*(0.85+Math.random()*.3);k+=kk;coins+=kk*rnd(3,8)*m.lv*m.rewardMul*wlEffect().drop;exp+=kk*3*m.lv*m.rewardMul*wlEffect().drop*expGainMul(S.lv);
@@ -105,7 +108,7 @@ let eff10=mins>0?Math.round(exp/mins*10):0,coin10=mins>0?Math.round(coins/mins*1
 if(!S.offHist)S.offHist=[];S.offHist.unshift({t:new Date().toLocaleString(),hrs:+hrs.toFixed(1),kills:k,coins,exp,retreat});S.offHist=S.offHist.slice(0,5);
 log("離線結算不吃商城加倍、加倍時間離線停止。離線結算（逐分鐘模擬、上限12小時）：約"+hrs.toFixed(1)+"小時、擊殺"+k+"、遊戲幣+"+coins+(retreat?"；撐不住撤退回村，只結算到撤退前":"")+"。生態報告：演化不分日夜，腐敗上升有上限。");gainExp(exp,false);
 $("offlineBody").innerHTML=`你不在的 <b>${hrs.toFixed(1)} 小時</b>，世界照樣演化（逐分鐘模擬你的打法）：<br>⚔️ 擊殺 ${k}　🪙 遊戲幣 +${coins}　✨ 經驗 +${exp}　${ELEMS[S.mapElem]}屬性累積 +${(k*.2).toFixed(1)}<br>📊 平均效率：經驗 ${eff10}／10分、遊戲幣 ${coin10}／10分${retreat?'<br><span class="warn">⚠️ 這張地圖撐不住，角色撤退回村，收益只結算到撤退前。先把裝備與補血門檻調好再掛。</span>':""}<br>🌍 生態報告：${wlEffectText()}、腐敗 ${S.corruption.toFixed(0)}（離線上升有上限）、繁榮 ${S.prosperity.toFixed(0)}、地圖主屬性 ${ELEMS[S.mapElem]}${S.announced?"、公告：明天可能翻轉為"+ELEMS[S.tomorrowElem]:""}。<br><span class="small">王記得你，村民也守了一夜。回來先看這張，再決定今天怎麼打。</span>`;
-$("offlineModal").classList.remove("hidden")}
+$("offlineModal").classList.remove("hidden");save()}
 function build(k){if(!S)return;if(k==="wall"&&S.bag["木材"]>=5){S.bag["木材"]-=5;S.prosperity=clamp(S.prosperity+1/(1+S.buildings.wall),0,100);S.buildings.wall++;log("城牆建成：襲村時擋在前面，光之線村莊不會太快滅村")}
 else if(k==="farm"&&S.bag["木材"]>=3){S.bag["木材"]-=3;S.prosperity=clamp(S.prosperity+1/(1+S.buildings.farm),0,100);S.buildings.farm++;log("農田建成，村民開始收成")}
 else if(k==="temple"&&(S.lv>=10||S.prosperity>=40)){S.corruption=clamp(S.corruption-1/(1+S.buildings.temple),0,100);S.buildings.temple++;log("淨化神殿建成，腐敗下降")}

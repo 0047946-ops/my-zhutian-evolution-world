@@ -97,7 +97,14 @@ function frameLoop(now){requestAnimationFrame(frameLoop);
  let step=Math.min(_frameAcc,.1);_frameAcc=0;
  updateMovement(step,now);draw()}
 requestAnimationFrame(frameLoop);
-addEventListener("pagehide",()=>{if(S)save()});document.addEventListener&&document.addEventListener("visibilitychange",()=>{if(document.hidden&&S)save()});
+addEventListener("pagehide",()=>{if(S)save()});
+document.addEventListener&&document.addEventListener("visibilitychange",()=>{
+ if(!S)return;
+ if(document.hidden){save();return} /* 隱藏時存檔記下離開時刻（pendingOffline 時 save 保留原 last） */
+ /* 頁面沒被關掉、只是切走一晚再回來：沒有重新 load，也要跳離線結算 */
+ let ts=document.getElementById("titleScreen");
+ if(!pendingOffline&&(!ts||ts.classList.contains("hidden")))offline();
+});
 
 /* ===== 影片組織操作：搖桿 / 攻擊鈕 / 技能鈕 / 紅水 / 聊天（呈現層，存檔不動） ===== */
 let potionN=10;

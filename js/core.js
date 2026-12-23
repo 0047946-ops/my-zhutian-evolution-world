@@ -133,7 +133,8 @@ rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0
    傳送門只在村莊↔星砂之間；練功圖要先回村莊。 */
 function currentPlace(){return !S?"village":S.inWorld?"world":S.atVillage?"village":"training"}
 function sign(o){let s=JSON.stringify(o)+o.personal,h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(16)}
-function save(){if(!S)return;S.last=Date.now();localStorage.setItem("zhutian-save",JSON.stringify({data:S,sig:sign(S)}));render()}
+/* 離線結算未完成前 save 不得更新 S.last，否則標題畫面背後的自動存檔會把整晚離線時間洗掉（Zhang 今早上線沒跳結算） */
+function save(){if(!S)return;if(!pendingOffline)S.last=Date.now();localStorage.setItem("zhutian-save",JSON.stringify({data:S,sig:sign(S)}));render()}
 function normalizeSave(data){let out=Object.assign(fresh(false),data);out.equip=Object.assign({weapon:0,armor:0,shield:0,acc:0},data.equip);
 out.elem=Object.assign(Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),data.elem);
 out.bag=Object.assign(Object.assign({"木材":0},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),data.bag);
@@ -154,7 +155,7 @@ let pendingOffline=false;
 function progressText(){return S?`既有進度：Lv${S.lv} · ${currentPlace()==="village"?"🏠 諸天中樞村莊":currentPlace()==="world"?"🌀 星砂玄幻界":MAPS[S.map].name+"（"+MAPS[S.map].lvMin+"–"+MAPS[S.map].lvMax+"級）"} · 擊殺 ${S.kills} · 遊戲幣 ${S.coins}${S.graduated?" · 已畢業":" · 新手期"}`:"尚無既有進度，進入遊戲將建立新人物。"}
 function showTitle(){syncVisualModeUI();$("titleProgress").textContent=progressText();$("readSummary").textContent=progressText();$("enterHint").textContent=S?"繼續 Lv"+S.lv+" 的冒險":"建立新人物（明牌／盲盒）";$("titleScreen").classList.remove("hidden")}
 function enterGame(){$("titleScreen").classList.add("hidden");if(!S){$("start").classList.remove("hidden");draw();return}
-$("start").classList.add("hidden");showPage("battle");if(pendingOffline){pendingOffline=false;offline()}if(!monsters.length)spawn();render()}
+$("start").classList.add("hidden");showPage("battle");pendingOffline=false;offline(); /* 每次進入都檢查離線間隔（offline 內含 3 分鐘門檻），回標題放一晚再進來也結算 */if(!monsters.length)spawn();render()}
 function toggleReadPanel(){$("readSummary").textContent=progressText();$("readPanel").classList.toggle("hidden")}
 function importTitleSave(){try{let x=JSON.parse(decodeURIComponent(escape(atob($("titleSaveBox").value.trim()))));if(x.sig!==sign(x.data))throw 0;
 if(S&&x.data.personal!==S.personal){toast("個人碼不符：不能覆蓋既有進度");return}

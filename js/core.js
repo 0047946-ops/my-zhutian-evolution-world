@@ -504,10 +504,24 @@ function wlEffectText(line){let e=wlEffect(line);return e.icon+(line||worldline(
    村莊頁與世界頁都顯示同一張表，數字直接讀 WL_EFFECTS（與實際刷怪/掉落同一份），
    目前所在線高亮、演化候選線標記；切線條件與8小時慣性一併列出。 */
 const WL_CONDITIONS={"光":"腐敗≤15 且繁榮≥55","重生":"其他情況（基準線）","廢墟":"繁榮<20（腐敗<45）","混沌":"腐敗≥45","災厄":"腐敗≥65","裂隙":"腐敗≥85"};
+/* 環境視覺演化/腐敗（Zhang 貼的 GPT 討論：讓玩家感覺到、不用數字）：
+   繁榮-腐敗合成「環境氣氛」五階，符號呈現（🌸盛放/🌿生機/🍃平穩/🍂枯萎/🥀腐敗），
+   render.js 依此改光影色彩、霧氣、花草枯樹、水塘清濁、村莊垃圾/燈火、NPC 表情；
+   氣氛換階時日誌寫世界動態（村民抱怨水質、河邊魚少…），數字表仍保留給查加成。 */
+function envMood(st){st=st||S;let cor=st?st.corruption:25,pros=st?st.prosperity:35,score=pros-cor;
+ let tier=score>=40?4:score>=15?3:score>=-15?2:score>=-40?1:0;
+ let M=[{icon:"🥀",label:"腐敗籠罩",desc:"霧氣瀰漫、天空灰暗泛紅，樹木枯萎、河水變髒，村民表情凝重，街上垃圾堆積"},
+ {icon:"🍂",label:"枯萎蔓延",desc:"花草稀疏、枯藤盤繞，水塘開始混濁，NPC 話變少了"},
+ {icon:"🍃",label:"平穩",desc:"森林與村落維持平衡，河水清澈，市集照常"},
+ {icon:"🌿",label:"生機盎然",desc:"森林茂盛、野花遍野，房屋修繕、街道整潔，NPC 開朗友善"},
+ {icon:"🌸",label:"盛放繁榮",desc:"陽光明亮色彩飽滿，豐收氣息，燈火通明、慶典將至"}][tier];
+ return Object.assign({tier,score,cor,pros},M)}
+function envMoodText(){let e=envMood();return e.icon+" 環境氣氛："+e.label+"——"+e.desc}
 function wlTableHtml(){let cur=S?worldline():"重生",cand=S?S.wlCandidate:"";
 let rows=Object.entries(WL_EFFECTS).map(([name,e])=>`<tr class="${name===cur?"wlCur":""}"><td><b>${e.icon} ${name}之線</b>${name===cur?" 📍目前":name===cand?" ⏳演化中":""}</td><td>×${e.hp.toFixed(2)}</td><td>×${e.dmg.toFixed(2)}</td><td>${Math.round(e.elite*100)}%</td><td>${Math.round(e.mutant*100)}%</td><td>×${e.drop.toFixed(2)}</td><td>${WL_CONDITIONS[name]}</td><td>${e.desc}</td></tr>`).join("");
-return `<h4>🌍 六世界線加成表（目前：${cur}之線，腐敗 ${S?S.corruption.toFixed(0):0}／繁榮 ${S?S.prosperity.toFixed(0):0}${cand?`，正往${cand}之線演化 ${(S.wlCandidateMin/60).toFixed(1)}/8 小時`:""}）</h4><div class="wlTableWrap"><table class="wlTable"><thead><tr><th>世界線</th><th>怪血</th><th>怪傷</th><th>精英率</th><th>變異率</th><th>掉落</th><th>切線條件</th><th>效果</th></tr></thead><tbody>${rows}</tbody></table></div><div class="small">強線怪更強、掉落同步提高（經驗/幣/材料都吃掉落倍率）；候選線須持續累積 8 小時遊戲時間才正式切線，世界有慣性，不會一個下午跑完三條線。</div>`}
-function updateWorldline(minutes){if(!S)return;if(!S.wlLine)S.wlLine=rawWorldline();let raw=rawWorldline();
+return `<div class="small">${envMoodText()}（感覺先行，數字查表）</div><h4>🌍 六世界線加成表（目前：${cur}之線，腐敗 ${S?S.corruption.toFixed(0):0}／繁榮 ${S?S.prosperity.toFixed(0):0}${cand?`，正往${cand}之線演化 ${(S.wlCandidateMin/60).toFixed(1)}/8 小時`:""}）</h4><div class="wlTableWrap"><table class="wlTable"><thead><tr><th>世界線</th><th>怪血</th><th>怪傷</th><th>精英率</th><th>變異率</th><th>掉落</th><th>切線條件</th><th>效果</th></tr></thead><tbody>${rows}</tbody></table></div><div class="small">強線怪更強、掉落同步提高（經驗/幣/材料都吃掉落倍率）；候選線須持續累積 8 小時遊戲時間才正式切線，世界有慣性，不會一個下午跑完三條線。</div>`}
+function updateWorldline(minutes){if(!S)return;let _em=envMood();if(S.envTier!==undefined&&S.envTier!==_em.tier){log(_em.icon+" 世界動態：環境氣氛變為「"+_em.label+"」——"+_em.desc);if(_em.tier<S.envTier)log("村民抱怨水質變差，河邊的魚也少了……");else log("村民說最近風裡有花香，市集也熱鬧起來。")}S.envTier=_em.tier;
+if(!S.wlLine)S.wlLine=rawWorldline();let raw=rawWorldline();
 if(raw===S.wlLine){S.wlCandidate="";S.wlCandidateMin=0;return}
 if(S.wlCandidate!==raw){S.wlCandidate=raw;S.wlCandidateMin=0;return}
 S.wlCandidateMin+=Math.max(0,minutes||0);

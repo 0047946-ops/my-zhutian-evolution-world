@@ -32,3 +32,9 @@ D1 資料庫 `zhutian-db` 已建立、綁定變數名 `DB` 已綁好。
 - 之後改後端：改 `zhutian-api.js` 後照上面步驟重新貼上部署即可；
   資料表用 `CREATE TABLE IF NOT EXISTS`，重貼不會清資料。
 - CORS 目前全開（原型階段）；正式公開前再收緊成只允許遊戲網域。
+
+## 智慧伺服器（2026-12-23 新增，Worker 連 GitHub 自動部署不用貼）
+- 異常監控：排行榜上傳時檢查攻擊上限（300+等級×45夾制）、跳級、攻擊暴衝、擊殺速率異常，記錄 anomalies 表並標記 flagged（不上排行榜、能玩）。
+- 每日世界事件：依玩家世界線分佈與日期生成（豐收/入侵/商隊/瘟疫/裂隙/平靜），揮刀經驗 ×0.95–1.15，`GET /api/events`、`GET /api/server`（公開狀態）。
+- 自我修復：清舊聊天（保留2000）、過期事件、陳舊影子；每小時在請求時自動節流執行，也可加 Cron（設定→觸發事件→Cron `0 * * * *`）走 scheduled。
+- 管理員 API：先在 Cloudflare → zhutian-api → 設定 → 變數和密鑰 → 新增密鑰 `ADMIN_KEY`（自己取一組，不要貼聊天）。之後遊戲人物頁「管理員」區輸入金鑰可查狀態/異常、立即修復、發公告、解除標記、清聊天；或直接呼叫 `GET /api/admin/status`、`POST /api/admin/action`（header `X-Admin-Key`）。

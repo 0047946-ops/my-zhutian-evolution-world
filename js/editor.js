@@ -47,3 +47,20 @@ function togglePause(){paused=!paused;let b=$("pauseBtn");if(b)b.textContent=pau
    怪物照常巡邏走動）；顯示「暫停放置」時是自動打怪。切換當下講清楚，不再誤會沒反應。 */
 if(S){let msg=paused?"✋ 手動模式：自動放置已暫停，搖桿/點地圖移動、按攻擊技能打怪，怪物照常巡邏走動":"🤖 自動模式：繼續放置自動打怪";
 toast(msg);log(msg+"（按「"+(paused?"繼續放置":"暫停放置")+"」切換）");if(typeof render==="function")render()}}
+
+/* 備份個人碼（Zhang 拍板：個人碼是唯一鑰匙，丟了雲端也拿不回）：
+   一鍵複製／匯出備份文字／下載 .txt；換手機在人物頁貼碼還原雲存檔（需先同步過雲端）。 */
+function backupPersonalText(){if(!S)return "";
+ return "《我的諸天演化世界》個人碼備份\n名字："+heroName()+" Lv"+S.lv+"\n個人碼："+S.personal+"\n備份日期："+new Date().toLocaleString()+"\n⚠️ 個人碼是雲存檔鑰匙，不要給別人。換手機/清快取後：人物頁→貼上個人碼→還原雲存檔（要先在原裝置按過雲端同步）。"}
+function copyPersonalCode(){if(!S){toast("先建立人物");return}
+ let txt=backupPersonalText(),box=$("saveBox");if(box)box.value=txt;
+ let done=()=>{toast("🔑 個人碼備份已複製，存到安全的地方");log("🔑 個人碼備份已複製（不要給別人）")};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done).catch(()=>{if(box){box.select();try{document.execCommand("copy")}catch(e){}}done()});
+ else if(box){box.select();try{document.execCommand("copy")}catch(e){}done()}}
+function exportPersonalBackup(){if(!S){toast("先建立人物");return}
+ let box=$("saveBox");if(box)box.value=backupPersonalText();
+ toast("🔑 備份文字在下方存檔框，複製存好");log("🔑 個人碼備份文字已匯出到存檔框")}
+function downloadPersonalBackup(){if(!S){toast("先建立人物");return}
+ try{let blob=new Blob([backupPersonalText()],{type:"text/plain;charset=utf-8"});
+  let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="zhutian-personal-code-backup.txt";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("🔑 備份檔已下載")}catch(e){exportPersonalBackup()}}

@@ -52,6 +52,21 @@ shadows=S.inWorld?[{x:-4.7,y:2.6,name:curWorld().resident,style:0},{x:4.5,y:1.4,
 function gainExp(n,online){if(online!==false)session.exp+=n;S.exp+=n;while(S.exp>=expNeed(S.lv)){S.exp-=expNeed(S.lv);S.lv++;S.free+=2;recalcMaxHp(false);S.hp=S.maxhp;S.shieldVal=shieldMax();burst(heroPos.x,heroPos.y,"#fde68a",26);fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:"#fde68a"});heroAnim.victoryAt=Date.now();celebrate("🎉 升級 Lv"+S.lv+"！");beep(880,.18,"triangle",.07);setTimeout(()=>beep(1175,.22,"triangle",.07),130);log("升級！Lv"+S.lv+"，自由點+2（行為成長為主、自由點為輔）");
 AWAKEN_NODES.forEach(n=>{if(S.lv>=n.lv&&!(S.awakenNodes||[]).includes(n.lv)){if(!S.awakenNodes)S.awakenNodes=[];S.awakenNodes.push(n.lv);if(!S.skills[n.skill])S.skills[n.skill]=1;log("🌟 覺醒節點：Lv"+n.lv+" "+n.name+"！外觀光環升級，解鎖新大招「"+n.skill+"」（傷害×"+n.mul+"，技能頁可勾選釋放）");S.chronicle.push("Lv"+n.lv+" "+n.name+"覺醒，解鎖"+n.skill);celebrate(n.icon+" "+n.name+"覺醒！新招"+n.skill);burst(heroPos.x,heroPos.y,n.color,42)}});
 if(S.lv>=10&&!S.graduated){S.graduated=true;S.seed={fire:S.trial.fire/2,ice:S.trial.ice/2};S.elem.fire+=S.seed.fire;S.elem.ice+=S.seed.ice;S.genTier=2;log("10級新手畢業：試用屬性保留一半成種子，市場開放，生成權限升至二階。編年史已記錄。");S.chronicle.push("脫離新手期");celebrate("🎓 新手畢業！市場與編輯器開放");burst(heroPos.x,heroPos.y,"#4ade80",40)}}}
+/* 揮刀經驗（Zhang 2026-12-23：怪物沒有總經驗，每下給經驗）：
+   每下經驗＝舊版整隻經驗÷該區預期下數（初3/中6/高9），打幾下領幾下——
+   遇強則強怪變厚打12下就領12下、成長後打9下領9下但打得快，單位時間拉平。
+   精英/變異更厚自然領更多下；連擊算0.6下；計入下數上限=預期×精英變異係數×3，
+   防故意弱打刷經驗。王維持勝利獎勵（不吃揮刀經驗）。離線以預期下數結算，節奏不變。 */
+function hitExpCap(m){return Math.ceil(tierOf(m.tier).hits*(m.elite?1.55:1)*(m.mutant?1.18:1)*3)}
+function gainHitExp(m,frac){if(!m||m.isBoss||!S)return 0;frac=frac==null?1:frac;
+ m.hitsTaken=(m.hitsTaken||0)+frac;if(m.hitsTaken>hitExpCap(m))return 0;
+ let per=6*m.lv*(m.rewardMul||1)*growthTierMul(m.tier)/tierOf(m.tier).hits;
+ let exp=per*boostMul("exp")*calendarExpMul()*catchUpMul()*expGainMul(S.lv)*(typeof eventExpMul==="function"?eventExpMul():1)*frac;
+ m.hitExpTotal=(m.hitExpTotal||0)+exp;
+ S.expCarry=(S.expCarry||0)+exp;let whole=Math.floor(S.expCarry);
+ if(whole>0){S.expCarry-=whole;gainExp(whole)}
+ if(frac>=1)addFloat(m.x,m.y+.95,"+"+Math.round(exp)+" 經驗","#fde68a");
+ return exp}
 function checkFusions(){let fresh=[];FUSION_RECIPES.forEach(f=>{if(S.elem[f[1]]>=f[2]&&S.elem[f[3]]>=f[4]&&!S.fusions.includes(f[0])){S.fusions.push(f[0]);S.fusion=f[0];fresh.push(f[0]);log("屬性疊加融合："+ELEMS[f[1]]+"＋"+ELEMS[f[3]]+" → "+f[0]+"（疊加不覆蓋）")}});return fresh}
 /* 裝備成長共用（在線擊殺/離線結算同一套）：進度滿門檻就挑最低件隨機+1~3，可連升 */
 function gainEquipProg(amount){S.equipProg+=Math.max(0,amount||0);let ups=[];
@@ -74,7 +89,7 @@ if(S.chronicle)S.chronicle.push(new Date().toDateString()+" 裝備覺醒 "+u.nam
 let coreChance=evoCoreChance(m.evoP);if(coreChance>0&&Math.random()<coreChance){S.bag["演化核心"]=(S.bag["演化核心"]||0)+1;session.mats["演化核心"]=(session.mats["演化核心"]||0)+1;addFloat(m.x,m.y+1.4,"💎演化核心+1（高壓紅利）","#f0abfc");log("🔥 反演化高壓紅利：怪族群壓力"+Math.round((m.evoP||0)*100)+"%掉落稀有演化核心+1（元素累積×"+evoElemMul(m.evoP).toFixed(2)+"）")}
 checkFusions();
 if(S.auto&&S.auto.autoSell&&S.graduated){Object.keys(S.bag).filter(k=>k!=="演化核心").forEach(k=>{let excess=S.bag[k]-(S.auto.keep||0); /* 演化核心稀有，不自動上架 */if(excess>0){let gain=excess*price(k);S.bag[k]-=excess;S.coins+=gain;session.coins+=gain;addFloat(m.x,m.y+1.2,"自動上架 "+k+"×"+excess+" +"+gain+"幣","#38bdf8") }})}
-gainExp(Math.round(6*m.lv*(m.rewardMul||1)*gm*boostMul("exp")*calendarExpMul()*catchUpMul()*expGainMul(S.lv))); /* 週末假日在線經驗×2＋動態追趕世界等級加成 */log("擊敗"+m.name+"，遊戲幣+"+coins+"、"+mat+"+"+matN+"、"+ELEMS[m.elem]+"屬性累積+"+elemW.toFixed(1)+(evoBonusRate(m.evoP)>0?"（🔥高壓紅利元素×"+evoElemMul(m.evoP).toFixed(2)+"）":"")+(fast?"（狩獵壓制：殺太快掉落衰減）":""));
+log("擊敗"+m.name+"（揮刀"+Math.round(m.hitsTaken||0)+"下、揮刀經驗+"+Math.round(m.hitExpTotal||0)+"，怪物無總經驗），遊戲幣+"+coins+"、"+mat+"+"+matN+"、"+ELEMS[m.elem]+"屬性累積+"+elemW.toFixed(1)+(evoBonusRate(m.evoP)>0?"（🔥高壓紅利元素×"+evoElemMul(m.evoP).toFixed(2)+"）":"")+(fast?"（狩獵壓制：殺太快掉落衰減）":""));
 if(S.kills%100===0)S.corruption=clamp(S.corruption+.02,0,100);
 if(S.kills%25===0){if(!S.announced){let ek=Object.keys(ELEMS);S.tomorrowElem=ek[(ek.indexOf(S.mapElem)+ri(1,ek.length-1))%ek.length];S.announced=true;S.announceDay=new Date().toDateString();log("世界公告：今天打太兇，明天地圖開始演化，主屬性可能翻轉為"+ELEMS[S.tomorrowElem]+"。公告歸公告，王不一定出公告的招。")}}
 let rq=S.repQuest;if(rq&&rq.active&&rq.active.type==="kill"&&S.inWorld&&m.elem===rq.active.elem&&rq.active.progress<rq.active.need){rq.active.progress++;if(rq.active.progress>=rq.active.need)log("📜 居民委託完成條件達成：回世界頁交付領聲望")}
@@ -150,8 +165,8 @@ let esCast=parseElemSkill(skill);
 if(skill==="能量球"||skill==="重矢"||esCast)heroAnim.castAt=Date.now();else heroAnim.atkAt=Date.now();heroAnim.skill=skill;m.hitAt=Date.now();
 if(esCast)S.skills[skill]=(S.skills[skill]||0)+1; /* 屬性系技能使用次數 */
 fx.push({kind:skill,x:heroPos.x,y:heroPos.y,tx:m.x,ty:m.y,t0:Date.now(),color:esCast?ELEM_COLOR[esCast.elem]:null});beep(esCast?620+esCast.tier*220:skill==="能量球"?980:skill==="重矢"?740:220,.07,skill==="重擊"||skill==="盾擊"?"square":"sine",.025);
-let parts=damagePartsVsMonster(m,skill,rnd(.8,1.25));m.hp-=parts.total; /* 物防/魔防/屬性防禦/反演化減傷全扣 */addDamageFloats(m,parts);
-if(m.hp>0&&Math.random()<extraStrikeChance()){let p2=damagePartsVsMonster(m,skill,rnd(.8,1.25));p2={phys:p2.phys*.6,mag:p2.mag*.6,elem:p2.elem*.6,total:p2.total*.6};m.hp-=p2.total;addDamageFloats(m,p2,"連擊")} /* 敏捷攻速連擊 */
+let parts=damagePartsVsMonster(m,skill,rnd(.8,1.25));m.hp-=parts.total;gainHitExp(m,1); /* 物防/魔防/屬性防禦/反演化減傷全扣；揮刀經驗每下入帳 */addDamageFloats(m,parts);
+if(m.hp>0&&Math.random()<extraStrikeChance()){let p2=damagePartsVsMonster(m,skill,rnd(.8,1.25));p2={phys:p2.phys*.6,mag:p2.mag*.6,elem:p2.elem*.6,total:p2.total*.6};m.hp-=p2.total;gainHitExp(m,.6);addDamageFloats(m,p2,"連擊")} /* 敏捷攻速連擊 */
 if(m.isBoss){bossCheckHeal(m);if(m.hp>0)bossRetaliate(m)} /* 王每tick反擊（不被一般怪debuff分支吃掉）；血過半先觸發回血 */
 else if(m.debuff&&Math.random()<.25){if(Math.random()<cleanseChance())log(m.name+"施放降攻 debuff；輔助技能自動淨化成功（精神"+effStat(3).toFixed(0)+"，淨化率"+Math.round(cleanseChance()*100)+"%）");
 else{S.debuffUntil=tickN+5;log(m.name+"降攻 debuff 未淨化：傷害-15%，持續5 tick（精神越高淨化率越高）")}}
@@ -365,7 +380,7 @@ let projLv=S.lv,projExp=S.exp;function offlineProjLv(){while(projExp>=expNeed(pr
 for(let i=0;i<totalMins&&!retreat;i++){let kk=offlineKpm()*(0.85+Math.random()*.3);kFloat+=kk;
 let _plv=offlineProjLv(),aR=offlineGainRatio(_plv),eR=offlineExpRatio(_plv); /* D方案：50級前全獲取1.0/經驗1.8，跨50逐分鐘切回減半 */
 coins+=kk*rnd(3,8)*avgLv*m.rewardMul*wle.drop*tm*aR;
-let _expGain=kk*6*eR*avgLv*m.rewardMul*wle.drop*gm*catchUpMul(_plv)*expGainMul(_plv);exp+=_expGain;projExp+=_expGain; /* 不吃商城/日曆加倍；動態追趕同適用 */
+let _expGain=kk*6*eR*avgLv*m.rewardMul*wle.drop*gm*catchUpMul(_plv)*expGainMul(_plv); /* 揮刀經驗離線以預期下數結算，節奏與D方案模擬不變 */exp+=_expGain;projExp+=_expGain; /* 不吃商城/日曆加倍；動態追趕同適用 */
 let eg=kk*weight*1.35*aR*gm*evoElemMul();coreGain+=kk*evoCoreChance(); /* 離線高壓紅利同式：元素倍率＋演化核心期望值 */lg=kk*Math.sqrt(weight)*aR*gm*learnMul();elemGain+=eg;learnGain+=lg;equipGain+=kk*weight*aR*gm;
 S.elem[S.mapElem]+=eg; /* 屬性逐分鐘入帳，攻擊力隨離線累積成長、擊殺率跟著變（同在線）；技能學習結算後依怪等級階級入帳 */
 matGain+=kk*aR*tm;woodGain+=kk*.4*aR*tm;if(S.inWorld)specialGain+=kk*.3*aR*tm;

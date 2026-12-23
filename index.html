@@ -1,11 +1,11 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
 <title>我的諸天演化世界 V0.1</title>
-<link rel="stylesheet" href="css/base.css?v=20261223t">
-<link rel="stylesheet" href="css/screens.css?v=20261223t">
-<link rel="stylesheet" href="css/editor.css?v=20261223t">
-<link rel="stylesheet" href="css/ui.css?v=20261223t">
-<link rel="stylesheet" href="css/responsive.css?v=20261223t">
-<link rel="stylesheet" href="css/theme.css?v=20261223t">
+<link rel="stylesheet" href="css/base.css?v=20261223u">
+<link rel="stylesheet" href="css/screens.css?v=20261223u">
+<link rel="stylesheet" href="css/editor.css?v=20261223u">
+<link rel="stylesheet" href="css/ui.css?v=20261223u">
+<link rel="stylesheet" href="css/responsive.css?v=20261223u">
+<link rel="stylesheet" href="css/theme.css?v=20261223u">
 </head><body>
 <div id="titleScreen"><div class="titleCard"><div class="crest">🌌</div><h1>我的諸天演化世界</h1>
 <div class="motto">什麼都能應付，但什麼都應付不完。<br>沒人知道結局是什麼。<br>玩家以為自己是作者，沒想到世界也是作者。</div>
@@ -16,8 +16,8 @@
 </div>
 <div class="visualModeBox"><div class="visualModeTitle">🎭 遊玩模式（自己選，隨時可換）</div>
 <div class="visualModeBtns">
-<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261223t" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
-<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261223t" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
+<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261223u" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
+<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261223u" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
 </div><div class="small">只換人物／怪物圖檔，數值、存檔與進度完全不變；選擇會記住。</div></div>
 <div id="titleProgress" class="small" style="margin-top:14px"></div>
 <div id="readPanel" class="hidden"><b>讀取進度</b><div id="readSummary" class="small" style="margin:7px 0"></div>
@@ -64,6 +64,17 @@
 <div class="card"><h3>📚 諸天圖鑑</h3><input id="dexQ" placeholder="搜尋怪物／地圖／屬性，例：火、狐、裂隙" style="width:min(420px,100%)" oninput="renderDex()"><div id="dex"></div></div>
 <div class="card"><h3>☁️ 雲端後端（排行榜／影子快照）</h3><div id="cloudStatus" class="small">☁️ 連線檢查中…</div>
 <button onclick="cloudSyncNow(true)">☁️ 立即同步（排行榜＋影子＋雲存檔）</button><button class="alt" onclick="cloudDownloadSave()">⬇️ 下載雲存檔還原</button><button class="alt" onclick="cloudCheckWorld().then(()=>cloudRefreshLists())">🔄 重新整理</button>
+<div id="cloudServer" class="small">🧠 智慧伺服器狀態載入中…</div>
+<div style="margin:8px 0"><button class="gold" onclick="copyPersonalCode()">🔑 一鍵複製個人碼備份</button><button onclick="downloadPersonalBackup()">⬇️ 下載備份檔</button>
+<div class="small">個人碼是唯一鑰匙：手機清快取/換手機、碼又沒備份，雲端存檔也拿不回。先按雲端同步，再備份個人碼存到安全處（不要給別人）。</div>
+<input id="restoreCode" placeholder="換手機還原：貼上備份的個人碼" autocomplete="off" style="width:min(320px,100%);padding:8px"><button class="alt" onclick="cloudRestoreByCode()">🔑 用個人碼還原雲存檔</button></div>
+<details style="margin:8px 0"><summary>🧠 管理員（智慧伺服器：異常監控／公告／自我修復）</summary>
+<div class="small">金鑰對 Cloudflare 密鑰 ADMIN_KEY（zhutian-api→設定→變數和密鑰→新增密鑰，自己取一組、不要貼聊天）；金鑰只放記憶體不存檔。異常玩家自動標記不上排行榜，管理員可解除。</div>
+<input id="adminKey" type="password" placeholder="管理員金鑰 ADMIN_KEY" autocomplete="off" style="width:min(320px,100%);padding:8px">
+<button onclick="cloudAdmin('status')">📊 查狀態/異常</button><button onclick="cloudAdmin('repair_now')">🛠️ 立即自我修復</button><button class="alt" onclick="cloudAdmin('clear_chat')">🧹 清世界聊天</button><br>
+<input id="adminAnnTitle" placeholder="公告標題" style="width:min(220px,100%);padding:8px"><input id="adminAnnDetail" placeholder="公告內容" style="width:min(320px,100%);padding:8px"><input id="adminAnnMul" type="number" step="0.05" min="0.5" max="2" value="1" style="width:80px;padding:8px" title="經驗倍率"><button onclick="cloudAdmin('announce')">📣 發世界公告/事件</button><br>
+<input id="adminFlagName" placeholder="玩家名字（解除/標記）" style="width:min(220px,100%);padding:8px"><button onclick="cloudAdmin('unflag')">✅ 解除標記</button><button class="alt" onclick="cloudAdmin('flag')">🚩 標記不上榜</button>
+<pre id="adminOut" class="small" style="white-space:pre-wrap;max-height:220px;overflow:auto"></pre></details>
 <h4>🏆 排行榜</h4><div id="cloudLeaderboard"><div class="small">載入中…</div></div>
 <h4>👤 影子快照（其他玩家的影子）</h4><div id="cloudShadows"><div class="small">載入中…</div></div>
 <div class="small">後端：Cloudflare Worker zhutian-api＋D1 zhutian-db。排行榜／影子顯示你的名字（有稱號時帶稱號），改名按同步或改名後自動同步。連不上自動退回本地模式，遊戲照常玩；個人碼是雲存檔鑰匙，不要給別人。</div></div>
@@ -175,12 +186,13 @@
 <div class="small">你定門檻，系統自動執行；不賣裝備、不賣特產。音效用右上角 🔊 開關。</div></div>
 <div class="card"><h3>🎭 遊玩模式</h3>
 <div class="visualModeBtns">
-<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261223t" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
-<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261223t" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
+<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img src="assets/q/characters/hero.svg?v=20261223u" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
+<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img src="assets/normal/characters/hero.svg?v=20261223u" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
 </div><div class="small">目前：<b id="visualModeNow">Q 版偏精緻</b>。切換即時生效，只換人物／怪物圖檔（assets/q 與 assets/normal 兩套），數值、存檔與進度不變；標題畫面也能選，選擇會記在存檔裡。</div></div>
 <div class="card"><h3>🌙 離線掛機歷史（最近 5 筆）</h3><div id="offHist" class="small">尚無離線結算紀錄。關掉瀏覽器也會結算（上限 12 小時），撐不住會撤退、只結算到撤退前。</div></div>
 <div class="card"><h3>📜 關於</h3><div class="small">《我的諸天演化世界》以《放置天堂》（秋玥）驗證過的介面骨架／放置玩法／離線掛機為地基，套上 P815R 演化系統（世界線、腐敗度、日王階梯、屬性疊加融合、裝備擊殺成長、公告演化、影子交易所、玩家世界、編輯器）。介面架構參考放置天堂（秋玥）；天堂圖像／名稱／怪物名不使用，皆為諸天中樞原創。非營利、不收真現金。舊存檔直接相容，新欄位自動補齊。</div></div>
 <div class="card"><h3>💾 存檔／個人碼</h3><div id="saveInfo" class="small"></div>
+<button class="gold" onclick="copyPersonalCode()">🔑 複製個人碼備份</button><button onclick="exportPersonalBackup()">匯出備份文字</button><button onclick="downloadPersonalBackup()">下載備份檔</button><br>
 <button onclick="exportSave()">匯出存檔</button><button onclick="importSave()">匯入存檔</button><button class="alt" onclick="resetGame()">重開</button>
 <textarea id="saveBox" rows="4" style="width:100%" placeholder="存檔文字貼這裡"></textarea></div>
 </section>
@@ -199,15 +211,15 @@
 <button data-page="editor" onclick="showPage('editor',this)"><span class="ic">🛠️</span>編輯器</button>
 <button data-page="settings" onclick="showPage('settings',this)"><span class="ic">⚙️</span>設定</button>
 </nav>
-<script src="js/data.js?v=20261223t"></script>
-<script src="js/art-data.js?v=20261223t"></script>
-<script src="js/hero-anim-data.js?v=20261223t"></script>
-<script src="js/assets.js?v=20261223t"></script>
-<script src="js/core.js?v=20261223t"></script>
-<script src="js/battle.js?v=20261223t"></script>
-<script src="js/shop.js?v=20261223t"></script>
-<script src="js/editor.js?v=20261223t"></script>
-<script src="js/render.js?v=20261223t"></script>
-<script src="js/cloud.js?v=20261223t"></script>
-<script src="js/ui.js?v=20261223t"></script>
+<script src="js/data.js?v=20261223u"></script>
+<script src="js/art-data.js?v=20261223u"></script>
+<script src="js/hero-anim-data.js?v=20261223u"></script>
+<script src="js/assets.js?v=20261223u"></script>
+<script src="js/core.js?v=20261223u"></script>
+<script src="js/battle.js?v=20261223u"></script>
+<script src="js/shop.js?v=20261223u"></script>
+<script src="js/editor.js?v=20261223u"></script>
+<script src="js/render.js?v=20261223u"></script>
+<script src="js/cloud.js?v=20261223u"></script>
+<script src="js/ui.js?v=20261223u"></script>
 </body></html>

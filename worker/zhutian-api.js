@@ -18,7 +18,7 @@ function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, X-Admin-Key",
     "Access-Control-Max-Age": "86400",
   };
 }
@@ -49,7 +49,10 @@ async function ensureTables(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS saves (pid TEXT PRIMARY KEY, data TEXT, sig TEXT, lv INTEGER, updated_at INTEGER)"),
     db.prepare("CREATE TABLE IF NOT EXISTS shadows (pid TEXT PRIMARY KEY, name TEXT, lv INTEGER, atk REAL, def REAL, worldline TEXT, equip TEXT, elem TEXT, updated_at INTEGER)"),
     db.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, title TEXT, detail TEXT, exp_mul REAL, created_at INTEGER, expires_at INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS anomalies (id INTEGER PRIMARY KEY AUTOINCREMENT, pid TEXT, name TEXT, kind TEXT, detail TEXT, created_at INTEGER, resolved INTEGER DEFAULT 0)"),
   ]);
+  try { await db.prepare("ALTER TABLE players ADD COLUMN flagged INTEGER DEFAULT 0").run(); } catch (e) { /* 已有欄位 */ }
   tablesReady = true;
 }
 async function readBody(req) {
@@ -58,6 +61,76 @@ async function readBody(req) {
   return text ? JSON.parse(text) : {};
 }
 function validPersonal(p) { return typeof p === "string" && p.length >= 6 && p.length <= 64; }
+
+/* ===== 智慧伺服器（R-Core 管理員版，Zhang 2026-12-23 有 C 雲後拍板）=====
+   監控排行榜異常（跳級/攻擊暴衝/擊殺速率異常→記錄+標記，標記者不上排行榜但能玩）、
+   每日世界事件（依玩家世界線分佈與日期種子生成，經驗倍率小幅浮動）、
+   自我修復（清舊聊天/過期事件/陳舊影子，每小時自動跑一次，cron 觸發也可）、
+   管理員 API（X-Admin-Key 對 env.ADMIN_KEY，Zhang 在 Cloudflare 設定→變數新增密鑰 ADMIN_KEY）。 */
+function taipeiDay(now) { return new Date(now + 8 * 3600000).toISOString().slice(0, 10); }
+function seedOf(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+const EVENT_POOL = [
+  { kind: "harvest", title: "🌾 豐收慶典", detail: "村民辦豐收慶典，今日揮刀經驗 +10%", exp_mul: 1.10 },
+  { kind: "invasion", title: "⚔️ 怪物入侵", detail: "怪物族群躁動入侵，今日揮刀經驗 +15%，王也更兇", exp_mul: 1.15 },
+  { kind: "caravan", title: "🐫 商隊到訪", detail: "影子商隊到訪諸天中樞，今日揮刀經驗 +5%", exp_mul: 1.05 },
+  { kind: "plague", title: "🤒 瘟疫陰影", detail: "村莊染上瘟疫陰影，今日揮刀經驗 -5%，村民表情凝重", exp_mul: 0.95 },
+  { kind: "rift", title: "🌌 裂隙波動", detail: "裂隙波動，屬性怪遷入，今日揮刀經驗 +12%", exp_mul: 1.12 },
+  { kind: "calm", title: "🍃 風平浪靜", detail: "世界平穩演化，今日無特殊加成", exp_mul: 1.0 },
+];
+async function metaGet(db, k) { const r = await db.prepare("SELECT v FROM meta WHERE k=?").bind(k).first(); return r ? r.v : null; }
+async function metaSet(db, k, v) { await db.prepare("INSERT INTO meta (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, String(v)).run(); }
+async function activeEvent(db, now) {
+  return await db.prepare("SELECT id,kind,title,detail,exp_mul,created_at,expires_at FROM events WHERE expires_at>? ORDER BY id DESC LIMIT 1").bind(now).first();
+}
+async function ensureDailyEvent(db, now) {
+  const day = taipeiDay(now);
+  if (await metaGet(db, "last_event_day") === day) return await activeEvent(db, now);
+  const dist = await db.prepare("SELECT worldline, COUNT(*) c FROM players GROUP BY worldline ORDER BY c DESC").all();
+  const top = dist.results && dist.results[0] ? dist.results[0].worldline : "";
+  let ev;
+  if (top === "裂隙" || top === "災厄") ev = EVENT_POOL[1];
+  else if (top === "光") ev = EVENT_POOL[0];
+  else ev = EVENT_POOL[seedOf(day) % EVENT_POOL.length];
+  const expires = now + 86400000;
+  await db.prepare("INSERT INTO events (kind,title,detail,exp_mul,created_at,expires_at) VALUES (?,?,?,?,?,?)")
+    .bind(ev.kind, ev.title, ev.detail, ev.exp_mul, now, expires).run();
+  await metaSet(db, "last_event_day", day);
+  return await activeEvent(db, now);
+}
+async function selfRepair(db, now, force) {
+  const last = Number(await metaGet(db, "last_repair") || 0);
+  if (!force && now - last < 3600000) return { skipped: true, last_repair: last };
+  const report = { at: now };
+  const run = async (key, sql, binds) => { try { const r = await db.prepare(sql).bind(...(binds || [])).run(); report[key] = (r.meta && r.meta.changes) || 0; } catch (e) { report[key] = "err"; } };
+  await run("chat_trimmed", "DELETE FROM chat WHERE id NOT IN (SELECT id FROM chat ORDER BY id DESC LIMIT 2000)");
+  await run("events_expired", "DELETE FROM events WHERE expires_at<?", [now - 86400000]);
+  await run("anomalies_old", "DELETE FROM anomalies WHERE resolved=1 AND created_at<?", [now - 30 * 86400000]);
+  await run("shadows_stale", "DELETE FROM shadows WHERE updated_at<?", [now - 90 * 86400000]);
+  await run("players_invalid", "DELETE FROM players WHERE lv IS NULL OR lv<1 OR lv>100");
+  await metaSet(db, "last_repair", now);
+  await metaSet(db, "last_repair_report", JSON.stringify(report));
+  return report;
+}
+async function recordAnomaly(db, pid, name, kind, detail, now) {
+  await db.prepare("INSERT INTO anomalies (pid,name,kind,detail,created_at) VALUES (?,?,?,?,?)")
+    .bind(pid, name, kind, detail, now).run();
+}
+function adminAuthed(req, env) {
+  if (!env.ADMIN_KEY) return "not_set";
+  return req.headers.get("x-admin-key") === env.ADMIN_KEY ? true : false;
+}
+async function serverStats(db, now) {
+  const agg = await db.prepare("SELECT COUNT(*) players, COALESCE(AVG(lv),0) avg_lv, COALESCE(MAX(lv),0) max_lv FROM players").first();
+  const dist = await db.prepare("SELECT worldline, COUNT(*) c FROM players GROUP BY worldline").all();
+  const an = await db.prepare("SELECT COUNT(*) c FROM anomalies WHERE resolved=0").first();
+  const flagged = await db.prepare("SELECT COUNT(*) c FROM players WHERE COALESCE(flagged,0)=1").first();
+  return {
+    players: agg.players, avg_lv: Math.round(agg.avg_lv * 10) / 10, max_lv: agg.max_lv,
+    worldlines: Object.fromEntries((dist.results || []).map(r => [r.worldline || "未知", r.c])),
+    anomalies_unresolved: an.c, flagged_players: flagged.c,
+    last_repair: Number(await metaGet(db, "last_repair") || 0) || null,
+  };
+}
 
 export default {
   async fetch(req, env) {
@@ -68,6 +141,8 @@ export default {
     try {
       await ensureTables(env.DB);
       const db = env.DB, now = Date.now();
+      await ensureDailyEvent(db, now);      /* 智慧伺服器：每日世界事件自動生成 */
+      await selfRepair(db, now, false);     /* 自我修復：每小時自動跑一次 */
 
       if (path === "/" || path === "/api/health") {
         return json(Object.assign({ ok: true, service: "zhutian-api", game: "我的諸天演化世界" }, worldInfo(now)));
@@ -80,7 +155,7 @@ export default {
       if (path === "/api/leaderboard" && req.method === "GET") {
         const limit = clampNum(url.searchParams.get("limit") || 50, 1, 100);
         const { results } = await db.prepare(
-          "SELECT name, lv, atk, kills, coins, worldline, updated_at FROM players ORDER BY lv DESC, atk DESC LIMIT ?"
+          "SELECT name, lv, atk, kills, coins, worldline, updated_at FROM players WHERE COALESCE(flagged,0)=0 ORDER BY lv DESC, atk DESC LIMIT ?"
         ).bind(limit).all();
         return json({ ok: true, list: results || [] });
       }
@@ -88,14 +163,26 @@ export default {
         const b = await readBody(req);
         if (!validPersonal(b.personal)) return json({ ok: false, error: "bad_personal" }, 400);
         const pid = await pidOf(b.personal);
+        /* 智慧伺服器異常監控：攻擊上限依等級夾制、跳級/暴衝記錄並標記（不上榜、能玩，管理員可解除） */
+        let lvIn = Math.round(clampNum(b.lv, 1, 100));
+        let atkCap = 300 + lvIn * 45, atkIn = clampNum(b.atk, 0, 100000), killsIn = Math.round(clampNum(b.kills, 0, 100000000));
+        let nameIn = cleanText(b.name, 32) || "諸天旅人", flag = 0;
+        const prev = await db.prepare("SELECT lv,atk,kills,updated_at,flagged FROM players WHERE pid=?").bind(pid).first();
+        if (atkIn > atkCap) { await recordAnomaly(db, pid, nameIn, "atk_over_cap", "Lv" + lvIn + " 攻擊 " + Math.round(atkIn) + " 超過合理上限 " + atkCap + "，已夾制", now); atkIn = atkCap; }
+        if (prev) {
+          const hrs = Math.max((now - prev.updated_at) / 3600000, 0.01);
+          if (lvIn - prev.lv > 8 && hrs < 1) { await recordAnomaly(db, pid, nameIn, "lv_jump", prev.lv + "→" + lvIn + " 級/" + hrs.toFixed(2) + "小時", now); flag = 1; }
+          if (killsIn - prev.kills > 5000 && (killsIn - prev.kills) / hrs > 30000) { await recordAnomaly(db, pid, nameIn, "kills_rate", "擊殺 +" + (killsIn - prev.kills) + "/" + hrs.toFixed(2) + "小時", now); flag = 1; }
+          if (atkIn > prev.atk * 4 + 300 && hrs < 1) { await recordAnomaly(db, pid, nameIn, "atk_jump", Math.round(prev.atk) + "→" + Math.round(atkIn), now); flag = 1; }
+          if (prev.flagged) flag = 1; /* 已標記維持到管理員解除 */
+        }
         await db.prepare(
-          "INSERT INTO players (pid,name,lv,atk,kills,coins,worldline,updated_at) VALUES (?,?,?,?,?,?,?,?) " +
-          "ON CONFLICT(pid) DO UPDATE SET name=excluded.name, lv=excluded.lv, atk=excluded.atk, kills=excluded.kills, coins=excluded.coins, worldline=excluded.worldline, updated_at=excluded.updated_at"
-        ).bind(pid, cleanText(b.name, 32) || "諸天旅人",
-          Math.round(clampNum(b.lv, 1, 100)), clampNum(b.atk, 0, 100000),
-          Math.round(clampNum(b.kills, 0, 100000000)), Math.round(clampNum(b.coins, 0, 1000000000)),
-          cleanText(b.worldline, 8), now).run();
-        return json({ ok: true });
+          "INSERT INTO players (pid,name,lv,atk,kills,coins,worldline,updated_at,flagged) VALUES (?,?,?,?,?,?,?,?,?) " +
+          "ON CONFLICT(pid) DO UPDATE SET name=excluded.name, lv=excluded.lv, atk=excluded.atk, kills=excluded.kills, coins=excluded.coins, worldline=excluded.worldline, updated_at=excluded.updated_at, flagged=excluded.flagged"
+        ).bind(pid, nameIn, lvIn, atkIn, killsIn,
+          Math.round(clampNum(b.coins, 0, 1000000000)),
+          cleanText(b.worldline, 8), now, flag).run();
+        return json({ ok: true, flagged: !!flag });
       }
 
       /* ===== 世界聊天 ===== */
@@ -167,10 +254,64 @@ export default {
         return json({ ok: true });
       }
 
+      /* ===== 智慧伺服器：公開狀態 / 世界事件 ===== */
+      if (path === "/api/server" && req.method === "GET") {
+        return json(Object.assign({ ok: true, service: "zhutian-api", smart: true }, worldInfo(now),
+          await serverStats(db, now), { event: await activeEvent(db, now) }));
+      }
+      if (path === "/api/events" && req.method === "GET") {
+        return json({ ok: true, event: await activeEvent(db, now) });
+      }
+      /* ===== 管理員 API（X-Admin-Key；未設 ADMIN_KEY 回提示，不開放） ===== */
+      if (path.startsWith("/api/admin/")) {
+        const auth = adminAuthed(req, env);
+        if (auth === "not_set") return json({ ok: false, error: "admin_key_not_set", hint: "Cloudflare → zhutian-api → 設定 → 變數和密鑰 → 新增密鑰 ADMIN_KEY（自己取一組，不要貼聊天）" }, 503);
+        if (!auth) return json({ ok: false, error: "admin_unauthorized" }, 401);
+        if (path === "/api/admin/status" && req.method === "GET") {
+          const an = await db.prepare("SELECT id,name,kind,detail,created_at FROM anomalies WHERE resolved=0 ORDER BY id DESC LIMIT 50").all();
+          const fl = await db.prepare("SELECT name,lv,atk,kills,worldline,updated_at FROM players WHERE COALESCE(flagged,0)=1").all();
+          return json(Object.assign({ ok: true }, await serverStats(db, now),
+            { event: await activeEvent(db, now), anomalies: an.results || [], flagged: fl.results || [],
+              last_repair_report: JSON.parse(await metaGet(db, "last_repair_report") || "null") }));
+        }
+        if (path === "/api/admin/action" && req.method === "POST") {
+          const b = await readBody(req);
+          if (b.action === "repair_now") return json({ ok: true, repair: await selfRepair(db, now, true) });
+          if (b.action === "announce") {
+            const title = cleanText(b.title, 40) || "📣 世界公告", detail = cleanText(b.detail, 120);
+            const expMul = clampNum(b.exp_mul == null ? 1 : b.exp_mul, 0.5, 2);
+            await db.prepare("INSERT INTO events (kind,title,detail,exp_mul,created_at,expires_at) VALUES (?,?,?,?,?,?)")
+              .bind("announce", title, detail, expMul, now, now + clampNum(b.hours || 24, 1, 168) * 3600000).run();
+            return json({ ok: true, event: await activeEvent(db, now) });
+          }
+          if (b.action === "unflag" || b.action === "flag") {
+            const nm = cleanText(b.name, 32);
+            const r = await db.prepare("UPDATE players SET flagged=? WHERE name=?").bind(b.action === "flag" ? 1 : 0, nm).run();
+            if (b.action === "unflag") await db.prepare("UPDATE anomalies SET resolved=1 WHERE name=?").bind(nm).run();
+            return json({ ok: true, changed: (r.meta && r.meta.changes) || 0 });
+          }
+          if (b.action === "clear_chat") {
+            const r = await db.prepare("DELETE FROM chat").run();
+            return json({ ok: true, changed: (r.meta && r.meta.changes) || 0 });
+          }
+          return json({ ok: false, error: "unknown_action", actions: ["repair_now", "announce", "unflag", "flag", "clear_chat"] }, 400);
+        }
+        return json({ ok: false, error: "not_found", path }, 404);
+      }
+
       return json({ ok: false, error: "not_found", path }, 404);
     } catch (e) {
       return json({ ok: false, error: String(e && e.message || e) }, 500);
     }
+  },
+  /* Cron 觸發（Cloudflare 設定→觸發事件→Cron，例 0 * * * * 每小時）：生成事件＋自我修復。
+     沒設 cron 也沒關係，fetch 時會自動節流執行同樣工作。 */
+  async scheduled(event, env, ctx) {
+    if (!env.DB) return;
+    await ensureTables(env.DB);
+    const now = Date.now();
+    await ensureDailyEvent(env.DB, now);
+    await selfRepair(env.DB, now, true);
   },
 };
 function safeParse(t) { try { return JSON.parse(t || "{}"); } catch (e) { return {}; } }

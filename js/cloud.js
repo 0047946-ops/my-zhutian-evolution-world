@@ -4,14 +4,17 @@
    Worker 還沒貼程式（Hello World）或 D1 沒綁好時也一樣，不擋遊戲。
    個人碼是雲存檔鑰匙，只送給自己的 Worker；排行榜/聊天/影子顯示創角名字（有稱號帶稱號，不露個人碼）。 */
 const CLOUD_API="https://zhutian-api.0047946.workers.dev";
-let cloudState={online:false,worldLevel:null,ageDays:null,lastChatId:0,ownChatIds:{},lastSync:0,syncTimer:null,leaderboard:[],shadows:[],checked:false};
+let cloudState={online:false,worldLevel:null,ageDays:null,lastChatId:0,ownChatIds:{},lastSync:0,syncTimer:null,leaderboard:[],shadows:[],checked:false,event:null,server:null};
+/* 智慧伺服器世界事件經驗倍率（揮刀經驗吃；連不上=1） */
+function eventExpMul(){return cloudState.online&&cloudState.event?clamp(cloudState.event.exp_mul||1,.5,2):1}
 function cloudName(){if(!S)return "諸天旅人";
  if(!cleanHeroName(S.name))return "諸天旅人·"+String(S.personal||"").slice(-4); /* 舊存檔未取名：末4碼區分，人物頁取名後改顯示名字 */
  let t=(typeof heroTitle==="function"&&heroTitle())||"";return (t?"【"+t+"】":"")+heroName()}
 function cloudEsc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function cloudFetch(path,opt){opt=opt||{};let ctl=(typeof AbortController!=="undefined")?new AbortController():null;
  let timer=ctl?setTimeout(()=>ctl.abort(),4500):null;
- return fetch(CLOUD_API+path,Object.assign({headers:{"Content-Type":"application/json"}},opt,ctl?{signal:ctl.signal}:{}))
+ let headers=Object.assign({"Content-Type":"application/json"},opt.headers||{});
+ return fetch(CLOUD_API+path,Object.assign({},opt,{headers},ctl?{signal:ctl.signal}:{}))
   .then(r=>{if(timer)clearTimeout(timer);return r.json().then(j=>{if(!r.ok||!j||j.ok===false)throw new Error((j&&j.error)||("http_"+r.status));return j})})
   .catch(e=>{if(timer)clearTimeout(timer);throw e})}
 function cloudSetOnline(on,why){let was=cloudState.online;cloudState.online=!!on;cloudState.checked=true;
@@ -26,6 +29,12 @@ function cloudRenderStatus(){let el=typeof document!=="undefined"&&document.getE
  if(lb)lb.innerHTML=cloudState.leaderboard.length?cloudState.leaderboard.slice(0,20).map((p,i)=>
    `<div class="listrow"><span>${i+1}. <b>${cloudEsc(p.name)}</b> <span class="small">${cloudEsc(p.worldline||"")}之線</span></span><span>Lv${p.lv} · 攻擊 ${Math.round(p.atk)} · 擊殺 ${p.kills}</span></div>`).join("")
   :'<div class="small">'+(cloudState.online?"尚無排行榜資料，同步一次就上榜。":"後端連上後這裡顯示真排行榜。")+"</div>";
+ let sv=document.getElementById("cloudServer");
+ if(sv){let e=cloudState.event,s=cloudState.server;
+  sv.innerHTML=cloudState.online
+   ?(e?`🌍 <b>世界事件：${cloudEsc(e.title)}</b> ${cloudEsc(e.detail||"")}（揮刀經驗×${(e.exp_mul||1).toFixed(2)}）<br>`:"")
+    +(s?`🧠 智慧伺服器：玩家 ${s.players} 人 · 平均 Lv${s.avg_lv} · 最高 Lv${s.max_lv} · 世界線分佈 ${Object.entries(s.worldlines||{}).map(([k,v])=>cloudEsc(k)+"×"+v).join("、")||"—"} · 未處理異常 ${s.anomalies_unresolved} · 標記 ${s.flagged_players} · 上次自我修復 ${s.last_repair?new Date(s.last_repair).toLocaleString():"—"}`:"🧠 智慧伺服器狀態載入中…")
+   :"🧠 智慧伺服器（異常監控／世界事件／自我修復）待後端連線後生效；本地模式照常玩。"}
  let sh=document.getElementById("cloudShadows");
  if(sh)sh.innerHTML=cloudState.shadows.length?cloudState.shadows.slice(0,12).map(p=>
    `<div class="listrow"><span>👤 <b>${cloudEsc(p.name)}</b> <span class="small">${cloudEsc(p.worldline||"")}之線影子</span></span><span>Lv${p.lv} · 攻擊 ${Math.round(p.atk)} · 防禦 ${Math.round(p.def||0)}</span></div>`).join("")
@@ -33,9 +42,34 @@ function cloudRenderStatus(){let el=typeof document!=="undefined"&&document.getE
 /* 世界等級：伺服器為準，連不上退回 core.js 開服日推算 */
 let _localWorldLevel=worldLevel;
 worldLevel=function(now){return cloudState.online&&cloudState.worldLevel?cloudState.worldLevel:_localWorldLevel(now)};
-function cloudCheckWorld(){return cloudFetch("/api/world").then(j=>{
-  cloudState.worldLevel=j.worldLevel;cloudState.ageDays=j.ageDays;cloudSetOnline(true);return j})
- .catch(()=>{cloudSetOnline(false);return null})}
+function cloudCheckWorld(){return cloudFetch("/api/server").then(j=>{
+  cloudState.worldLevel=j.worldLevel;cloudState.ageDays=j.ageDays;cloudState.server=j;cloudState.event=j.event||null;
+  cloudSetOnline(true);
+  if(j.event){let seen=null;try{seen=localStorage.getItem("zhutian-event-seen")}catch(e){}
+   if(String(j.event.id)!==seen){try{localStorage.setItem("zhutian-event-seen",String(j.event.id))}catch(e){}
+    if(S)log("🌍 世界事件："+j.event.title+"——"+(j.event.detail||"")+"（智慧伺服器生成）")}}
+  cloudRenderStatus();return j})
+ .catch(()=>cloudFetch("/api/world").then(j=>{cloudState.worldLevel=j.worldLevel;cloudState.ageDays=j.ageDays;cloudSetOnline(true);return j})
+  .catch(()=>{cloudSetOnline(false);return null}))}
+/* 管理員（Zhang/Muse 協助管理）：金鑰只放記憶體不存檔，對 Worker env.ADMIN_KEY */
+function cloudAdmin(action){let keyEl=document.getElementById("adminKey"),out=document.getElementById("adminOut");
+ let key=keyEl?keyEl.value.trim():"";if(!key){toast("🔑 先輸入管理員金鑰（Cloudflare 密鑰 ADMIN_KEY）");return}
+ let show=j=>{if(out)out.textContent=JSON.stringify(j,null,1).slice(0,3000);toast("🧠 管理員操作完成")};
+ let fail=e=>{if(out)out.textContent="失敗："+(e&&e.message==="admin_key_not_set"?"尚未在 Cloudflare 設定 ADMIN_KEY 密鑰（zhutian-api→設定→變數和密鑰→新增密鑰）":e&&e.message==="admin_unauthorized"?"金鑰不符":"後端未連線");toast("🧠 管理員操作失敗")};
+ if(action==="status")cloudFetch("/api/admin/status",{headers:{"X-Admin-Key":key}}).then(show).catch(fail);
+ else{let body={action};
+  if(action==="announce"){body.title=(document.getElementById("adminAnnTitle")||{}).value||"📣 世界公告";body.detail=(document.getElementById("adminAnnDetail")||{}).value||"";body.exp_mul=parseFloat((document.getElementById("adminAnnMul")||{}).value)||1}
+  if(action==="unflag"||action==="flag")body.name=(document.getElementById("adminFlagName")||{}).value||"";
+  cloudFetch("/api/admin/action",{method:"POST",headers:{"X-Admin-Key":key},body:JSON.stringify(body)}).then(j=>{show(j);cloudCheckWorld()}).catch(fail)}}
+/* 備份個人碼還原：換手機/清快取後輸入備份的個人碼，下載雲存檔接回進度 */
+function cloudRestoreByCode(){let el=document.getElementById("restoreCode"),code=el?el.value.trim():"";
+ if(!code){toast("🔑 先貼上備份的個人碼");return}
+ cloudFetch("/api/save?personal="+encodeURIComponent(code)).then(j=>{
+  if(!j.data||j.data.personal!==code){toast("雲存檔個人碼不符");return}
+  if(j.sig!==sign(j.data)){toast("雲存檔簽章不符，已擋下");return}
+  S=normalizeSave(j.data);pendingOffline=true;monsters=[];spawn();save();cloudSetOnline(true);
+  log("🔑 已用備份個人碼還原雲存檔（"+heroName()+" Lv"+S.lv+"）");toast("🔑 還原成功 Lv"+S.lv);render();
+ }).catch(e=>toast(e&&e.message==="not_found"?"雲端找不到這個個人碼的存檔（要先在原裝置同步過雲端）":"☁️ 後端未連線"))}
 function cloudPayload(){return {personal:S.personal,name:cloudName(),heroName:cleanHeroName(S.name),lv:S.lv,atk:Math.round(atk()*10)/10,
  kills:S.kills,coins:S.coins,worldline:worldline()}}
 function cloudSyncNow(manual){if(!S)return Promise.resolve(false);

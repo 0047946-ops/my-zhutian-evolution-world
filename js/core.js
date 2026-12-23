@@ -14,7 +14,21 @@ const HERO_MAX_SPEED=4.4; /* 等角座標單位/秒，螢幕約 150px/s */
    走路幀依實際移動播放、走近到攻擊距離才出手；殺完自動走向下一隻。
    手動搖桿/鍵盤/點地圖永遠優先，放開後恢復自動巡邏。村莊無怪，緩步散步。 */
 const AUTO_SEEK_SPEED=3.0,AUTO_STOP_DIST=1.15,MELEE_RANGE=1.55,RANGED_RANGE=2.7;
-let heroTarget=null,strollTarget=null,strollPauseUntil=0;
+/* 手動攻擊判定放寬（Zhang 2026-12-23 回報：手動靠近怪物按攻擊有時有有時沒有）：
+   根源是 heroTargetMonster 黏住舊目標——身邊有怪、鎖定的卻是遠處那隻，
+   距離判定不過就只寫一行日誌，看起來像沒反應。手動改為每次鎖定最近的怪、
+   範圍比自動寬（近戰1.55→2.35、遠程2.7→3.5，再加怪體型/王加成），
+   太遠時自動追近鎖定的怪並跳提示，不再默默沒反應。 */
+const MANUAL_MELEE_RANGE=2.35,MANUAL_RANGED_RANGE=3.5,MANUAL_ATK_CD=420,MANUAL_SKILL_CD=650;
+let heroTarget=null,strollTarget=null,strollPauseUntil=0,manualChase=null;
+function manualRangeFor(m,skill){let base=skill?((skill==="重矢"||skill==="能量球"||(typeof parseElemSkill==="function"&&parseElemSkill(skill)))?MANUAL_RANGED_RANGE:MANUAL_MELEE_RANGE):MANUAL_MELEE_RANGE;
+ return base+Math.max(0,((m&&m.scale)||1)-1)*.5+(m&&m.isBoss?.45:0)}
+function nearestMonster(){let best=null,bd=1e9;monsters.forEach(m=>{if(m.hp<=0)return;let d=heroDistTo(m);if(d<bd){bd=d;best=m}});return best}
+function manualTargetMonster(skill){ /* 手動鎖定：範圍內最近的怪優先（王在範圍內優先王）；範圍內沒有就鎖最近的怪供追近 */
+ let inRange=monsters.filter(m=>m.hp>0&&heroDistTo(m)<=manualRangeFor(m,skill));
+ let boss=inRange.find(m=>m.isBoss);
+ let m=boss||inRange.sort((a,b)=>heroDistTo(a)-heroDistTo(b))[0]||nearestMonster();
+ if(m)heroTarget=m;return m}
 function heroTargetMonster(){
  let boss=monsters.find(m=>m.isBoss&&m.hp>0);if(boss){heroTarget=boss;return boss} /* 王戰優先鎖定王 */
  if(heroTarget&&monsters.includes(heroTarget)&&heroTarget.hp>0)return heroTarget;
@@ -23,7 +37,7 @@ function heroTargetMonster(){
  return heroTarget}
 function heroDistTo(m){return m?Math.hypot(m.x-heroPos.x,m.y-heroPos.y):1e9}
 function skillRange(skill){return (skill==="重矢"||skill==="能量球"||(typeof parseElemSkill==="function"&&parseElemSkill(skill)))?RANGED_RANGE:MELEE_RANGE} /* 屬性系技能遠程施放 */
-function stopHeroMotion(){heroVel.x=0;heroVel.y=0;moveTarget=null;joyVec.active=false;joyVec.x=0;joyVec.y=0;heroTarget=null;strollTarget=null}
+function stopHeroMotion(){heroVel.x=0;heroVel.y=0;moveTarget=null;manualChase=null;joyVec.active=false;joyVec.x=0;joyVec.y=0;heroTarget=null;strollTarget=null}
 function updateMovement(dt,now){
  if(!S)return; /* paused=手動模式（暫停放置）：搖桿/鍵盤/點地圖照常移動、怪物照常巡邏走動，
    只是主角不自動找怪/散步（Zhang 2026-12-23 回報：繼續放置時移動沒反應、怪物沒走動） */
@@ -38,12 +52,17 @@ function updateMovement(dt,now){
    let m=Math.min(1,(mag-.08)/.92),curve=m*m*(3-2*m),sp=HERO_MAX_SPEED*(.25+.75*curve);
    let ux=sx/mag,uy=sy/mag;
    desX=(ux+2*uy)/2*sp;desY=(2*uy-ux)/2*sp;
-   moveTarget=null;
- }else if(moveTarget){
+   moveTarget=null;manualChase=null; /* 手動輸入永遠優先，取消追怪 */
+ }else if(moveTarget){manualChase=null;
    let dx=moveTarget.x-heroPos.x,dy=moveTarget.y-heroPos.y,dist=Math.hypot(dx,dy);
    if(dist<.05){moveTarget=null}
    else{let sp=HERO_MAX_SPEED*Math.min(1,dist/.85); /* 接近目標平滑減速，不急停 */
      desX=dx/dist*sp;desY=dy/dist*sp}
+ }else if(manualChase&&manualChase.hp>0&&monsters.includes(manualChase)){
+   /* 手動按攻擊但太遠：追近鎖定的怪（怪巡邏走動也跟得上），進範圍停步面向牠，再按攻擊就打得到 */
+   let dx=manualChase.x-heroPos.x,dy=manualChase.y-heroPos.y,dist=Math.hypot(dx,dy);
+   if(dist<=manualRangeFor(manualChase)*.72){let sdx=dx-dy;if(Math.abs(sdx)>.08)heroAnim.dir=sdx>=0?1:-1;heroAnim.back=(dx+dy)/2<-.35;manualChase=null}
+   else{let sp=HERO_MAX_SPEED*Math.min(1,(dist-1)/1.2+.4);desX=dx/dist*sp;desY=dy/dist*sp}
  }else if(!paused&&currentPlace()==="village"){
    /* 村莊散步巡邏：走到一點停一下再換下一點，不再站著不動 */
    let tNow=now||Date.now();

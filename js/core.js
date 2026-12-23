@@ -21,7 +21,7 @@ const AUTO_SEEK_SPEED=3.0,AUTO_STOP_DIST=1.15,MELEE_RANGE=1.55,RANGED_RANGE=2.7;
    太遠時自動追近鎖定的怪並跳提示，不再默默沒反應。 */
 const MANUAL_MELEE_RANGE=2.35,MANUAL_RANGED_RANGE=3.5,MANUAL_ATK_CD=420,MANUAL_SKILL_CD=650;
 let heroTarget=null,strollTarget=null,strollPauseUntil=0,manualChase=null;
-function manualRangeFor(m,skill){let base=skill?((skill==="重矢"||skill==="能量球"||(typeof parseElemSkill==="function"&&parseElemSkill(skill)))?MANUAL_RANGED_RANGE:MANUAL_MELEE_RANGE):MANUAL_MELEE_RANGE;
+function manualRangeFor(m,skill){let base=skill?((skill==="重矢"||skill==="能量球"||(typeof parseElemSkill==="function"&&parseElemSkill(skill))||(typeof awakenNodeOf==="function"&&awakenNodeOf(skill)))?MANUAL_RANGED_RANGE:MANUAL_MELEE_RANGE):MANUAL_MELEE_RANGE;
  return base+Math.max(0,((m&&m.scale)||1)-1)*.5+(m&&m.isBoss?.45:0)}
 function nearestMonster(){let best=null,bd=1e9;monsters.forEach(m=>{if(m.hp<=0)return;let d=heroDistTo(m);if(d<bd){bd=d;best=m}});return best}
 function manualTargetMonster(skill){ /* 手動鎖定：範圍內最近的怪優先（王在範圍內優先王）；範圍內沒有就鎖最近的怪供追近 */
@@ -36,7 +36,7 @@ function heroTargetMonster(){
  monsters.forEach(m=>{if(m.hp<=0)return;let d=Math.hypot(m.x-heroPos.x,m.y-heroPos.y);if(d<best){best=d;heroTarget=m}});
  return heroTarget}
 function heroDistTo(m){return m?Math.hypot(m.x-heroPos.x,m.y-heroPos.y):1e9}
-function skillRange(skill){return (skill==="重矢"||skill==="能量球"||(typeof parseElemSkill==="function"&&parseElemSkill(skill)))?RANGED_RANGE:MELEE_RANGE} /* 屬性系技能遠程施放 */
+function skillRange(skill){return (skill==="重矢"||skill==="能量球"||(typeof parseElemSkill==="function"&&parseElemSkill(skill))||(typeof awakenNodeOf==="function"&&awakenNodeOf(skill)))?RANGED_RANGE:MELEE_RANGE} /* 屬性系技能遠程施放 */
 function stopHeroMotion(){heroVel.x=0;heroVel.y=0;moveTarget=null;manualChase=null;joyVec.active=false;joyVec.x=0;joyVec.y=0;heroTarget=null;strollTarget=null}
 function updateMovement(dt,now){
  if(!S)return; /* paused=手動模式（暫停放置）：搖桿/鍵盤/點地圖照常移動、怪物照常巡邏走動，
@@ -149,7 +149,7 @@ function fresh(bl){let st=bl?blind():Array(6).fill(10),mh=100+Math.round((st[1]-
 skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},skillOn:{},learn:{},learnTier:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipAwaken:{weapon:0,armor:0,shield:0,acc:0},evoPressure:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
 bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:Object.fromEntries(PRESET_WORLDS.map(w=>[w.special,0])),collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}},
 corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",bossCycle:{weekKey:"",monthKey:"",yearKey:"",weekDone:"",monthDone:"",yearDone:"",weekDoneDate:"",monthDoneDate:"",yearDoneDate:"",weekLadder:0,monthLadder:0,yearLadder:0},bossTierStats:{week:{wins:0,losses:0},month:{wins:0,losses:0},year:{wins:0,losses:0}},mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
-rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},worldId:"star",selectedWorldId:"star",worldRep:{star:0},worldRepQuest:{},inWorld:false,atVillage:true,mapVersion:2,auto:{healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞村莊。點「地圖選單」去練功地圖打怪，或用村莊傳送門前往基本屬性預設世界（金木水火土日月黑闇暗光）與星砂玄幻界。"],chronicle:[]}}
+rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},worldId:"star",selectedWorldId:"star",worldRep:{star:0},worldRepQuest:{},inWorld:false,atVillage:true,mapVersion:2,auto:{healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,createdAt:Date.now(),awakenNodes:[],last:Date.now(),log:["歡迎來到諸天中樞村莊。點「地圖選單」去練功地圖打怪，或用村莊傳送門前往基本屬性預設世界（金木水火土日月黑闇暗光）與星砂玄幻界。"],chronicle:[]}}
 /* 三地點（Zhang：傳送諸天中樞應該是村莊，不是炎塔）：
    village=諸天中樞村莊（房屋村民廣場）／training=練功地圖（野外洞穴塔）／world=星砂玄幻界。
    傳送門只在村莊↔星砂之間；練功圖要先回村莊。 */
@@ -170,7 +170,7 @@ out.auto=Object.assign({healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:
 out.equipAwaken=(data.equipAwaken&&typeof data.equipAwaken==="object")?{weapon:clamp(+data.equipAwaken.weapon||0,0,99),armor:clamp(+data.equipAwaken.armor||0,0,99),shield:clamp(+data.equipAwaken.shield||0,0,99),acc:clamp(+data.equipAwaken.acc||0,0,99)}:{weapon:equipStage(out.equip.weapon),armor:equipStage(out.equip.armor),shield:equipStage(out.equip.shield),acc:equipStage(out.equip.acc)}; /* 舊存檔無覺醒欄位：已達里程碑直接保留進階名稱與加成，不補跳慶祝 */
 out.skillOn=(data.skillOn&&typeof data.skillOn==="object")?Object.assign({},data.skillOn):{}; /* 舊存檔無勾選欄位：全部預設打勾可釋放 */
 out.learn=(data.learn&&typeof data.learn==="object")?Object.assign({},data.learn):{};out.learnTier=(data.learnTier&&typeof data.learnTier==="object")?Object.assign({},data.learnTier):{};out.skills=Object.assign({"重擊":0,"重矢":0,"能量球":0,"盾擊":0},data.skills); /* 舊存檔無中/高階學習欄位自動補，初階進度與已學技能原樣保留 */
-out.behavior=Array.isArray(data.behavior)?[0,1,2,3,4,5].map(i=>Math.max(0,+data.behavior[i]||0)):[0,0,0,0,0,0];out.debuffUntil=+data.debuffUntil||0;out.maxhp=maxHpFor(out);out.hp=clamp(+out.hp||out.maxhp,1,out.maxhp);out.shieldVal=clamp(+out.shieldVal||0,0,Math.round(out.maxhp*.25+((out.stats[3]||10)+(out.behavior[3]||0))*2+equipBonus(out.equip.shield,3)));out.evoPressure=clamp(+out.evoPressure||0,0,1); /* 舊存檔無反演化壓力欄位，自動補0 */if(!out.fusions)out.fusions=out.fusion?[out.fusion]:[];if(!out.offHist)out.offHist=[];if(!out.sysLog)out.sysLog=[];
+out.createdAt=+data.createdAt||Date.now();out.awakenNodes=Array.isArray(data.awakenNodes)?data.awakenNodes.filter(x=>[50,70,90].includes(x)):[50,70,90].filter(x=>out.lv>=x); /* 舊存檔已達覺醒節點直接保留外觀與新招，不補跳慶祝 */out.behavior=Array.isArray(data.behavior)?[0,1,2,3,4,5].map(i=>Math.max(0,+data.behavior[i]||0)):[0,0,0,0,0,0];out.debuffUntil=+data.debuffUntil||0;out.maxhp=maxHpFor(out);out.hp=clamp(+out.hp||out.maxhp,1,out.maxhp);out.shieldVal=clamp(+out.shieldVal||0,0,Math.round(out.maxhp*.25+((out.stats[3]||10)+(out.behavior[3]||0))*2+equipBonus(out.equip.shield,3)));out.evoPressure=clamp(+out.evoPressure||0,0,1); /* 舊存檔無反演化壓力欄位，自動補0 */if(!out.fusions)out.fusions=out.fusion?[out.fusion]:[];if(!out.offHist)out.offHist=[];if(!out.sysLog)out.sysLog=[];
 if(data.mapVersion!==2){out.map=[0,3,6][data.map]||0;out.mapVersion=2;out.mapElem=MAPS[out.map].elem}
 if(!MAPS[out.map])out.map=0;
 if(data.atVillage===undefined)out.atVillage=false; /* 舊存檔維持原本練功地圖，不擅自把掛機中的人拉回村莊 */
@@ -338,6 +338,30 @@ let ymd=now.getFullYear()+"-"+md;return LUNAR_HOLIDAYS[ymd]||FIXED_HOLIDAYS[md]|
 function calendarExpMul(now){now=now||new Date();return(now.getDay()===0||now.getDay()===6||holidayName(now))?2:1}
 function calendarExpText(now){now=now||new Date();let h=holidayName(now);
 return h?"🎉 "+h+"經驗×2":(now.getDay()===0||now.getDay()===6)?"🎉 週休二日經驗×2":""}
+/* 動態追趕機制・世界等級（Zhang 拍板）：開服日2026-12-22起世界等級每日+1（30起、上限90），
+   落後世界等級的玩家經驗加成：差距20級以上+100%、差距10級+50%、差距5級+25%（線性），
+   晚加入也能追大部隊；已達/超過世界等級無加成，不獎勵領先者再拉開。純前端以開服日推算，
+   後端接上後改由伺服器世界等級為準（後端監控管理員暫停，等Zhang註冊C雲）。 */
+const WORLD_OPEN_AT=new Date(2026,11,22).getTime();
+function worldAgeDays(now){return Math.max(0,Math.floor(((now?now.getTime():Date.now())-WORLD_OPEN_AT)/86400000))}
+function worldLevel(now){return clamp(30+worldAgeDays(now),30,90)}
+function catchUpMul(lv,now){lv=lv==null?(S?S.lv:1):lv;let gap=worldLevel(now)-lv;return gap<=0?1:1+clamp(gap/20,0,1)}
+function catchUpText(){let m=catchUpMul();return "🌐 世界等級 Lv"+worldLevel()+"（開服第"+(worldAgeDays()+1)+"天）"+(m>1?" · 追趕經驗+"+Math.round((m-1)*100)+"%":" · 已跟上大部隊")}
+/* 覺醒節點（Zhang 拍板，不叫轉職、守無職業）：50一覺/70二覺/90三覺，外觀光環逐階升級＋解鎖新大招；
+   新招進自動輪替（取最高已解鎖且已勾選者）與技能選單/技能頁，勾選規則同其他技能。 */
+const AWAKEN_NODES=[
+{lv:50,name:"一覺·破界",skill:"破界斬",icon:"🌟",color:"#facc15",mul:2.60,mix:{phys:.35,mag:.20,elem:.45},desc:"50級覺醒：金色破界光環＋新招破界斬（傷害×2.60）"},
+{lv:70,name:"二覺·共鳴",skill:"世界共鳴",icon:"💫",color:"#38bdf8",mul:3.10,mix:{phys:.25,mag:.30,elem:.45},desc:"70級覺醒：藍色世界共鳴光環＋新招世界共鳴（傷害×3.10）"},
+{lv:90,name:"三覺·演化",skill:"演化終焉",icon:"🌌",color:"#e879f9",mul:3.70,mix:{phys:.20,mag:.30,elem:.50},desc:"90級覺醒：紫色演化光環＋新招演化終焉（傷害×3.70）"}];
+function awakenNodeOf(skill){return AWAKEN_NODES.find(n=>n.skill===skill)||null}
+function awakenStage(lv){lv=lv==null?(S?S.lv:1):lv;return AWAKEN_NODES.filter(n=>lv>=n.lv).length}
+function awakenNodeText(){let st=awakenStage(),next=AWAKEN_NODES[st];return (st?"🌟 "+AWAKEN_NODES[st-1].name+"（外觀光環＋"+AWAKEN_NODES[st-1].skill+"）":"🌱 未覺醒（50級一覺）")+(next?" · 下一節點 Lv"+next.lv+" "+next.name+"「"+next.skill+"」":" · 三覺完成")}
+function bestAwakenSkill(){let list=AWAKEN_NODES.filter(n=>S&&S.lv>=n.lv&&skillEnabled(n.skill));return list.length?list[list.length-1].skill:null}
+/* 放置型D方案（Zhang 拍板，模擬：放置型一個月50級）：50級前離線全獲取比例1.0（與在線每殺相同）、
+   離線經驗比例1.8（相對在線基礎每殺經驗）；50級後全部回0.5。逐分鐘以預估等級判定，跨50當下切回。 */
+function offlineGainRatio(lv){return (lv==null?(S?S.lv:1):lv)<50?1.0:.5}
+function offlineExpRatio(lv){return (lv==null?(S?S.lv:1):lv)<50?1.8:.5}
+function offlineRatioText(){return S&&S.lv<50?"離線D方案：50級前全獲取×1.0、經驗×1.8（50級後回減半）":"離線所有獲取減半（已過50級）"}
 /* 錨點面板（模擬表）：[等級,Zhang型,全力型]；10級前Zhang型錨、10級後全力型錨 */
 const ANCHOR_PANEL=[[1,34,44],[5,58,80],[10,121,167],[15,173,238],[20,202,278],[24,218,301],[30,280,386],[40,374,516],[50,463,639]];
 function anchorPanel(lv){lv=Math.max(1,lv||1);let idx=lv<10?1:2;
@@ -366,7 +390,7 @@ function pierceText(){let p=pierceParts();return `🗡️破甲穿透 ${Math.rou
 const SKILL_TIERS=[
 {name:"初階",lvMin:1,lvMax:15,need:10,mul:1.35,mix:{phys:.25,mag:.25,elem:.50}},
 {name:"中階",lvMin:16,lvMax:30,need:25,mul:1.70,mix:{phys:.20,mag:.25,elem:.55}},
-{name:"高階",lvMin:31,lvMax:50,need:50,mul:2.15,mix:{phys:.15,mag:.25,elem:.60}}];
+{name:"高階",lvMin:31,lvMax:100,need:50,mul:2.15,mix:{phys:.15,mag:.25,elem:.60}}];
 function skillTierOfMonsterLv(lv){return lv<=15?0:lv<=30?1:2}
 function elemSkillName(elem,tierIdx){return ELEMS[elem]+"系"+SKILL_TIERS[tierIdx].name}
 function parseElemSkill(skill){if(!skill||typeof skill!=="string")return null;
@@ -391,15 +415,15 @@ function bestElemSkillFor(m){let list=learnedElemSkills().filter(s=>skillEnabled
 let weak=s=>!m?0:(s.elem===m.elem?2:s.elem===m.sub?1:0); /* 弱點屬性優先：屬防-10% */
 list.sort((a,b)=>b.tier-a.tier||weak(a)-weak(b)||((S.elem[b.elem]||0)-(S.elem[a.elem]||0)));
 return list[0]}
-function rotationSkills(m){let base=["重擊","重矢","能量球","盾擊"].filter(skillEnabled),best=bestElemSkillFor(m);let rot=best?base.concat(best.name):base;return rot.length?rot:["普通攻擊"]} /* 全部沒打勾：只剩普通攻擊，技能一招不放 */
-function skillMulOf(skill){let p=parseElemSkill(skill);if(p)return SKILL_TIERS[p.tier].mul;return (SKILL_MIX[skill]||{mul:1}).mul}
+function rotationSkills(m){let base=["重擊","重矢","能量球","盾擊"].filter(skillEnabled),best=bestElemSkillFor(m),awk=bestAwakenSkill();let rot=base.concat(best?[best.name]:[]).concat(awk?[awk]:[]);return rot.length?rot:["普通攻擊"]} /* 全部沒打勾：只剩普通攻擊，技能一招不放 */
+function skillMulOf(skill){let p=parseElemSkill(skill);if(p)return SKILL_TIERS[p.tier].mul;let an=awakenNodeOf(skill);if(an)return an.mul;return (SKILL_MIX[skill]||{mul:1}).mul}
 function avgSkillMulFactor(){let rot=rotationSkills(null);if(rot.length<=4)return 1;
 let avg=rot.reduce((a,sk)=>a+skillMulOf(sk),0)/rot.length;return avg/.95} /* 基礎四招平均倍率0.95為基準 */
 /* 一下傷害：物理/魔法/屬性三段組成依技能不同，物防魔防固定值扣段（先扣破甲穿透）、屬性防禦扣屬性段、反演化減傷扣總額 */
 const SKILL_MIX={"普通攻擊":{phys:.55,mag:.25,elem:.20,mul:.85},"重擊":{phys:.70,mag:.10,elem:.20,mul:1.05},"重矢":{phys:.60,mag:.20,elem:.20,mul:1.05},"能量球":{phys:.10,mag:.70,elem:.20,mul:1.0},"盾擊":{phys:.60,mag:.20,elem:.20,mul:.70}};
 function damagePartsVsMonster(m,skill,roll){let es=parseElemSkill(skill);
-let mix=es?SKILL_TIERS[es.tier].mix:(SKILL_MIX[skill]||{phys:.55,mag:.25,elem:.20,mul:1}),a=atk();
-let mul=(es?SKILL_TIERS[es.tier].mul:mix.mul)*(skill==="能量球"?magicMul():skill==="重矢"?1+Math.max(0,effStat(2)-10)*.005:1);
+let an=awakenNodeOf(skill);let mix=es?SKILL_TIERS[es.tier].mix:an?an.mix:(SKILL_MIX[skill]||{phys:.55,mag:.25,elem:.20,mul:1}),a=atk();
+let mul=(es?SKILL_TIERS[es.tier].mul:an?an.mul:mix.mul)*(skill==="能量球"?magicMul():skill==="重矢"?1+Math.max(0,effStat(2)-10)*.005:1);
 if(S.debuffUntil&&tickN<S.debuffUntil)mul*=.85; /* 未淨化的降攻debuff：傷害-15% */
 let k=mul*(roll==null?1.025:roll)*(1-(m.defRed||0));
 let bd=typeof activeBossDebuff==="function"?activeBossDebuff():null;

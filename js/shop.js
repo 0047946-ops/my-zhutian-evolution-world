@@ -89,7 +89,14 @@ function heroTitle(){let t=S&&equippedItem("title");return t&&t.id!=="title-none
 function heroLabel(){let t=heroTitle();return (t?"【"+t+"】":"")+"你 Lv"+(S?S.lv:1)}
 function fxColors(){let f=S&&equippedItem("fx");return f?[f.color,f.color2||f.color]:["#38bdf8","#c084fc"]}
 /* 人物外觀實際繪製：光環在身後、配件在身前（Canvas，圖檔載入與否都看得到） */
-function drawHeroCosmetic(g,a,b,scale,t,behind){if(!S)return;let o=equippedItem("outfit");if(!o||o.id==="outfit-novice")return;
+function drawHeroCosmetic(g,a,b,scale,t,behind){if(!S)return;
+let awkStage=typeof awakenStage==="function"?awakenStage():0;
+if(awkStage>0){let node=AWAKEN_NODES[awkStage-1],col=node.color,pulse=1+Math.sin(t/300)*.07,normal=visualMode()==="normal",cy=normal?-48:-24;
+if(behind){g.save();let gr=g.createRadialGradient(a,b+cy*scale,4,a,b+cy*scale,(42+awkStage*10)*scale*pulse);gr.addColorStop(0,col+"44");gr.addColorStop(1,col+"00");g.fillStyle=gr;g.beginPath();g.arc(a,b+cy*scale,(42+awkStage*10)*scale*pulse,0,7);g.fill();
+for(let r=0;r<awkStage;r++){g.strokeStyle=col;g.globalAlpha=.55-r*.12;g.lineWidth=2.5;g.beginPath();g.ellipse(a,b+27*scale,(24+r*7)*scale*pulse,(8+r*2.5)*scale*pulse,0,0,7);g.stroke()}g.globalAlpha=1;g.restore()}
+else{g.save();g.translate(a,b+(normal?-36*scale:0));g.scale(scale,scale);g.fillStyle=col;g.font="13px sans-serif";g.textAlign="center";
+for(let i=0;i<3+awkStage*2;i++){let ang=t/(650-awkStage*90)+i*6.28/(3+awkStage*2);g.globalAlpha=.75;g.fillText("✦",Math.cos(ang)*(30+awkStage*4),-28+Math.sin(ang)*(18+awkStage*3))}g.globalAlpha=1;g.restore()}}
+let o=equippedItem("outfit");if(!o||o.id==="outfit-novice")return;
 let col=o.color||"#a78bfa",pulse=1+Math.sin(t/320)*.06,normal=visualMode()==="normal",cy=normal?-48:-24;
 if(behind){g.save();let gr=g.createRadialGradient(a,b+cy*scale,4,a,b+cy*scale,40*scale*pulse);
 gr.addColorStop(0,col+"2b");gr.addColorStop(1,col+"00");g.fillStyle=gr;g.beginPath();g.arc(a,b+cy*scale,40*scale*pulse,0,7);g.fill();

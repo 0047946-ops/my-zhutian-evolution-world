@@ -126,7 +126,7 @@ function setPowersave(v){if(!S)return;S.auto.powersave=!!v;log(v?"省電模式�
 function code(){return "P815-"+Math.random().toString(36).slice(2,10).toUpperCase()}
 function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a[i]<16){a[i]++;left--}}return a}
 function fresh(bl){let st=bl?blind():Array(6).fill(10),mh=100+Math.round((st[1]-10)*4);return {v:1,personal:code(),blind:bl,visualMode:visualMode(),stats:st,behavior:[0,0,0,0,0,0],debuffUntil:0,free:0,lv:1,exp:0,coins:50,hp:mh,maxhp:mh,shieldVal:0,kills:0,map:0,paused:false,
-skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,evoPressure:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
+skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipAwaken:{weapon:0,armor:0,shield:0,acc:0},evoPressure:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
 bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:{"諸天特產·星砂":0},collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}},
 corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",bossCycle:{weekKey:"",monthKey:"",yearKey:"",weekDone:"",monthDone:"",yearDone:"",weekLadder:0,monthLadder:0,yearLadder:0},bossTierStats:{week:{wins:0,losses:0},month:{wins:0,losses:0},year:{wins:0,losses:0}},mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
 rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},inWorld:false,atVillage:true,mapVersion:2,auto:{healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞村莊。點「地圖選單」去練功地圖打怪，或用村莊傳送門前往星砂玄幻界。"],chronicle:[]}}
@@ -141,6 +141,7 @@ function normalizeSave(data){let out=Object.assign(fresh(false),data);out.equip=
 out.elem=Object.assign(Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),data.elem);
 out.bag=Object.assign(Object.assign({"木材":0},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),data.bag);
 out.auto=Object.assign({healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},data.auto);
+out.equipAwaken=(data.equipAwaken&&typeof data.equipAwaken==="object")?{weapon:clamp(+data.equipAwaken.weapon||0,0,99),armor:clamp(+data.equipAwaken.armor||0,0,99),shield:clamp(+data.equipAwaken.shield||0,0,99),acc:clamp(+data.equipAwaken.acc||0,0,99)}:{weapon:equipStage(out.equip.weapon),armor:equipStage(out.equip.armor),shield:equipStage(out.equip.shield),acc:equipStage(out.equip.acc)}; /* 舊存檔無覺醒欄位：已達里程碑直接保留進階名稱與加成，不補跳慶祝 */
 out.behavior=Array.isArray(data.behavior)?[0,1,2,3,4,5].map(i=>Math.max(0,+data.behavior[i]||0)):[0,0,0,0,0,0];out.debuffUntil=+data.debuffUntil||0;out.maxhp=maxHpFor(out);out.hp=clamp(+out.hp||out.maxhp,1,out.maxhp);out.shieldVal=clamp(+out.shieldVal||0,0,Math.round(out.maxhp*.25+((out.stats[3]||10)+(out.behavior[3]||0))*2+equipBonus(out.equip.shield,3)));out.evoPressure=clamp(+out.evoPressure||0,0,1); /* 舊存檔無反演化壓力欄位，自動補0 */if(!out.fusions)out.fusions=out.fusion?[out.fusion]:[];if(!out.offHist)out.offHist=[];if(!out.sysLog)out.sysLog=[];
 if(data.mapVersion!==2){out.map=[0,3,6][data.map]||0;out.mapVersion=2;out.mapElem=MAPS[out.map].elem}
 if(!MAPS[out.map])out.map=0;
@@ -176,10 +177,10 @@ function choose(bl){S=fresh(bl);$("titleScreen").classList.add("hidden");$("star
 function toast(m){let t=$("toast");if(!t)return;t.textContent=m;t.classList.add("show");toastUntil=Date.now()+2600;setTimeout(()=>{if(Date.now()>=toastUntil)t.classList.remove("show")},2600)}
 function setLogFilter(f){logFilter=f;["all","drop","boss"].forEach(k=>$("lf-"+k).classList.toggle("active",k===f));render()}
 function showLog(tab){logTab=tab;$("logtab-combat").classList.toggle("active",tab==="combat");$("logtab-sys").classList.toggle("active",tab==="sys");render()}
-const SYS_RE=/公告|畢業|升級|建成|交易所|市場|存檔|離線|認證|模板|聲望|傳送|巡邏|自動上架|個人碼|匯入|匯出|學會|融合|裝備靠|條件不足|自由點|編年史|地圖演化|前往|補血/;
+const SYS_RE=/公告|畢業|升級|建成|交易所|市場|存檔|離線|認證|模板|聲望|傳送|巡邏|自動上架|個人碼|匯入|匯出|學會|融合|裝備靠|覺醒|條件不足|自由點|編年史|地圖演化|前往|補血/;
 function log(m){let line=new Date().toLocaleTimeString()+" "+m;S.log.unshift(line);S.log=S.log.slice(0,40);
 if(SYS_RE.test(m)){if(!S.sysLog)S.sysLog=[];S.sysLog.unshift(line);S.sysLog=S.sysLog.slice(0,40)}
-if(/畢業|升級|建成|公告|離線結算|學會|融合/.test(m))toast(m.length>46?m.slice(0,46)+"…":m)}
+if(/畢業|升級|建成|公告|離線結算|學會|融合|覺醒/.test(m))toast(m.length>46?m.slice(0,46)+"…":m)}
 /* 經驗節奏（Zhang 定案）：基礎需求 lv×100（1級100、2級200，以此類推）；
    1–10 級正常獲取；之後每 10 級難度倍增（×4），且倍率已把商城加倍算進去
    （Zhang：有加倍等於沒經驗難度）——整體再×2 對沖最高經驗加倍×2：
@@ -200,7 +201,30 @@ function expGainMul(lv){if(lv<=60)return 1;return Math.pow(.5,Math.floor((lv-61)
      武器+50攻擊加成約68（舊100）、+100約96（舊200），數字仍往上但追不上怪演化。 */
 function equipNeedAt(x){x=Math.max(0,x||0);return Math.round(12+4*x+2.43*Math.pow(Math.max(0,x-10),2))}
 function equipNeed(){return equipNeedAt(Math.max(...Object.values(S.equip)))}
-function equipBonus(v,per){v=Math.max(0,v||0);return v<=10?per*v:per*10+per*25*Math.log(1+(v-10)/25)}
+function equipBonus(v,per){v=Math.max(0,v||0);let base=v<=10?per*v:per*10+per*25*Math.log(1+(v-10)/25);return base*awakenMul(v)} /* 覺醒里程碑百分比跳升含在內 */
+/* 裝備覺醒進階（Zhang 2026-12-23 列入）：裝備靠擊殺行為成長，每累積+10強化一里程碑，
+   自動覺醒進階改名改外觀（生鏽鐵劍→精煉鋼劍→炎魔斬鐵劍式，依玩家主屬性命名，
+   +50後以最新融合名命名），該件加成每階+8%（equipBonus內含），不用換裝也有里程碑爽感。
+   階位由強化值直接推導，舊存檔已達里程碑者直接顯示進階名稱與加成；equipAwaken記錄已慶祝階位防重複。 */
+const EQUIP_KEYS=["weapon","armor","shield","acc"];
+const EQUIP_LABEL={weapon:"武器",armor:"防具",shield:"盾牌",acc:"飾品"};
+const AWAKEN_ELEM_PREFIX={fire:"炎魔",ice:"極寒",thunder:"雷獄",poison:"淬毒",wind:"疾風",water:"滄海",earth:"大地",metal:"熔金",wood:"森海",light:"聖光",dark:"暗影",abyss:"闇淵",chaos:"混沌"};
+const AWAKEN_NAMES={
+weapon:["生鏽鐵劍","精煉鋼劍","{E}斬鐵劍","{E}諸天劍","{E}界王劍","{F}滅界劍"],
+armor:["粗布守村甲","精鍛守村甲","{E}護心甲","{E}諸天甲","{E}界王甲","{F}不滅甲"],
+shield:["木紋鎮門盾","精鍛鎮門盾","{E}鎮界盾","{E}諸天盾","{E}界王盾","{F}鎮天盾"],
+acc:["星砂小飾","精煉星砂飾","{E}共鳴飾","{E}諸天飾","{E}界王飾","{F}演化飾"]};
+function equipStage(v){return Math.floor(Math.max(0,v||0)/10)}
+function awakenMul(v){return 1+.08*equipStage(v)}
+function equipNextMilestone(v){return (equipStage(v)+1)*10}
+function equipAwakenName(k,v,st){st=st||S;let stage=equipStage(v==null?(st.equip[k]||0):v);
+let names=AWAKEN_NAMES[k]||AWAKEN_NAMES.weapon,tpl=names[Math.min(stage,names.length-1)];
+let main="fire",bv=-1;Object.entries(st.elem||{}).forEach(([ek,ev])=>{if(ev>bv){bv=ev;main=ek}});
+let fusion=(st.fusions&&st.fusions.length)?st.fusions[st.fusions.length-1]:(AWAKEN_ELEM_PREFIX[main]||"諸天");
+let name=tpl.replace("{E}",AWAKEN_ELEM_PREFIX[main]||"諸天").replace("{F}",fusion);
+return stage>=names.length?name+"・覺醒"+stage+"階":name}
+function equipAwakenText(k){let v=S.equip[k],stage=equipStage(v),next=equipNextMilestone(v);
+return (stage>0?"✦ 覺醒"+stage+"階（該件加成+"+Math.round((awakenMul(v)-1)*100)+"%）":"未覺醒（+10首次覺醒）")+" · 下一里程碑 +"+next+" →「"+equipAwakenName(k,next)+"」（加成+"+Math.round((awakenMul(next)-1)*100)+"%）"}
 function evoPressure(){return clamp((S&&S.evoPressure)||0,0,1)}
 function evoHpMul(){return 1+.6*evoPressure()}
 function evoDefRed(){return .25*evoPressure()}

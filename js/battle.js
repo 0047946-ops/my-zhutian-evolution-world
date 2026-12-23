@@ -43,7 +43,7 @@ if(S.lv>=10&&!S.graduated){S.graduated=true;S.seed={fire:S.trial.fire/2,ice:S.tr
 function checkFusions(){let fresh=[];FUSION_RECIPES.forEach(f=>{if(S.elem[f[1]]>=f[2]&&S.elem[f[3]]>=f[4]&&!S.fusions.includes(f[0])){S.fusions.push(f[0]);S.fusion=f[0];fresh.push(f[0]);log("屬性疊加融合："+ELEMS[f[1]]+"＋"+ELEMS[f[3]]+" → "+f[0]+"（疊加不覆蓋）")}});return fresh}
 /* 裝備成長共用（在線擊殺/離線結算同一套）：進度滿門檻就挑最低件隨機+1~3，可連升 */
 function gainEquipProg(amount){S.equipProg+=Math.max(0,amount||0);let ups=[];
-while(S.equipProg>=equipNeed()){S.equipProg-=equipNeed();let ks=["weapon","armor","shield","acc"],minEq=Math.min(...ks.map(x=>S.equip[x])),pool=ks.filter(x=>S.equip[x]===minEq),k=pool[ri(0,pool.length-1)],up=ri(1,3);S.equip[k]+=up;ups.push({k,up})}
+while(S.equipProg>=equipNeed()){S.equipProg-=equipNeed();let ks=EQUIP_KEYS,minEq=Math.min(...ks.map(x=>S.equip[x])),pool=ks.filter(x=>S.equip[x]===minEq),k=pool[ri(0,pool.length-1)],before=S.equip[k],up=ri(1,3);S.equip[k]+=up;let stB=equipStage(before),stA=equipStage(S.equip[k]),awaken=stA>stB?stA:0;if(awaken){if(!S.equipAwaken)S.equipAwaken={weapon:0,armor:0,shield:0,acc:0};S.equipAwaken[k]=Math.max(S.equipAwaken[k]||0,stA)}ups.push({k,up,awaken,from:awaken?equipAwakenName(k,before):"",name:awaken?equipAwakenName(k):""})}
 return ups}
 function kill(m){gainEvo(1); /* 殺怪累積反演化壓力，怪族群被打急了就演化變厚 */dying.push({...m,deathAt:Date.now()});if(dying.length>6)dying.shift();if(m.elite)heroAnim.victoryAt=Date.now();S.kills++;burst(m.x,m.y,m.elite?"#facc15":"#fca5a5",m.elite?30:16);beep(m.elite?330:440,.09,"square",.03);let weight=clamp(1+(m.lv-S.lv)*.25,.05,2)+(m.elite?.5:0);let fast=S.kills%20===0;
 let tm=rewardTierMul(m.tier); /* 獎勵跟下數走：初級×1.4中級×2.8高級×4.1 */
@@ -55,7 +55,10 @@ addFloat(m.x,m.y,"+"+coins+" 幣","#fbbf24");addFloat(m.x,m.y+.6,mat+"+"+matN,"#
 let sk=["重擊","重矢","能量球","盾擊"][ri(0,3)];S.skills[sk]=(S.skills[sk]||0)+tm;S.learn[m.elem]=(S.learn[m.elem]||0)+weight*tm*learnMul();
 gainBehavior(tm); /* 行為成長：打怪升六項，獎勵倍率同步（下數多、每殺成長多） */
 if(S.learn[m.elem]>=10&&!S.skills[ELEMS[m.elem]+"系初階"]){S.skills[ELEMS[m.elem]+"系初階"]=1;log("打怪學會技能："+ELEMS[m.elem]+"系初階（技能階級綁怪物等級）")}
-gainEquipProg(weight*boostMul("equip")*tm).forEach(u=>log("裝備靠擊殺成長："+({weapon:"武器",armor:"防具",shield:"盾牌",acc:"飾品"}[u.k])+" +"+u.up+"（不用武防卷，不失敗不爆裝；門檻隨強化陡升）"));
+gainEquipProg(weight*boostMul("equip")*tm).forEach(u=>{log("裝備靠擊殺成長："+EQUIP_LABEL[u.k]+" +"+u.up+"（不用武防卷，不失敗不爆裝；門檻隨強化陡升）");
+if(u.awaken){log("✦ 裝備覺醒進階：「"+u.from+"」→「"+u.name+"」（"+EQUIP_LABEL[u.k]+"+"+S.equip[u.k]+"，覺醒"+u.awaken+"階，該件加成+"+Math.round((awakenMul(S.equip[u.k])-1)*100)+"%）");
+celebrate("✦ 裝備覺醒！"+u.name);burst(heroPos.x,heroPos.y,ELEM_COLOR[playerMainElem()]||"#fde68a",36);fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:ELEM_COLOR[playerMainElem()]||"#fde68a"});beep(1046,.25,"triangle",.08);setTimeout(()=>beep(1318,.3,"triangle",.07),150);
+if(S.chronicle)S.chronicle.push(new Date().toDateString()+" 裝備覺醒 "+u.name)}});
 checkFusions();
 if(S.auto&&S.auto.autoSell&&S.graduated){Object.keys(S.bag).forEach(k=>{let excess=S.bag[k]-(S.auto.keep||0);if(excess>0){let gain=excess*price(k);S.bag[k]-=excess;S.coins+=gain;session.coins+=gain;addFloat(m.x,m.y+1.2,"自動上架 "+k+"×"+excess+" +"+gain+"幣","#38bdf8") }})}
 gainExp(Math.round(6*m.lv*(m.rewardMul||1)*tm*boostMul("exp")*expGainMul(S.lv)));log("擊敗"+m.name+"，遊戲幣+"+coins+"、"+mat+"+"+matN+"、"+ELEMS[m.elem]+"屬性累積+"+elemW.toFixed(1)+(fast?"（狩獵壓制：殺太快掉落衰減）":""));
@@ -246,7 +249,8 @@ if(specialN)S.special["諸天特產·星砂"]=(S.special["諸天特產·星砂"]
 checkFusions();
 S.corruption=clamp(S.corruption+Math.min(1.2,hrs*.1),0,100);updateWorldline(hrs*60);
 let eff10=mins>0?Math.round(exp/mins*10):0,coin10=mins>0?Math.round(coins/mins*10):0;
-let upText=equipUps.length?"裝備升級 "+equipUps.length+" 次（"+equipUps.slice(-4).map(u=>({weapon:"武器",armor:"防具",shield:"盾牌",acc:"飾品"}[u.k])+"+"+u.up).join("、")+(equipUps.length>4?"…":"")+"）":"裝備未升級";
+let awakenUps=equipUps.filter(u=>u.awaken);awakenUps.forEach(u=>{if(S.chronicle)S.chronicle.push(new Date().toDateString()+" 裝備覺醒 "+u.name)});
+let upText=(equipUps.length?"裝備升級 "+equipUps.length+" 次（"+equipUps.slice(-4).map(u=>EQUIP_LABEL[u.k]+"+"+u.up).join("、")+(equipUps.length>4?"…":"")+"）":"裝備未升級")+(awakenUps.length?"；✦裝備覺醒進階 "+awakenUps.map(u=>"「"+u.from+"」→「"+u.name+"」").join("、"):"");
 if(!S.offHist)S.offHist=[];S.offHist.unshift({t:new Date().toLocaleString(),hrs:+hrs.toFixed(1),kills:k,coins,exp,retreat});S.offHist=S.offHist.slice(0,5);
 log("離線結算（擊殺率同在線、所有獲取減半、不吃加倍、逐分鐘模擬上限12小時）：約"+hrs.toFixed(1)+"小時、擊殺"+k+"、遊戲幣+"+coins+"、經驗+"+exp+"、"+ELEMS[S.mapElem]+"屬性+"+elemGain.toFixed(1)+"、裝備進度+"+equipGain.toFixed(1)+"（"+upText+"）、技能學習+"+learnGain.toFixed(1)+"、"+mat+"+"+matN+"、輔助補血與護盾與在線同頻率運作"+(retreat?"；撐不住撤退回村，只結算到撤退前":"")+"。生態報告：演化不分日夜，腐敗上升有上限。");gainExp(exp,false);
 $("offlineBody").innerHTML=`你不在的 <b>${hrs.toFixed(1)} 小時</b>，世界照樣演化（擊殺率同在線、所有獲取減半、不吃加倍）：<br>⚔️ 擊殺 ${k}　🪙 遊戲幣 +${coins}　✨ 經驗 +${exp}<br>🌈 ${ELEMS[S.mapElem]}屬性累積 +${elemGain.toFixed(1)}　🗡️ 裝備進度 +${equipGain.toFixed(1)}（${upText}）<br>✨ 技能學習 +${learnGain.toFixed(1)}　🎒 ${mat} +${matN}${woodN?"、木材 +"+woodN:""}${specialN?"、星砂特產 +"+specialN:""}<br>🕊️ 輔助補血與🛡️護盾與在線同頻率運作（剩護盾 ${Math.round(S.shieldVal)}/${shieldMax()}）${evoText()?"　"+evoText():""}<br>📊 平均效率：經驗 ${eff10}／10分、遊戲幣 ${coin10}／10分${retreat?'<br><span class="warn">⚠️ 這張地圖撐不住，角色撤退回村，收益只結算到撤退前。先把裝備與補血門檻調好再掛。</span>':""}<br>🌍 生態報告：${wlEffectText()}、腐敗 ${S.corruption.toFixed(0)}（離線上升有上限）、繁榮 ${S.prosperity.toFixed(0)}、地圖主屬性 ${ELEMS[S.mapElem]}${S.announced?"、公告：明天可能翻轉為"+ELEMS[S.tomorrowElem]:""}。<br><span class="small">王記得你，村民也守了一夜。回來先看這張，再決定今天怎麼打。</span>`;

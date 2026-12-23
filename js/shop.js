@@ -59,14 +59,16 @@ function shopItem(id){return SHOP_COSMETICS.find(x=>x.id===id)}
 function equippedItem(cat){if(!S)return null;ensureShop();return shopItem(S.shop.equipped[cat])}
 function boostMul(kind){if(!S)return 1;ensureShop();let b=S.shop.boosts[kind];return b&&b.remainSec>0?b.mul:1}
 function boostRemainMin(kind){if(!S)return 0;ensureShop();return Math.max(0,Math.ceil(S.shop.boosts[kind].remainSec/60))}
-function boostPrice(b){return b.pricePerLv*Math.max(1,S?S.lv:1)}
+function cosmeticPrice(it){return Math.round(it.price*(S?1-charismaDisc():1))} /* 魅力商人折扣 */
+function boostPrice(b){return Math.round(b.pricePerLv*Math.max(1,S?S.lv:1)*(S?1-charismaDisc():1))}
 function buyCosmetic(id){if(!S)return;ensureShop();let it=shopItem(id);if(!it)return;
 if(S.shop.owned.includes(id)){equipCosmetic(id);return}
-if(S.coins<it.price){toast("遊戲幣不足："+it.name+" 需要 "+it.price+" 幣（現有 "+S.coins+"）");log("商城：遊戲幣不足，買不起"+it.name+"（"+it.price+"幣）");render();return}
-S.coins-=it.price;S.shop.owned.push(id);if(!S.cosmetic.includes(it.name))S.cosmetic.push(it.name);
+let price=cosmeticPrice(it);
+if(S.coins<price){toast("遊戲幣不足："+it.name+" 需要 "+price+" 幣（現有 "+S.coins+"）");log("商城：遊戲幣不足，買不起"+it.name+"（"+price+"幣）");render();return}
+S.coins-=price;S.shop.owned.push(id);if(!S.cosmetic.includes(it.name))S.cosmetic.push(it.name);
 S.shop.equipped[it.cat]=id;
 burst(heroPos.x,heroPos.y,it.color||"#fde68a",30);beep(1047,.18,"triangle",.07);
-log("🛍️ 商城買入並換上："+it.icon+" "+it.name+"（-"+it.price+"幣，剩 "+S.coins+"）——回戰鬥畫面看得到");
+log("🛍️ 商城買入並換上："+it.icon+" "+it.name+"（-"+price+"幣"+(charismaDisc()>0?"，魅力折扣"+Math.round(charismaDisc()*100)+"%":"")+"，剩 "+S.coins+"）——回戰鬥畫面看得到");
 toast("已換上 "+it.icon+" "+it.name);save()}
 function equipCosmetic(id){if(!S)return;ensureShop();let it=shopItem(id);if(!it)return;
 if(!S.shop.owned.includes(id)){buyCosmetic(id);return}
@@ -115,8 +117,8 @@ let incomeNote="目前遊戲幣 <b>"+S.coins+"</b>（Lv"+S.lv+"）。外觀是�
 let html=`<div class="small">${incomeNote}</div>`;
 ["outfit","fx","title"].forEach(cat=>{
 html+=`<h4>${SHOP_CAT_LABEL[cat]}</h4><div class="shopGrid">`+SHOP_COSMETICS.filter(x=>x.cat===cat).map(it=>{
-let owned=S.shop.owned.includes(it.id),eq=S.shop.equipped[cat]===it.id,afford=S.coins>=it.price;
-return `<div class="shopCard${eq?" equipped":""}"><div class="shopIcon">${it.icon}</div><b>${it.name}</b>${eq?' <span class="good">穿戴中</span>':owned?' <span class="small">已擁有</span>':""}<br><span class="small">${it.desc}</span><br><button class="${eq?"alt":afford?"gold":"alt"}" onclick="${owned?"equipCosmetic":"buyCosmetic"}('${it.id}')">${eq?"穿戴中":owned?"換上":"🪙 "+it.price+" 幣買入並換上"+(afford?"":"（幣不足）")}</button></div>`}).join("")+"</div>"});
+let owned=S.shop.owned.includes(it.id),eq=S.shop.equipped[cat]===it.id,price=cosmeticPrice(it),afford=S.coins>=price;
+return `<div class="shopCard${eq?" equipped":""}"><div class="shopIcon">${it.icon}</div><b>${it.name}</b>${eq?' <span class="good">穿戴中</span>':owned?' <span class="small">已擁有</span>':""}<br><span class="small">${it.desc}</span><br><button class="${eq?"alt":afford?"gold":"alt"}" onclick="${owned?"equipCosmetic":"buyCosmetic"}('${it.id}')">${eq?"穿戴中":owned?"換上":"🪙 "+price+" 幣買入並換上"+(charismaDisc()>0&&it.price?"（魅力-"+Math.round(charismaDisc()*100)+"%）":"")+(afford?"":"（幣不足）")}</button></div>`}).join("")+"</div>"});
 let usedToday=boostDayReset();html+=`<h4>🧪 練級道具（限時加成，只吃線上時間、離線停表；每種每日上限 ${BOOST_DAILY_CAP} 次）</h4><div class="small">今日已吃：經驗 ${usedToday.exp}/${BOOST_DAILY_CAP} · 屬性 ${usedToday.elem}/${BOOST_DAILY_CAP} · 裝備成長 ${usedToday.equip}/${BOOST_DAILY_CAP}。經驗難度倍率已把加倍算進去，全天吃滿也只是原本節奏。</div><div class="shopGrid">`+SHOP_BOOSTS.map(b=>{
 let price=boostPrice(b),remain=boostRemainMin(b.kind),active=remain>0&&S.shop.boosts[b.kind].mul>=b.mul,afford=S.coins>=price;
 return `<div class="shopCard${active?" equipped":""}"><div class="shopIcon">${b.icon}</div><b>${b.name}</b>${active?' <span class="good">生效中 剩'+remain+'分</span>':remain>0?' <span class="small">同類生效中 剩'+remain+'分</span>':""}<br><span class="small">${b.desc}</span><br><button class="${afford?"gold":"alt"}" onclick="buyBoost('${b.id}')">🪙 ${price} 幣購買並啟用${afford?"":"（幣不足）"}</button></div>`}).join("")+"</div>";

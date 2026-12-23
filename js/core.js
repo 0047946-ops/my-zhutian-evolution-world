@@ -124,7 +124,7 @@ function setAutoBoss(v){if(!S)return;S.auto.autoBoss=!!v;log(v?"自動挑戰日�
 function setPowersave(v){if(!S)return;S.auto.powersave=!!v;log(v?"省電模式開：粒子與刷新減少，收益不變":"省電模式關");save()}
 function code(){return "P815-"+Math.random().toString(36).slice(2,10).toUpperCase()}
 function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a[i]<16){a[i]++;left--}}return a}
-function fresh(bl){let st=bl?blind():Array(6).fill(10);return {v:1,personal:code(),blind:bl,visualMode:visualMode(),stats:st,free:0,lv:1,exp:0,coins:50,hp:100,maxhp:100,shieldVal:0,kills:0,map:0,paused:false,
+function fresh(bl){let st=bl?blind():Array(6).fill(10),mh=100+Math.round((st[1]-10)*4);return {v:1,personal:code(),blind:bl,visualMode:visualMode(),stats:st,behavior:[0,0,0,0,0,0],debuffUntil:0,free:0,lv:1,exp:0,coins:50,hp:mh,maxhp:mh,shieldVal:0,kills:0,map:0,paused:false,
 skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,evoPressure:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
 bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:{"諸天特產·星砂":0},collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}},
 corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
@@ -140,7 +140,7 @@ function normalizeSave(data){let out=Object.assign(fresh(false),data);out.equip=
 out.elem=Object.assign(Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),data.elem);
 out.bag=Object.assign(Object.assign({"木材":0},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),data.bag);
 out.auto=Object.assign({healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},data.auto);
-out.shieldVal=clamp(+out.shieldVal||0,0,Math.round(out.maxhp*.25+(out.stats[3]||10)*2+equipBonus(out.equip.shield,3)));out.evoPressure=clamp(+out.evoPressure||0,0,1); /* 舊存檔無反演化壓力欄位，自動補0 */if(!out.fusions)out.fusions=out.fusion?[out.fusion]:[];if(!out.offHist)out.offHist=[];if(!out.sysLog)out.sysLog=[];
+out.behavior=Array.isArray(data.behavior)?[0,1,2,3,4,5].map(i=>Math.max(0,+data.behavior[i]||0)):[0,0,0,0,0,0];out.debuffUntil=+data.debuffUntil||0;out.maxhp=maxHpFor(out);out.hp=clamp(+out.hp||out.maxhp,1,out.maxhp);out.shieldVal=clamp(+out.shieldVal||0,0,Math.round(out.maxhp*.25+((out.stats[3]||10)+(out.behavior[3]||0))*2+equipBonus(out.equip.shield,3)));out.evoPressure=clamp(+out.evoPressure||0,0,1); /* 舊存檔無反演化壓力欄位，自動補0 */if(!out.fusions)out.fusions=out.fusion?[out.fusion]:[];if(!out.offHist)out.offHist=[];if(!out.sysLog)out.sysLog=[];
 if(data.mapVersion!==2){out.map=[0,3,6][data.map]||0;out.mapVersion=2;out.mapElem=MAPS[out.map].elem}
 if(!MAPS[out.map])out.map=0;
 if(data.atVillage===undefined)out.atVillage=false; /* 舊存檔維持原本練功地圖，不擅自把掛機中的人拉回村莊 */
@@ -203,10 +203,71 @@ function evoDefRed(){return .25*evoPressure()}
 function gainEvo(kills){if(!S)return;S.evoPressure=1-(1-evoPressure())*Math.exp(-.004*Math.max(0,kills||0))}
 function decayEvo(minutes){if(!S)return;S.evoPressure=evoPressure()*Math.exp(-Math.max(0,minutes||0)/10)}
 function evoText(){let p=evoPressure();return p<.03?"":`🧬 反演化 血+${Math.round((evoHpMul()-1)*100)}% 防${Math.round(evoDefRed()*100)}%`}
-function atk(){return 8+S.stats[0]*1.2+equipBonus(S.equip.weapon,2)+equipBonus(S.equip.acc,.8)+Object.values(S.elem).reduce((a,b)=>a+b,0)*.15+(S.graduated?0:6)}
-function def(){return 2+S.stats[1]*.5+equipBonus(S.equip.armor,1.5)+equipBonus(S.equip.shield,1.2)}
+/* ===== A案整批（Zhang 2026-12-23 拍板）：行為成長＋屬性攻擊遞減＋怪物三防＋3/6/9下＋獎勵跟下數走＋六項真效果 =====
+   錨點（Zhang 實測）：24級面板240.5、屬性總和1147、五項20精神10未全力；新手穩打10級、保留一半打到20級。
+   練功區分級（Zhang 定）：野外=初級3下、洞穴=中級6下、地上塔=高級9下（全力型為準，10級前以Zhang型為錨新手穩打）。
+   獎勵跟下數走：初級×1.4／中級×2.8／高級×4.1，經驗/幣/屬性/裝備/技能/材料/行為成長一起乘，離線同步減半。 */
+const BEHAVIOR_RATES=[.006,.005,.005,.003,.005,.001]; /* 每殺基礎行為成長：每100殺力量+0.6體質+0.5敏捷+0.5精神+0.3智力+0.5魅力+0.1 */
+const BEHAVIOR_CAPS=[25,21,21,13,21,8]; /* 軟上限：越接近上限成長越慢（指數衰減），不線性爆炸 */
+function effStat(i,st){st=st||S;return (st.stats[i]||0)+((st.behavior&&st.behavior[i])||0)}
+function gainBehavior(killEquiv){if(!S||!(killEquiv>0))return;if(!Array.isArray(S.behavior))S.behavior=[0,0,0,0,0,0];
+for(let i=0;i<6;i++){let cap=BEHAVIOR_CAPS[i];S.behavior[i]=cap*Math.log(Math.exp(S.behavior[i]/cap)+BEHAVIOR_RATES[i]*killEquiv/cap)} /* 積分式軟上限，大額離線結算不跳級 */
+recalcMaxHp(true)}
+function maxHpFor(st){return Math.max(50,100+((st.lv||1)-1)*12+Math.round((effStat(1,st)-10)*4))} /* 體質：每點生命上限+4（10點為基準） */
+function recalcMaxHp(healDiff){if(!S)return;let old=S.maxhp||100;S.maxhp=maxHpFor(S);
+if(healDiff&&S.maxhp>old)S.hp=Math.min(S.maxhp,(S.hp||old)+(S.maxhp-old));S.hp=clamp(S.hp||S.maxhp,1,S.maxhp)}
+function addFreePoint(i){if(!S||S.free<=0)return;S.stats[i]++;S.free--;recalcMaxHp(true);save()}
+function elemSum(st){st=st||S;return Object.values(st.elem||{}).reduce((a,b)=>a+b,0)}
+/* 屬性攻擊遞減：總和≤300全額×0.15（前期不砍），之後對數遞減封住無上限迴圈（1147→約152，舊172） */
+function elemAtk(sum){sum=sum==null?elemSum():sum;return sum<=300?sum*.15:45+80*Math.log(1+(sum-300)/300)}
+function atk(){return 8+effStat(0)*1.2+equipBonus(S.equip.weapon,2)+equipBonus(S.equip.acc,.8)+elemAtk()+(S.graduated?0:6)} /* 力量每點攻擊+1.2 */
+function def(){return 2+effStat(1)*.5+equipBonus(S.equip.armor,1.5)+equipBonus(S.equip.shield,1.2)} /* 體質每點防禦+0.5 */
+/* 敏捷：閃避（10點基準，每點+0.4%，上限25%）＋連擊攻速（每點+0.8%機率多打一下60%傷害，上限40%） */
+function dodgeChance(){return clamp((effStat(2)-10)*.004,0,.25)}
+function extraStrikeChance(){return clamp((effStat(2)-10)*.008,0,.40)}
+/* 精神：補血每點+1.5、護盾量每點+2、護盾上限每點+2、魔力每點+5、淨化成功率50%+每點1% */
+function healAmount(){return Math.round(S.maxhp*.20+effStat(3)*1.5)}
+function shieldAmount(){return Math.round(S.maxhp*.15+effStat(3)*2)}
+function cleanseChance(){return clamp(.5+effStat(3)*.01,0,.95)}
+function mpMax(){return Math.round(50+effStat(3)*5)}
 /* 真護盾值（Zhang：護盾要真的）：上限隨生命上限/精神/盾牌強化成長，傷害先扣護盾再扣生命 */
-function shieldMax(){return Math.round(S.maxhp*.25+(S.stats[3]||10)*2+equipBonus(S.equip.shield,3))}
+function shieldMax(){return Math.round(S.maxhp*.25+effStat(3)*2+equipBonus(S.equip.shield,3))}
+/* 智力：能量球魔法傷害每點+1%、技能學習速度每點+1% */
+function magicMul(){return 1+effStat(4)*.01}
+function learnMul(){return 1+effStat(4)*.01}
+/* 魅力：商人買價每點(超過10)-0.3%（上限-15%）、賣價+一半、繁榮成長每點+0.5%、聲望獎勵每10點(超過10)+1 */
+function charismaDisc(){return clamp((effStat(5)-10)*.003,0,.15)}
+function prosperityMul(){return 1+effStat(5)*.005}
+function repBonus(){return Math.floor(Math.max(0,effStat(5)-10)/10)}
+/* 練功區三級：下數/獎勵倍率/物防魔防係數(×預期面板P=60+11×怪等級)/主屬性防禦/模擬總有效傷害率 */
+const TIER={
+field:{label:"初級練功區",hits:3,reward:1.4,physCoef:.066,magCoef:.030,elemDef:.15,eff:.830},
+cave:{label:"中級練功區",hits:6,reward:2.8,physCoef:.121,magCoef:.050,elemDef:.25,eff:.701},
+tower:{label:"高級練功區",hits:9,reward:4.1,physCoef:.176,magCoef:.070,elemDef:.40,eff:.573}};
+function tierOf(type){return TIER[type]||TIER.field}
+function currentTierType(){return S&&S.inWorld?"cave":(MAPS[S.map]||MAPS[0]).type} /* 星砂玄幻界以中級計 */
+function rewardTierMul(type){return tierOf(type||currentTierType()).reward}
+/* 錨點面板（模擬表）：[等級,Zhang型,全力型]；10級前Zhang型錨、10級後全力型錨 */
+const ANCHOR_PANEL=[[1,34,44],[5,58,80],[10,121,167],[15,173,238],[20,202,278],[24,218,301],[30,280,386],[40,374,516],[50,463,639]];
+function anchorPanel(lv){lv=Math.max(1,lv||1);let idx=lv<10?1:2;
+if(lv>=50)return ANCHOR_PANEL[8][2]+(lv-50)*12.3;
+for(let i=0;i<ANCHOR_PANEL.length-1;i++){let a=ANCHOR_PANEL[i],b=ANCHOR_PANEL[i+1];
+if(lv>=a[0]&&lv<=b[0])return a[idx]+(b[idx]-a[idx])*(lv-a[0])/(b[0]-a[0])}
+return ANCHOR_PANEL[0][idx]}
+/* 怪血=錨點面板×總有效傷害率×目標下數；精英×1.55、變異×1.18、物種體型/世界線/反演化再乘（spawn處） */
+function monsterBaseHp(lv,type){let t=tierOf(type);return anchorPanel(lv)*t.eff*t.hits}
+function monsterDefenses(lv,type){let t=tierOf(type),P=60+11*lv;return{physDef:t.physCoef*P,magDef:t.magCoef*P}}
+function playerMainElem(){let best="fire",bv=-1;Object.entries(S.elem||{}).forEach(([k,v])=>{if(v>bv){bv=v;best=k}});return best}
+/* 屬性防禦：打怪物主屬性吃全額防禦、副屬性+10%、其他屬性-10%（最低0） */
+function elemDefRate(m){let t=tierOf(m.tier||currentTierType()),main=playerMainElem();
+return clamp(t.elemDef+(main===m.elem?0:main===m.sub?.10:-.10),0,.60)}
+/* 一下傷害：物理/魔法/屬性三段組成依技能不同，物防魔防固定值扣段、屬性防禦扣屬性段、反演化減傷扣總額 */
+const SKILL_MIX={"重擊":{phys:.70,mag:.10,elem:.20,mul:1.05},"重矢":{phys:.60,mag:.20,elem:.20,mul:1.05},"能量球":{phys:.10,mag:.70,elem:.20,mul:1.0},"盾擊":{phys:.60,mag:.20,elem:.20,mul:.70}};
+function damageVsMonster(m,skill,roll){let mix=SKILL_MIX[skill]||{phys:.55,mag:.25,elem:.20,mul:1},a=atk();
+let mul=mix.mul*(skill==="能量球"?magicMul():skill==="重矢"?1+Math.max(0,effStat(2)-10)*.005:1);
+if(S.debuffUntil&&tickN<S.debuffUntil)mul*=.85; /* 未淨化的降攻debuff：傷害-15% */
+let phys=Math.max(1,a*mix.phys-(m.physDef||0)),mag=Math.max(1,a*mix.mag-(m.magDef||0)),el=a*mix.elem*(1-elemDefRate(m));
+return Math.max(1,(phys+mag+el)*mul*(roll==null?1.025:roll)*(1-(m.defRed||0)))}
 /* 世界線慣性（Zhang：一個下午跑過重生/混沌/光太快）：
    腐敗/繁榮只決定「候選線」，候選須持續累積 8 小時遊戲時間（在線+離線）才正式切線；
    中途回到原線或改向其他線，累積歸零。一個人練功一天通常 0–1 次切線。 */

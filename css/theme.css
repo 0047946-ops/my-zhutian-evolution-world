@@ -170,3 +170,30 @@ input,select,textarea{background:#0d1018;border:1px solid var(--line);color:#f0e
 .tgtHp{margin-left:auto;flex:none;font-variant-numeric:tabular-nums;font-weight:900}
 #targetBar .bar{height:7px;margin-top:2px;border-radius:99px}
 @media(max-width:640px){#targetBar{width:min(218px,54vw);font-size:10.5px;padding:3px 7px 4px}}
+
+/* 2026-12-23 Zhang 照影片改訊息視窗：訊息左半、右半快捷欄、三行完整、頻道標籤縮小。
+   battleLog 在地圖下方（flex column 尾段），不覆蓋搖桿/攻擊鈕。 */
+#battleLog{flex-direction:row;height:116px;max-height:116px;padding:5px 6px 6px;gap:6px}
+#msgPanel{flex:1 1 55%;min-width:0;display:flex;flex-direction:column}
+#quickBar{flex:1 1 45%;min-width:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;gap:5px}
+#quickBar button{margin:0;padding:2px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10.5px;line-height:1.15;border-radius:8px;background:linear-gradient(180deg,rgba(42,46,62,.94),rgba(14,16,24,.94))}
+#quickBar button span{font-size:17px;line-height:1}
+.logHead{gap:4px}
+.logfilter,.logtabs{display:inline-flex;gap:3px}
+.logfilter button,.logtabs button{padding:1px 6px;font-size:10px;line-height:1.5;border-radius:5px;margin:0}
+#log{flex:none;height:calc(3*1.4em);font-size:11.5px;line-height:1.4;overflow-y:auto;scrollbar-width:none}
+#log::-webkit-scrollbar{display:none}
+#log>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chatRow{margin-top:4px;gap:4px}
+#chatChan{padding:2px 6px;font-size:10.5px}
+#chatInput{height:28px;padding:4px 7px;font-size:12px}
+#chatRow button{height:28px;padding:4px 10px;font-size:12px}
+@media(max-width:640px){
+ #battleLog{height:112px;max-height:112px;padding:4px 5px 5px;gap:5px}
+ #msgPanel{flex-basis:56%}
+ #quickBar{flex-basis:44%;gap:4px}
+ #quickBar button{font-size:10px}
+ #quickBar button span{font-size:15px}
+ .logfilter button,.logtabs button{padding:1px 5px;font-size:9.5px}
+ #log{font-size:11px}
+}

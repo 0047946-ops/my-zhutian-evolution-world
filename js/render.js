@@ -238,7 +238,7 @@ else if(f.kind==="盾擊"){g.strokeStyle=fc[0];g.lineWidth=5;g.beginPath();g.arc
 else if(f.kind==="ring"){g.strokeStyle=f.color;g.lineWidth=5;g.beginPath();g.ellipse(a,b+14,16+p*64,7+p*26,0,0,7);g.stroke();g.beginPath();g.ellipse(a,b-24-p*36,24,9,0,0,7);g.stroke()}
 else{let x=a+(c-a)*p,y=b-30+(d-24-(b-30))*p-Math.sin(p*Math.PI)*36;
 if(f.kind==="重矢"){g.save();g.translate(x,y);g.rotate(Math.atan2(d-b,c-a));g.strokeStyle="#92400e";g.lineWidth=3;g.beginPath();g.moveTo(-16,0);g.lineTo(14,0);g.stroke();g.fillStyle="#e2e8f0";g.beginPath();g.moveTo(14,-5);g.lineTo(24,0);g.lineTo(14,5);g.fill();g.fillStyle=fc[0];g.beginPath();g.moveTo(-16,0);g.lineTo(-24,-6);g.lineTo(-22,0);g.lineTo(-24,6);g.fill();g.restore()}
-else{let gr=g.createRadialGradient(x,y,1,x,y,18);gr.addColorStop(0,"#fff");gr.addColorStop(.4,fc[1]);gr.addColorStop(1,"rgba(124,58,237,0)");g.fillStyle=gr;g.beginPath();g.arc(x,y,18,0,7);g.fill()}}
+else{let gr=g.createRadialGradient(x,y,1,x,y,18);gr.addColorStop(0,"#fff");gr.addColorStop(.4,f.color||fc[1]); /* 屬性系技能用該系顏色 */gr.addColorStop(1,"rgba(124,58,237,0)");g.fillStyle=gr;g.beginPath();g.arc(x,y,18,0,7);g.fill()}}
 g.restore()});
 particles=particles.filter(p=>t-p.t0<800);particles.forEach(p=>{let age=(t-p.t0)/1000,[a,b]=iso(p.x+p.vx*age,p.y+p.vy*age);g.save();g.globalAlpha=1-age/.8;g.fillStyle=p.color;g.beginPath();g.arc(a,b-24+age*age*90,3.2,0,7);g.fill();g.restore()})}
 /* 效能：靜態背景（天空/地磚/裝飾/漸層）預渲染成一張圖快取，

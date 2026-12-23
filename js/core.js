@@ -22,7 +22,7 @@ function heroTargetMonster(){
  monsters.forEach(m=>{if(m.hp<=0)return;let d=Math.hypot(m.x-heroPos.x,m.y-heroPos.y);if(d<best){best=d;heroTarget=m}});
  return heroTarget}
 function heroDistTo(m){return m?Math.hypot(m.x-heroPos.x,m.y-heroPos.y):1e9}
-function skillRange(skill){return (skill==="重矢"||skill==="能量球")?RANGED_RANGE:MELEE_RANGE}
+function skillRange(skill){return (skill==="重矢"||skill==="能量球"||(typeof parseElemSkill==="function"&&parseElemSkill(skill)))?RANGED_RANGE:MELEE_RANGE} /* 屬性系技能遠程施放 */
 function stopHeroMotion(){heroVel.x=0;heroVel.y=0;moveTarget=null;joyVec.active=false;joyVec.x=0;joyVec.y=0;heroTarget=null;strollTarget=null}
 function updateMovement(dt,now){
  if(!S||paused)return;
@@ -126,7 +126,7 @@ function setPowersave(v){if(!S)return;S.auto.powersave=!!v;log(v?"省電模式�
 function code(){return "P815-"+Math.random().toString(36).slice(2,10).toUpperCase()}
 function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a[i]<16){a[i]++;left--}}return a}
 function fresh(bl){let st=bl?blind():Array(6).fill(10),mh=100+Math.round((st[1]-10)*4);return {v:1,personal:code(),blind:bl,visualMode:visualMode(),stats:st,behavior:[0,0,0,0,0,0],debuffUntil:0,free:0,lv:1,exp:0,coins:50,hp:mh,maxhp:mh,shieldVal:0,kills:0,map:0,paused:false,
-skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipAwaken:{weapon:0,armor:0,shield:0,acc:0},evoPressure:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
+skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},learn:{},learnTier:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipAwaken:{weapon:0,armor:0,shield:0,acc:0},evoPressure:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
 bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:Object.fromEntries(PRESET_WORLDS.map(w=>[w.special,0])),collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}},
 corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",bossCycle:{weekKey:"",monthKey:"",yearKey:"",weekDone:"",monthDone:"",yearDone:"",weekDoneDate:"",monthDoneDate:"",yearDoneDate:"",weekLadder:0,monthLadder:0,yearLadder:0},bossTierStats:{week:{wins:0,losses:0},month:{wins:0,losses:0},year:{wins:0,losses:0}},mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
 rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},worldId:"star",selectedWorldId:"star",worldRep:{star:0},worldRepQuest:{},inWorld:false,atVillage:true,mapVersion:2,auto:{healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,last:Date.now(),log:["歡迎來到諸天中樞村莊。點「地圖選單」去練功地圖打怪，或用村莊傳送門前往基本屬性預設世界（金木水火土日月黑闇暗光）與星砂玄幻界。"],chronicle:[]}}
@@ -148,6 +148,7 @@ out.elem=Object.assign(Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),data
 out.bag=Object.assign(Object.assign({"木材":0},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),data.bag);
 out.auto=Object.assign({healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},data.auto);
 out.equipAwaken=(data.equipAwaken&&typeof data.equipAwaken==="object")?{weapon:clamp(+data.equipAwaken.weapon||0,0,99),armor:clamp(+data.equipAwaken.armor||0,0,99),shield:clamp(+data.equipAwaken.shield||0,0,99),acc:clamp(+data.equipAwaken.acc||0,0,99)}:{weapon:equipStage(out.equip.weapon),armor:equipStage(out.equip.armor),shield:equipStage(out.equip.shield),acc:equipStage(out.equip.acc)}; /* 舊存檔無覺醒欄位：已達里程碑直接保留進階名稱與加成，不補跳慶祝 */
+out.learn=(data.learn&&typeof data.learn==="object")?Object.assign({},data.learn):{};out.learnTier=(data.learnTier&&typeof data.learnTier==="object")?Object.assign({},data.learnTier):{};out.skills=Object.assign({"重擊":0,"重矢":0,"能量球":0,"盾擊":0},data.skills); /* 舊存檔無中/高階學習欄位自動補，初階進度與已學技能原樣保留 */
 out.behavior=Array.isArray(data.behavior)?[0,1,2,3,4,5].map(i=>Math.max(0,+data.behavior[i]||0)):[0,0,0,0,0,0];out.debuffUntil=+data.debuffUntil||0;out.maxhp=maxHpFor(out);out.hp=clamp(+out.hp||out.maxhp,1,out.maxhp);out.shieldVal=clamp(+out.shieldVal||0,0,Math.round(out.maxhp*.25+((out.stats[3]||10)+(out.behavior[3]||0))*2+equipBonus(out.equip.shield,3)));out.evoPressure=clamp(+out.evoPressure||0,0,1); /* 舊存檔無反演化壓力欄位，自動補0 */if(!out.fusions)out.fusions=out.fusion?[out.fusion]:[];if(!out.offHist)out.offHist=[];if(!out.sysLog)out.sysLog=[];
 if(data.mapVersion!==2){out.map=[0,3,6][data.map]||0;out.mapVersion=2;out.mapElem=MAPS[out.map].elem}
 if(!MAPS[out.map])out.map=0;
@@ -328,7 +329,7 @@ function monsterBaseHp(lv,type){let t=tierOf(type);return anchorPanel(lv)*t.eff*
 function monsterDefenses(lv,type){let t=tierOf(type),P=60+11*lv;return{physDef:t.physCoef*P,magDef:t.magCoef*P}}
 function playerMainElem(){let best="fire",bv=-1;Object.entries(S.elem||{}).forEach(([k,v])=>{if(v>bv){bv=v;best=k}});return best}
 /* 屬性防禦：打怪物主屬性吃全額防禦、副屬性+10%、其他屬性-10%（最低0） */
-function elemDefRate(m){let t=tierOf(m.tier||currentTierType()),main=playerMainElem();
+function elemDefRate(m,skillElem){let t=tierOf(m.tier||currentTierType()),main=skillElem||playerMainElem(); /* 屬性系技能以該系屬性判定：打主屬性全額防禦、副屬性+10%、其他-10%（弱點） */
 return clamp(t.elemDef+(main===m.elem?0:main===m.sub?.10:-.10),0,.60)}
 /* 破甲穿透（Zhang 收防爆點A，治60級後固定雙防破防門檻）：熔金烈焰（金火融合）+15%、
    武器+30解鎖突破詞綴+10%、+50再+15%，總上限40%；無視比例固定防禦——物防全額比例、魔防半額比例。
@@ -336,16 +337,65 @@ return clamp(t.elemDef+(main===m.elem?0:main===m.sub?.10:-.10),0,.60)}
 function pierceParts(st){st=st||S;let fusion=((st.fusions||[]).includes("熔金烈焰"))?.15:0,w=(st.equip&&st.equip.weapon)||0,equip=(w>=30?.10:0)+(w>=50?.15:0);return{fusion,equip,total:clamp(fusion+equip,0,.40)}}
 function pierceRate(st){return pierceParts(st).total}
 function pierceText(){let p=pierceParts();return `🗡️破甲穿透 ${Math.round(p.total*100)}%（熔金烈焰${p.fusion?"+15%":"未融合"}、武器+30${S.equip.weapon>=30?"+10%":"未解鎖"}、+50${S.equip.weapon>=50?"+15%":"未解鎖"}；無視物防${Math.round(p.total*100)}%／魔防${Math.round(p.total*50)}%）`}
+/* 中高階技能（Zhang 2026-12-23 拍板）：技能階級綁怪物等級——初階打1–15級怪學、中階16–30級、高階31–50級，
+   學習進度門檻10/25/50（權重×成長倍率×智力學習速度，離線減半），中階須先學初階、高階須先學中階（進度可先累積）。
+   傷害倍率初階×1.35／中階×1.70／高階×2.15，組成以屬性段為主（50/55/60%）；自動戰鬥輪替加入最佳屬性系技能，
+   優先選目標弱點屬性（非主/副屬性，屬防-10%），同階比屬性累積。技能變強同步進戰力比（avgSkillMulFactor），
+   遇強則強怪跟著變厚部分抵銷——打得較快但挑戰區間不破。 */
+const SKILL_TIERS=[
+{name:"初階",lvMin:1,lvMax:15,need:10,mul:1.35,mix:{phys:.25,mag:.25,elem:.50}},
+{name:"中階",lvMin:16,lvMax:30,need:25,mul:1.70,mix:{phys:.20,mag:.25,elem:.55}},
+{name:"高階",lvMin:31,lvMax:50,need:50,mul:2.15,mix:{phys:.15,mag:.25,elem:.60}}];
+function skillTierOfMonsterLv(lv){return lv<=15?0:lv<=30?1:2}
+function elemSkillName(elem,tierIdx){return ELEMS[elem]+"系"+SKILL_TIERS[tierIdx].name}
+function parseElemSkill(skill){if(!skill||typeof skill!=="string")return null;
+for(let tier=0;tier<3;tier++)for(let elem of Object.keys(ELEMS))if(skill===elemSkillName(elem,tier))return{elem,tier};
+return null}
+function skillLearnProgress(elem,tierIdx){if(!S)return 0;return tierIdx===0?((S.learn&&S.learn[elem])||0):((S.learnTier&&S.learnTier[elem+":"+tierIdx])||0)}
+function gainSkillLearn(elem,tierIdx,gain,source){if(!S||!(gain>0))return null;
+if(!S.learn)S.learn={};if(!S.learnTier)S.learnTier={};
+if(tierIdx===0)S.learn[elem]=(S.learn[elem]||0)+gain;else S.learnTier[elem+":"+tierIdx]=(S.learnTier[elem+":"+tierIdx]||0)+gain;
+let name=elemSkillName(elem,tierIdx),tier=SKILL_TIERS[tierIdx];
+if(S.skills[name])return null;
+if(tierIdx>0&&!S.skills[elemSkillName(elem,tierIdx-1)])return null; /* 進度先累積，學會前一階後下一次擊殺即解鎖 */
+if(skillLearnProgress(elem,tierIdx)>=tier.need){S.skills[name]=1;
+log((source||"打怪")+"學會技能："+name+"（打"+tier.lvMin+"–"+tier.lvMax+"級"+ELEMS[elem]+"屬性怪學習進度滿"+tier.need+"，傷害×"+tier.mul+"，屬性段"+Math.round(tier.mix.elem*100)+"%）");
+celebrate("✨ 學會"+name+"！");return name}
+return null}
+function learnedElemSkills(){if(!S)return[];return Object.keys(S.skills||{}).map(k=>{let p=parseElemSkill(k);return p?{name:k,elem:p.elem,tier:p.tier}:null}).filter(Boolean)}
+function bestElemSkillFor(m){let list=learnedElemSkills();if(!list.length)return null;
+let weak=s=>!m?0:(s.elem===m.elem?2:s.elem===m.sub?1:0); /* 弱點屬性優先：屬防-10% */
+list.sort((a,b)=>b.tier-a.tier||weak(a)-weak(b)||((S.elem[b.elem]||0)-(S.elem[a.elem]||0)));
+return list[0]}
+function rotationSkills(m){let best=bestElemSkillFor(m);return best?["重擊","重矢","能量球","盾擊",best.name]:["重擊","重矢","能量球","盾擊"]}
+function skillMulOf(skill){let p=parseElemSkill(skill);if(p)return SKILL_TIERS[p.tier].mul;return (SKILL_MIX[skill]||{mul:1}).mul}
+function avgSkillMulFactor(){let rot=rotationSkills(null);if(rot.length<=4)return 1;
+let avg=rot.reduce((a,sk)=>a+skillMulOf(sk),0)/rot.length;return avg/.95} /* 基礎四招平均倍率0.95為基準 */
 /* 一下傷害：物理/魔法/屬性三段組成依技能不同，物防魔防固定值扣段（先扣破甲穿透）、屬性防禦扣屬性段、反演化減傷扣總額 */
 const SKILL_MIX={"重擊":{phys:.70,mag:.10,elem:.20,mul:1.05},"重矢":{phys:.60,mag:.20,elem:.20,mul:1.05},"能量球":{phys:.10,mag:.70,elem:.20,mul:1.0},"盾擊":{phys:.60,mag:.20,elem:.20,mul:.70}};
-function damagePartsVsMonster(m,skill,roll){let mix=SKILL_MIX[skill]||{phys:.55,mag:.25,elem:.20,mul:1},a=atk();
-let mul=mix.mul*(skill==="能量球"?magicMul():skill==="重矢"?1+Math.max(0,effStat(2)-10)*.005:1);
+function damagePartsVsMonster(m,skill,roll){let es=parseElemSkill(skill);
+let mix=es?SKILL_TIERS[es.tier].mix:(SKILL_MIX[skill]||{phys:.55,mag:.25,elem:.20,mul:1}),a=atk();
+let mul=(es?SKILL_TIERS[es.tier].mul:mix.mul)*(skill==="能量球"?magicMul():skill==="重矢"?1+Math.max(0,effStat(2)-10)*.005:1);
 if(S.debuffUntil&&tickN<S.debuffUntil)mul*=.85; /* 未淨化的降攻debuff：傷害-15% */
 let k=mul*(roll==null?1.025:roll)*(1-(m.defRed||0));
 let bd=typeof activeBossDebuff==="function"?activeBossDebuff():null;
-let pierce=pierceRate();let phys=Math.max(1,a*mix.phys-(m.physDef||0)*(1-pierce))*k,mag=Math.max(1,a*mix.mag-(m.magDef||0)*(1-pierce/2))*k,el=Math.max(0,a*mix.elem*(1-elemDefRate(m))*(bd?1-bd.elemDown:1))*k; /* 王降屬性：屬性段再扣（降攻擊已含在atk()） */
+let pierce=pierceRate();let phys=Math.max(1,a*mix.phys-(m.physDef||0)*(1-pierce))*k,mag=Math.max(1,a*mix.mag-(m.magDef||0)*(1-pierce/2))*k,el=Math.max(0,a*mix.elem*(1-elemDefRate(m,es?es.elem:null))*(bd?1-bd.elemDown:1))*k; /* 王降屬性：屬性段再扣（降攻擊已含在atk()） */
 return{phys,mag,elem:el,total:Math.max(1,phys+mag+el)}}
 function damageVsMonster(m,skill,roll){return damagePartsVsMonster(m,skill,roll).total}
+/* 爆擊（Zhang 2026-12-23 拍板）：全怪通用、浮動區間（無法判定用浮動，判定標準標明）——
+   一般怪爆擊率5%（精英+3%、變異+2%，上限10%），每隻怪出生時爆擊倍率×1.5–2.2浮動、傷害再乘0.85–1.15浮動，
+   所以爆擊傷害不固定，可能大於固定補血量（補血能判定用固定區間）；護盾先擋一層。
+   王滿血不爆擊、血條過半（≤50%）才隨機爆擊：日王8%／週王10%／月王12%／年王15%，倍率×1.6–2.3浮動。
+   王血過半回血後若回到半血以上，爆擊暫停、再被打過半才恢復——垂死反撲，不是全程碾壓。 */
+function monsterCritRate(m){if(!m)return 0;
+if(m.isBoss){if(m.hp>m.max*.5)return 0;return{day:.08,week:.10,month:.12,year:.15}[m.bossTier]||.08}
+return clamp(.05+(m.elite?.03:0)+(m.mutant?.02:0),0,.10)}
+function rollMonsterCrit(m){let rate=monsterCritRate(m);
+return rate>0&&Math.random()<rate?{crit:true,rate,mul:m.critMul||rnd(1.5,2.2)}:{crit:false,rate,mul:1}}
+function monsterCritText(m){if(!m)return"";
+if(m.isBoss){let r={day:.08,week:.10,month:.12,year:.15}[m.bossTier]||.08;
+return "💥血過半爆擊"+Math.round(r*100)+"%×"+(m.critMul||1.9).toFixed(1)+(m.hp>m.max*.5?"（未過半不爆）":"（已過半，會爆！）")}
+return "💥爆擊"+Math.round(monsterCritRate(m)*100)+"%×"+(m.critMul||1.85).toFixed(1)}
 /* 傷害跳字拆三段（Zhang 追加同意）：物理白／魔法紫／屬性橘，上下錯開不疊字 */
 function addDamageFloats(m,parts,prefix){prefix=prefix||"";
 addFloat(m.x,m.y-.8,prefix+"⚔️物理-"+Math.round(parts.phys),"#ffffff");
@@ -362,7 +412,7 @@ if(lv>=50)return ANCHOR_PANEL[8][1]+(lv-50)*8.9;
 for(let i=0;i<ANCHOR_PANEL.length-1;i++){let a=ANCHOR_PANEL[i],b=ANCHOR_PANEL[i+1];
 if(lv>=a[0]&&lv<=b[0])return a[1]+(b[1]-a[1])*(lv-a[0])/(b[0]-a[0])}
 return ANCHOR_PANEL[0][1]}
-function playerPowerRatio(){return clamp(atk()/Math.max(1,zhangAnchorPanel(S?S.lv:1)),.05,20)}
+function playerPowerRatio(){return clamp(atk()*Math.pow(avgSkillMulFactor(),.35)/Math.max(1,zhangAnchorPanel(S?S.lv:1)),.05,20)} /* 技能倍率部分進戰力比（0.35次方）：怪同步變厚抵銷一部分，學中/高階仍打得較快、不秒殺 */
 function autoScale(){return clamp(Math.pow(playerPowerRatio(),.68),.32,3)}
 function autoScaleDmg(){return clamp(Math.pow(playerPowerRatio(),.45),.55,1.7)}
 function autoScaleDef(){return clamp(Math.sqrt(autoScale()),.7,1.6)}

@@ -228,9 +228,22 @@ if(!isYearEndDay(now))return{open:false,short:"年底開放",reason:"年王最�
 if(!(c.monthDoneDate===today||(!c.monthDoneDate&&c.monthDone===bossKeys(now).month)))return{open:false,short:"先打月王",reason:"年底連打四王：日王→週王→月王→年王，先打完今日月王"};
 if(act&&act.bossTier==="month")return{open:false,short:"月王未打完",reason:"月王還在場上，打完後年王才能點"};
 return{open:true,short:"年底連打",reason:"年底連打四王：月王已打完，年王可挑戰"}}
-function updateBossButtons(){if(!S||typeof document==="undefined")return;["day","week","month","year"].forEach(t=>{let b=document.getElementById("bossBtn-"+t);if(!b)return;let g=bossGate(t);
-b.classList.toggle("bossLocked",!g.open);b.setAttribute("aria-disabled",g.open?"false":"true");b.title=g.reason;
-b.innerHTML=(g.open?"👑 ":"🔒 ")+BOSS_TIERS[t].label+(g.short?"<small>"+g.short+"</small>":"")})}
+/* 打王選單（Zhang 2026-12-23 定案）：日王到年王排一排選單，每王說明什麼日期打、現在能不能打、強度多少 */
+function bossDateDesc(tier,now){now=now||new Date();let sun=new Date(now);sun.setDate(now.getDate()+((7-(now.getDay()||7))%7));
+let fmt=d=>(d.getMonth()+1)+"/"+d.getDate();
+if(tier==="day")return "📅 每天可挑戰一次（今天 "+fmt(now)+"）· 勝階梯升、明天強一點；敗階梯降、明天弱一點";
+if(tier==="week")return "📅 每七天一次：第七天（週日 "+fmt(sun)+"）日王打完後才能打 · 強度累積本週日王勝敗";
+if(tier==="month")return "📅 每個月最後一天（本月 "+(now.getMonth()+1)+"/"+monthLastDay(now)+"，動態判定）週王打完後才能打 · 強度累積整月勝敗";
+return "📅 最後一個月最後一天（12/"+monthLastDay(new Date(now.getFullYear(),11,1))+"，動態判定）月王打完後才能打 · 年底依序連打四王：日王→週王→月王→年王 · 年王是這一年的鏡子"}
+function renderBossMenu(){let el=typeof document!=="undefined"&&document.getElementById("bossMenuBody");if(!el||!S)return;
+el.innerHTML=["day","week","month","year"].map(t=>{let g=bossGate(t),B=BOSS_TIERS[t];
+return `<div style="border:1px solid ${g.open?"#b45309":"#334155"};border-radius:12px;padding:10px;margin:8px 0;${g.open?"":"opacity:.75"}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${g.open?"👑":"🔒"} ${B.label}</b><span class="small">強度×${bossLadderFactor(t).toFixed(2)}</span></div><div class="small" style="margin:4px 0">${bossDateDesc(t)}</div><div class="small">${g.open?"✅ "+g.reason:"🔒 "+g.reason}</div><button class="gold" style="width:100%;margin-top:6px;${g.open?"":"filter:grayscale(.85)"}" onclick="fightBossFromMenu('${t}')">${g.open?"👑 挑戰"+B.label:"🔒 "+(g.short||"未開放")}</button></div>`}).join("")}
+function openBossMenu(){if(!S)return;renderBossMenu();let el=document.getElementById("bossMenu");if(el){el.classList.remove("hidden");el.style.display="flex"}}
+function closeBossMenu(){let el=document.getElementById("bossMenu");if(el){el.classList.add("hidden");el.style.display="none"}}
+function fightBossFromMenu(tier){let g=bossGate(tier);if(!g.open){toast("🔒 "+g.reason);log("🔒 "+g.reason);renderBossMenu();return}closeBossMenu();fightBoss(tier)}
+function updateBossButtons(){if(!S||typeof document==="undefined")return;let hint=document.getElementById("bossMenuHint");
+if(hint){let open=["day","week","month","year"].filter(t=>bossGate(t).open);hint.textContent=open.length?open.map(t=>BOSS_TIERS[t].label+"可打").join("·"):"今日已打完"}
+let menu=document.getElementById("bossMenu");if(menu&&!menu.classList.contains("hidden"))renderBossMenu()}
 function bossLadderFactor(tier){ensureBossCycles();
 if(tier==="day")return clamp(1+S.bossLadder*.06+S.corruption/500,.7,2.2);
 if(tier==="week")return clamp(1+S.week.maxLadder*.05+(S.week.wins-S.week.losses)*.03+S.bossCycle.weekLadder*.06,.75,2.4);

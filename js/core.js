@@ -162,7 +162,7 @@ function selectedWorld(){return presetWorld(S?(S.selectedWorldId||S.worldId):"st
 function worldRepOf(id){if(!S)return 0;return id===S.worldId?(S.rep||0):((S.worldRep&&S.worldRep[id])||0)}
 function sign(o){let s=JSON.stringify(o)+o.personal,h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(16)}
 /* 離線結算未完成前 save 不得更新 S.last，否則標題畫面背後的自動存檔會把整晚離線時間洗掉（Zhang 今早上線沒跳結算） */
-function save(){if(!S)return;if(!pendingOffline)S.last=Date.now();localStorage.setItem("zhutian-save",JSON.stringify({data:S,sig:sign(S)}));render()}
+function save(){if(!S)return;if(!pendingOffline)S.last=Date.now();localStorage.setItem("zhutian-save",JSON.stringify({data:S,sig:sign(S)}));if(typeof cloudQueueSync==="function")cloudQueueSync();render()}
 function normalizeSave(data){let out=Object.assign(fresh(false),data);out.equip=Object.assign({weapon:0,armor:0,shield:0,acc:0},data.equip);
 out.elem=Object.assign(Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),data.elem);
 out.bag=Object.assign(Object.assign({"木材":0},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),data.bag);

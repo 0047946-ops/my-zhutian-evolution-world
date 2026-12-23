@@ -89,7 +89,7 @@ if(S.chronicle)S.chronicle.push(new Date().toDateString()+" 裝備覺醒 "+u.nam
 let coreChance=evoCoreChance(m.evoP);if(coreChance>0&&Math.random()<coreChance){S.bag["演化核心"]=(S.bag["演化核心"]||0)+1;session.mats["演化核心"]=(session.mats["演化核心"]||0)+1;addFloat(m.x,m.y+1.4,"💎演化核心+1（高壓紅利）","#f0abfc");log("🔥 反演化高壓紅利：怪族群壓力"+Math.round((m.evoP||0)*100)+"%掉落稀有演化核心+1（元素累積×"+evoElemMul(m.evoP).toFixed(2)+"）")}
 checkFusions();
 if(S.auto&&S.auto.autoSell&&S.graduated){Object.keys(S.bag).filter(k=>k!=="演化核心").forEach(k=>{let excess=S.bag[k]-(S.auto.keep||0); /* 演化核心稀有，不自動上架 */if(excess>0){let gain=excess*price(k);S.bag[k]-=excess;S.coins+=gain;session.coins+=gain;addFloat(m.x,m.y+1.2,"自動上架 "+k+"×"+excess+" +"+gain+"幣","#38bdf8") }})}
-log("擊敗"+m.name+"（揮刀"+Math.round(m.hitsTaken||0)+"下、揮刀經驗+"+Math.round(m.hitExpTotal||0)+"，怪物無總經驗），遊戲幣+"+coins+"、"+mat+"+"+matN+"、"+ELEMS[m.elem]+"屬性累積+"+elemW.toFixed(1)+(evoBonusRate(m.evoP)>0?"（🔥高壓紅利元素×"+evoElemMul(m.evoP).toFixed(2)+"）":"")+(fast?"（狩獵壓制：殺太快掉落衰減）":""));
+log("擊敗"+m.name+"（揮刀"+Math.round(m.hitsTaken||0)+"下、揮刀經驗+"+Math.round(m.hitExpTotal||0)+"、🩸吸血+"+Math.round(m.lsHp||0)+" 🔷吸魔+"+Math.round(m.lsMp||0)+"，怪物無總經驗），遊戲幣+"+coins+"、"+mat+"+"+matN+"、"+ELEMS[m.elem]+"屬性累積+"+elemW.toFixed(1)+(evoBonusRate(m.evoP)>0?"（🔥高壓紅利元素×"+evoElemMul(m.evoP).toFixed(2)+"）":"")+(fast?"（狩獵壓制：殺太快掉落衰減）":""));
 if(S.kills%100===0)S.corruption=clamp(S.corruption+.02,0,100);
 if(S.kills%25===0){if(!S.announced){let ek=Object.keys(ELEMS);S.tomorrowElem=ek[(ek.indexOf(S.mapElem)+ri(1,ek.length-1))%ek.length];S.announced=true;S.announceDay=new Date().toDateString();log("世界公告：今天打太兇，明天地圖開始演化，主屬性可能翻轉為"+ELEMS[S.tomorrowElem]+"。公告歸公告，王不一定出公告的招。")}}
 let rq=S.repQuest;if(rq&&rq.active&&rq.active.type==="kill"&&S.inWorld&&m.elem===rq.active.elem&&rq.active.progress<rq.active.need){rq.active.progress++;if(rq.active.progress>=rq.active.need)log("📜 居民委託完成條件達成：回世界頁交付領聲望")}
@@ -105,18 +105,27 @@ if(S.inWorld&&Math.random()<Math.min(.9,.3*tm)){let sp=curWorld().special;S.spec
 const LIFE_STEAL_RATE=.10;
 function skillMpCost(skill){if(!skill||skill==="重擊"||skill==="盾擊")return 1;if(skill==="重矢")return 3;if(skill==="能量球"||parseElemSkill(skill))return 5;return 8}
 function spendMp(skill){if(!S)return;if(S.mp==null)S.mp=mpMax();S.mp=clamp(S.mp-skillMpCost(skill),0,mpMax())}
-function gainLifeSteal(dmg){if(!S||!(dmg>0))return{hp:0,mp:0};
+function gainLifeSteal(dmg,m){if(!S||!(dmg>0))return{hp:0,mp:0,shield:0};
 if(S.mp==null)S.mp=mpMax();
 let raw=dmg*LIFE_STEAL_RATE,hpGain=Math.min(raw,Math.max(0,S.maxhp-S.hp)),mpGain=Math.min(raw,Math.max(0,mpMax()-S.mp));
 S.hp+=hpGain;S.mp+=mpGain;
-if(Math.round(hpGain)>=1)addFloat(heroPos.x,heroPos.y-.55,"🩸吸血+"+Math.round(hpGain),"#fda4af");
-if(Math.round(mpGain)>=1)addFloat(heroPos.x,heroPos.y-1.1,"🔷吸魔+"+Math.round(mpGain),"#7dd3fc");
-return{hp:hpGain,mp:mpGain}}
+/* 滿血溢出轉護盾（Zhang 回報沒感覺：護盾先擋傷、血常滿，吸血被缺口上限吃掉完全看不到）；
+   滿魔溢出不硬塞，跳字明講實際入帳，累計統計在人物頁/本次統計看得到 */
+let overflow=raw-hpGain,shGain=0;
+if(overflow>0){let shMax=shieldMax();S.shieldVal=clamp(S.shieldVal||0,0,shMax);shGain=Math.min(overflow,Math.max(0,shMax-S.shieldVal));S.shieldVal+=shGain}
+if(typeof session!=="undefined"){session.lsHp=(session.lsHp||0)+hpGain;session.lsMp=(session.lsMp||0)+mpGain;session.lsShield=(session.lsShield||0)+shGain}
+if(m){m.lsHp=(m.lsHp||0)+hpGain+shGain;m.lsMp=(m.lsMp||0)+mpGain}
+let parts=[];if(Math.round(hpGain)>=1)parts.push("🩸吸血+"+Math.round(hpGain));
+if(Math.round(shGain)>=1)parts.push("🩸吸血溢出→護盾+"+Math.round(shGain));
+if(Math.round(mpGain)>=1)parts.push("🔷吸魔+"+Math.round(mpGain));
+if(!parts.length&&Math.round(raw)>=1)parts.push("🩸吸血+"+Math.round(raw)+"（血盾魔全滿）");
+if(parts.length)addFloat(heroPos.x,heroPos.y-.55,parts.join(" "),"#fda4af",{size:18,dur:1900,prio:true});
+return{hp:hpGain,mp:mpGain,shield:shGain,raw}}
 function autoHeal(){let pct=((S.auto&&S.auto.healPct)||35)/100;
 if(S.hp>=S.maxhp*pct||tickN-lastHealTick<3)return;
 lastHealTick=tickN;let amt=healAmount(),before=S.hp;
 S.hp=Math.min(S.maxhp,S.hp+amt);amt=Math.round(S.hp-before);
-addFloat(heroPos.x,heroPos.y,"+"+amt+" 補血","#4ade80");
+if(typeof session!=="undefined"){session.healTotal=(session.healTotal||0)+amt;session.healCasts=(session.healCasts||0)+1}addFloat(heroPos.x,heroPos.y,"💚+"+amt+" 補血（門檻"+Math.round(pct*100)+"%）","#4ade80",{size:18,dur:1900,prio:true});
 fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:"#4ade80"});
 if(tickN-lastHealLogTick>=20){lastHealLogTick=tickN;log("輔助技能自動補血 +"+amt+"（門檻 "+Math.round(pct*100)+"%，無藥水、無卷軸）")}}
 /* 真護盾：與補血分開的輔助技能。護盾值低於門檻（預設上限50%）自動施放，
@@ -179,8 +188,8 @@ let esCast=parseElemSkill(skill);
 if(skill==="能量球"||skill==="重矢"||esCast)heroAnim.castAt=Date.now();else heroAnim.atkAt=Date.now();heroAnim.skill=skill;m.hitAt=Date.now();
 if(esCast)S.skills[skill]=(S.skills[skill]||0)+1; /* 屬性系技能使用次數 */
 fx.push({kind:skill,x:heroPos.x,y:heroPos.y,tx:m.x,ty:m.y,t0:Date.now(),color:esCast?ELEM_COLOR[esCast.elem]:null});beep(esCast?620+esCast.tier*220:skill==="能量球"?980:skill==="重矢"?740:220,.07,skill==="重擊"||skill==="盾擊"?"square":"sine",.025);
-spendMp(skill);let parts=damagePartsVsMonster(m,skill,rnd(.8,1.25));m.hp-=parts.total;gainHitExp(m,1);gainLifeSteal(parts.total); /* 物防/魔防/屬性防禦/反演化減傷全扣；揮刀經驗每下入帳 */addDamageFloats(m,parts);
-if(m.hp>0&&Math.random()<extraStrikeChance()){let p2=damagePartsVsMonster(m,skill,rnd(.8,1.25));p2={phys:p2.phys*.6,mag:p2.mag*.6,elem:p2.elem*.6,total:p2.total*.6};m.hp-=p2.total;gainHitExp(m,.6);gainLifeSteal(p2.total);addDamageFloats(m,p2,"連擊")} /* 敏捷攻速連擊 */
+spendMp(skill);let parts=damagePartsVsMonster(m,skill,rnd(.8,1.25));m.hp-=parts.total;gainHitExp(m,1);gainLifeSteal(parts.total,m); /* 物防/魔防/屬性防禦/反演化減傷全扣；揮刀經驗每下入帳 */addDamageFloats(m,parts);
+if(m.hp>0&&Math.random()<extraStrikeChance()){let p2=damagePartsVsMonster(m,skill,rnd(.8,1.25));p2={phys:p2.phys*.6,mag:p2.mag*.6,elem:p2.elem*.6,total:p2.total*.6};m.hp-=p2.total;gainHitExp(m,.6);gainLifeSteal(p2.total,m);addDamageFloats(m,p2,"連擊")} /* 敏捷攻速連擊 */
 if(m.isBoss){bossCheckHeal(m);if(m.hp>0)bossRetaliate(m)} /* 王每tick反擊（不被一般怪debuff分支吃掉）；血過半先觸發回血 */
 else if(m.debuff&&Math.random()<.25){if(Math.random()<cleanseChance())log(m.name+"施放降攻 debuff；輔助技能自動淨化成功（精神"+effStat(3).toFixed(0)+"，淨化率"+Math.round(cleanseChance()*100)+"%）");
 else{S.debuffUntil=tickN+5;log(m.name+"降攻 debuff 未淨化：傷害-15%，持續5 tick（精神越高淨化率越高）")}}

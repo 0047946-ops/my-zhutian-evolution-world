@@ -403,7 +403,7 @@ ents.push({y:heroPos.x+heroPos.y,f:()=>person(g,heroPos.x,heroPos.y,"#2563eb",he
 ents.sort((p,q)=>p.y-q.y).forEach(e=>e.f());
 if(scene==="field"||scene==="village"){g.save();g.globalAlpha=.92;tree(g,iso(-6.4,4.6)[0],iso(-6.4,4.6)[1],1.7,t);tree(g,iso(5.2,5.6)[0],iso(5.2,5.6)[1],1.9,t);bush(g,iso(-1.5,6.2)[0],iso(-1.5,6.2)[1],1.6,t);g.restore()}
 drawFx(g,t);
-floats=floats.filter(f=>t-f.t0<1400);floats.forEach(f=>{let[a,b]=iso(f.x,f.y),age=(t-f.t0)/1400;g.save();g.globalAlpha=1-age;g.font="bold 16px sans-serif";g.textAlign="center";g.strokeStyle="rgba(0,0,0,.65)";g.lineWidth=4;g.strokeText(f.text,a,b-62-age*40);g.fillStyle=f.color;g.fillText(f.text,a,b-62-age*40);g.restore()})}
+floats=floats.filter(f=>t-f.t0<(f.dur||1400));floats.forEach(f=>{let[a,b]=iso(f.x,f.y),age=(t-f.t0)/(f.dur||1400);g.save();g.globalAlpha=1-age*.85;g.font="bold "+(f.size||16)+"px sans-serif";g.textAlign="center";g.strokeStyle="rgba(0,0,0,.65)";g.lineWidth=4;g.strokeText(f.text,a,b-62-age*40);g.fillStyle=f.color;g.fillText(f.text,a,b-62-age*40);g.restore()})}
 if(moveTarget){let[tx,ty]=iso(moveTarget.x,moveTarget.y),pulse=1+Math.sin(t/180)*.18;g.save();g.strokeStyle="rgba(125,211,252,.95)";g.lineWidth=3;g.beginPath();g.ellipse(tx,ty+6,26*pulse,11*pulse,0,0,7);g.stroke();g.fillStyle="#7dd3fc";g.beginPath();g.arc(tx,ty+6,4,0,7);g.fill();g.font="bold 15px sans-serif";g.textAlign="center";g.fillText("🚶",tx,ty-14);g.restore()} /* 手動點擊移動目標標記：點了立刻看得到要走去哪 */
 flushNamePlates(g);
 g.restore();

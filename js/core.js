@@ -124,7 +124,7 @@ function updateMovement(dt,now){
  shadows.forEach(s=>{let dx=s.x-heroPos.x,dy=s.y-heroPos.y,d=Math.hypot(dx,dy);
    if(d<.95){if(d<.01){dx=.7;dy=.7;d=1}s.x=heroPos.x+dx/d*.95;s.y=heroPos.y+dy/d*.95}});
 }
-let session={start:Date.now(),exp:0,coins:0,kills:0,mats:{}},floats=[],fx=[],particles=[],view={scale:1,ox:0,oy:0},heroAnim={atkAt:0,castAt:0,victoryAt:0,skill:"重擊",hurtAt:0,deathAt:0,dir:1,back:false},bossShowUntil=0,shakeUntil=0;
+let session={start:Date.now(),exp:0,coins:0,kills:0,mats:{},lsHp:0,lsMp:0,lsShield:0,healTotal:0,healCasts:0},floats=[],fx=[],particles=[],view={scale:1,ox:0,oy:0},heroAnim={atkAt:0,castAt:0,victoryAt:0,skill:"重擊",hurtAt:0,deathAt:0,dir:1,back:false},bossShowUntil=0,shakeUntil=0;
 const PORTAL={x:-4.5,y:-3.6};
 let logTab="combat",logFilter="all",chatUnread=0,toastUntil=0,resetArmed=0,lastHealTick=-99,lastHealLogTick=-999,lastShieldTick=-99,lastShieldLogTick=-999;
 let muted=false;try{muted=localStorage.getItem("zhutian-muted")==="1"}catch(e){}
@@ -134,7 +134,7 @@ function showPage(name,btn){if(name==="battle"&&!S){showTitle();return}document.
 function celebrate(text){let c=$("celebrate");c.textContent=text;c.classList.add("show");setTimeout(()=>c.classList.remove("show"),2200)}
 function burst(x,y,color,n){n=Math.min(Math.ceil((n||14)/2),18);if(S&&S.auto&&S.auto.powersave)n=Math.min(n,4);if(particles.length>110)particles.splice(0,particles.length-110);for(let i=0;i<(n||14);i++){let a=Math.random()*6.28,v=rnd(.4,1.8);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.7,t0:Date.now(),color})}}
 function bossBubble(text,ms){let b=$("bossBubble");b.textContent=text;b.classList.add("show");bossShowUntil=Date.now()+(ms||2600);setTimeout(()=>{if(Date.now()>=bossShowUntil)b.classList.remove("show")},ms||2600)}
-function addFloat(x,y,text,color){floats.push({x,y,text,color:color||"#fff",t0:Date.now()});if(floats.length>24)floats.shift()}
+function addFloat(x,y,text,color,opts){opts=opts||{};floats.push({x,y,text,color:color||"#fff",t0:Date.now(),size:opts.size||16,dur:opts.dur||1400,prio:!!opts.prio});while(floats.length>36){let i=floats.findIndex(f=>!f.prio);floats.splice(i<0?0:i,1)}} /* 吸血/補血等重要跳字 prio 不被傷害跳字洗掉 */
 function perMin(v){let m=Math.max((Date.now()-session.start)/60000,1/6);return (v/m).toFixed(1)}
 function closeOffline(){$("offlineModal").classList.add("hidden")}
 function setHealPct(v){if(!S)return;S.auto.healPct=+v;$("healPctVal").textContent=v+"%";let b=$("skillHealPctVal");if(b)b.textContent=v+"%";save()}

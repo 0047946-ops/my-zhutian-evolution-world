@@ -205,6 +205,7 @@ let md=activeMonsterDebuff(),defDown=md?md.defDown:0;
 let buffAtk=monsterBuff&&monsterBuff.key==="attack"?1.12:1,buffPierce=monsterBuff&&monsterBuff.key==="pierce"?.75:1;
 let hurt=Math.max(0,(((m.lv+1)*MON_DMG_COEF+S.corruption*.05)*(m.dmgMul||1)*buffAtk*(opts.charge?1.35:opts.ranged?.70:1)*(1+defDown*.5))-def()*.4*buffPierce)*rnd(.85,1.15); /* 傷害等級+1；降三防同時降低面板防禦並放大實際承傷 */
 let cr=rollMonsterCrit(m);if(cr.crit){hurt*=cr.mul;addFloat(heroPos.x,heroPos.y,"💥爆擊 -"+Math.round(hurt),"#f87171");shakeUntil=Date.now()+250;beep(140,.15,"square",.05)}
+if(monsterBuff&&monsterBuff.key==="pierce")addFloat(heroPos.x,heroPos.y-.75,"🗡️怪物破你的防 -"+Math.round(hurt),"#fb7185",{size:16,dur:1400,prio:true});
 damageHero(hurt,clamp(p.shieldBreak+(a.key==="breaker"?.18*a.power:0)+(monsterBuff&&monsterBuff.key==="break"?.10:0)+(opts.charge?.10:0),0,.55))}
 function damageHero(hurt,shieldBreak){hurt=Math.max(0,hurt);recentHeroDamageEma=recentHeroDamageEma*.65+hurt*.35;lastRecentDamageTick=tickN;let rate=clamp(shieldBreak||0,0,.55),pierce=hurt*rate,rest=hurt-pierce;
 let shieldBefore=S.shieldVal||0,absorbed=Math.min(shieldBefore,rest);
@@ -217,7 +218,7 @@ return{absorbed,hpDmg,pierce}}
 /* 怪物群體增幅技能（Zhang 2026-12-24）：精英/小王/大王會給全場怪物施放一種增幅，
    攻擊、破防、破盾、護盾、補血、回血六種；同一時間一種主要增幅，不無限疊乘。 */
 let monsterBuff=null,lastMonsterBuffTick=-999,lastMonsterBuffLogTick=-999;
-const MONSTER_BUFFS={attack:{label:"攻擊增幅",icon:"⚔️",desc:"全場怪物傷害+12%"},pierce:{label:"破防增幅",icon:"🗡️",desc:"怪物攻擊無視玩家25%防禦減傷"},break:{label:"破盾增幅",icon:"🛡️",desc:"全場怪物破盾+10%"},shield:{label:"護盾增幅",icon:"🔷",desc:"全場怪物獲得10%最大生命護盾"},heal:{label:"補血增幅",icon:"💚",desc:"全場怪物立即回復6%最大生命"},regen:{label:"回血增幅",icon:"🌿",desc:"全場怪物每tick回復0.8%最大生命，持續10 tick"}};
+const MONSTER_BUFFS={attack:{label:"攻擊增幅",icon:"⚔️",desc:"全場怪物傷害+12%"},pierce:{label:"破玩家防禦增幅",icon:"🗡️",desc:"怪物打玩家時無視玩家25%防禦減傷（不是怪物被破防）"},break:{label:"破盾增幅",icon:"🛡️",desc:"全場怪物破盾+10%"},shield:{label:"護盾增幅",icon:"🔷",desc:"全場怪物獲得10%最大生命護盾"},heal:{label:"補血增幅",icon:"💚",desc:"全場怪物立即回復6%最大生命"},regen:{label:"回血增幅",icon:"🌿",desc:"全場怪物每tick回復0.8%最大生命，持續10 tick"}};
 function monsterBuffText(){return monsterBuff&&monsterBuff.remain>0?MONSTER_BUFFS[monsterBuff.key].icon+" 怪物"+MONSTER_BUFFS[monsterBuff.key].label+"（剩"+monsterBuff.remain+" tick）":""}
 function castMonsterGroupBuff(caster,forcedKey){let alive=monsters.filter(m=>m.hp>0&&!m.isBoss);if(!alive.length)return null;
  let hurtRatio=alive.reduce((a,m)=>a+(1-m.hp/m.max),0)/alive.length,keys=[];

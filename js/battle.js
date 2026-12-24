@@ -203,12 +203,12 @@ function monsterCheckHeal(m){if(!m||m.isBoss||m.healed||m.hp<=0||m.hp>m.max*.5)r
 let before=m.hp,amt=Math.round(m.max*p.healPct);m.hp=Math.min(m.max,m.hp+amt);amt=Math.round(m.hp-before);
 addFloat(m.x,m.y-.8,"💚 怪物回血+"+amt,"#4ade80");log(m.name+"血條過半回血"+Math.round(p.healPct*100)+"%（只觸發一次），血量"+Math.round(before)+"→"+Math.round(m.hp)+"/"+m.max);return true}
 function monsterCounter(m,opts){opts=opts||{};let p=monsterAProfile(m),a=m.adapt||{key:"none",power:0};
-if(!opts.charge&&!opts.ranged&&Math.random()<p.cast+(a.key==="suppressor"?.10*a.power:0)){castMonsterDebuff(m);return}
+if(!opts.charge&&!opts.ranged&&Math.random()<p.cast+(a.key==="suppressor"?.10*a.power:0)&&castMonsterDebuff(m))return; /* 淨化成功只解debuff，不取消怪物反擊 */
 if(!opts.charge&&!opts.ranged&&Math.random()>=MON_COUNTER)return;
 if(Math.random()<clamp(dodgeChance()-(a.key==="accurate"?.12*a.power:0),0,.25)){addFloat(heroPos.x,heroPos.y,"閃避！","#a7f3d0");return}
 let md=activeMonsterDebuff(),defDown=md?md.defDown:0;
 let buffAtk=monsterBuff&&monsterBuff.key==="attack"?1.12:1,buffPierce=monsterBuff&&monsterBuff.key==="pierce"?.75:1;
-let hurt=Math.max(0,(((m.lv+1)*MON_DMG_COEF+S.corruption*.05)*(m.dmgMul||1)*buffAtk*(opts.charge?1.35:opts.ranged?.70:1)*(1+defDown*.5))-def()*.4*buffPierce)*rnd(.85,1.15); /* 傷害等級+1；降三防同時降低面板防禦並放大實際承傷 */
+let hurt=Math.max(0,(((m.lv+1)*MON_DMG_COEF+S.corruption*.05)*(m.dmgMul||1)*buffAtk*(opts.charge?1.35:opts.ranged?.70:1))-def()*.4*buffPierce)*rnd(.85,1.15); /* 傷害等級+1；降三防只降低面板防禦一次，不再額外放大承傷 */
 let cr=rollMonsterCrit(m);if(cr.crit){hurt*=cr.mul;addFloat(heroPos.x,heroPos.y,"💥爆擊 -"+Math.round(hurt),"#f87171");shakeUntil=Date.now()+250;beep(140,.15,"square",.05)}
 if(monsterBuff&&monsterBuff.key==="pierce")addFloat(heroPos.x,heroPos.y-.75,"🗡️怪物破你的防 -"+Math.round(hurt),"#fb7185",{size:16,dur:1400,prio:true});
 damageHero(hurt,clamp(p.shieldBreak+(a.key==="breaker"?.18*a.power:0)+(monsterBuff&&monsterBuff.key==="break"?.10:0)+(opts.charge?.10:0),0,.55))}
@@ -269,9 +269,8 @@ if(S.hp<S.maxhp)S.hp=Math.min(S.maxhp,S.hp+Math.max(1,S.maxhp*.01));S.shieldVal=
 updateWorldline(.015);if(tickN%10===0)save();else render();return}
 monsters.filter(x=>x.hp<=0).forEach(x=>{if(x.isBoss)bossResolve(x,true);else{kill(x);monsters=monsters.filter(y=>y!==x)}}); /* 手動打死的先結算（heroTargetMonster 會跳過 hp<=0，不掃會留屍體） */
 let m=heroTargetMonster();if(!m){spawn();render();return}
-if(m.hp>0&&heroDistTo(m)<=RANGED_RANGE){ /* 怪在攻擊距離內才反擊，跑遠就追不到你 */
-if(m.isBoss){bossCheckHeal(m);if(m.hp>0)bossRetaliate(m)}
-else{monsterCounter(m);monsterBehaviorTick(m);maybeCastMonsterBuff()}}
+if(m.hp>0&&m.isBoss&&heroDistTo(m)<=RANGED_RANGE){bossCheckHeal(m);if(m.hp>0)bossRetaliate(m)}
+else if(m.hp>0&&!m.isBoss){if(heroDistTo(m)<=RANGED_RANGE)monsterCounter(m);monsterBehaviorTick(m);maybeCastMonsterBuff()} /* 手動模式怪物行為/增幅每tick推進，與自動模式一致 */
 autoSupport();
 if(m.isBoss&&m.hp>0&&S.hp<=1&&(S.shieldVal||0)<=0)bossResolve(m,false);
 else if(m.hp<=0){if(m.isBoss)bossResolve(m,true);else{kill(m);monsters=monsters.filter(x=>x!==m);heroTarget=null;spawn()}}
@@ -441,7 +440,7 @@ dmgMul:1,rewardMul:1,dropMul:wlEffect().drop,labelDy:0,critMul:rnd(1.6,2.3),isBo
 /* 王血=玩家平均每下傷害×目標下數×階梯強度開根號：遇強則強（面板高王更厚）、遇弱則弱（面板低王更薄）。
    階梯倍率取0.35次方是實測校準：連勝累積 lf 可達2.2（週王滿階梯/年王年累積封頂），
    全額乘血+根號乘傷+固定狂暴門檻會讓連勝玩家必輸（挑戰區間破裂），取次方後強度仍隨勝敗走、但不打不贏。 */
-let _rot=rotationSkills(boss);let avgDmg=_rot.reduce((a,sk)=>a+damageVsMonster(boss,sk,1.025),0)/_rot.length; /* 王血依含中/高階技能的實際平均傷害縮放 */
+let avgDmg=expectedPlayerDamage(boss); /* 王血依技能輪替＋連擊期望傷害縮放 */
 boss.max=Math.max(50,Math.round(avgDmg*B.hits*Math.pow(Math.max(lf,.25),.35)*wlEffect().hp*(adapt.key==="thick"?1+.22*adapt.power:adapt.key==="slow"?1-.12*adapt.power:1)));boss.hp=boss.max;
 boss.bossEnrageTick=Math.round(B.hits*2.6*Math.sqrt(Math.max(lf,1))); /* 狂暴門檻隨階梯延後：連勝王更厚給更久，勝敗各半拖太久仍狂暴 */
  /* 王傷=玩家生命池比例×階梯強度0.15次方，防禦/閃避/護盾/補血都能減壓；弱玩家王傷同步變弱 */

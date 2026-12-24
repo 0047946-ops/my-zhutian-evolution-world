@@ -228,5 +228,5 @@ input,select,textarea{background:#0d1018;border:1px solid var(--line);color:#f0e
 .wlTableWrap{touch-action:pan-x pan-y}
 
 /* 怪物目標欄半透明（Zhang 2026-12-24）：看得到後面戰鬥，文字加陰影保持可讀 */
-#targetBar{background:linear-gradient(180deg,rgba(30,16,16,.55),rgba(12,8,10,.55));border-color:rgba(251,146,60,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);text-shadow:0 1px 3px #000,0 0 6px #000}
-#targetBar .adaptBadge{background:rgba(124,45,18,.72)}
+#targetBar{background:linear-gradient(180deg,rgba(30,16,16,.35),rgba(12,8,10,.35));border-color:rgba(251,146,60,.55);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);text-shadow:0 1px 3px #000,0 0 6px #000}
+#targetBar .adaptBadge{background:rgba(124,45,18,.50)}

@@ -118,7 +118,7 @@ if(S.inWorld&&Math.random()<Math.min(.9,.3*tm)){let sp=curWorld().special;S.spec
    （揮刀10傷害吸1HP/1MP、200傷害吸20/20；補血固定、吸取浮動，照能判定固定/無法判定浮動原則）。
    實際回復不超過缺口；技能施放消耗魔力（近戰1/重矢3/能量球與屬性系5/覺醒8），
    魔力不足仍可施放（不鎖招），吸魔把魔力補回來。離線同式期望值。 */
-const LIFE_STEAL_RATE=.10;
+const LIFE_STEAL_RATE=.10,LIFE_STEAL_CHANCE=.40; /* Zhang 2026-12-24：不要刀刀吸，40%觸發、觸發時吸血吸魔各10% */
 /* 怪物強度上調（Zhang 2026-12-23：吸血溢出轉護盾變無失血打怪，怪物強度上調）：
    怪傷係數 1.7→2.4、反擊率 30%→38%、精英怪傷+25%（原只有變異+15%）；
    Zhang 型 Lv27 塔怪模擬：單下反擊約57→90、期望傷害約15→30/tick，
@@ -127,7 +127,7 @@ const LIFE_STEAL_RATE=.10;
 const MON_DMG_COEF=2.4,MON_COUNTER=.38;
 function skillMpCost(skill){if(!skill||skill==="重擊"||skill==="盾擊")return 1;if(skill==="重矢")return 3;if(skill==="能量球"||parseElemSkill(skill))return 5;return 8}
 function spendMp(skill){if(!S)return;if(S.mp==null)S.mp=mpMax();S.mp=clamp(S.mp-skillMpCost(skill),0,mpMax())}
-function gainLifeSteal(dmg,m){if(!S||!(dmg>0))return{hp:0,mp:0,shield:0};
+function gainLifeSteal(dmg,m){if(!S||!(dmg>0)||Math.random()>=LIFE_STEAL_CHANCE)return{hp:0,mp:0,shield:0,triggered:false};
 if(S.mp==null)S.mp=mpMax();
 let raw=dmg*LIFE_STEAL_RATE,hpGain=Math.min(raw,Math.max(0,S.maxhp-S.hp)),mpGain=Math.min(raw,Math.max(0,mpMax()-S.mp));
 S.hp+=hpGain;S.mp+=mpGain;
@@ -517,7 +517,7 @@ equipUps=equipUps.concat(gainEquipProg(kk*weight*aR*gm));
 gainEvo(kk);decayEvo(1); /* 離線殺怪同樣累積反演化壓力、同時衰減 */
 let healAmt=healAmount(),shieldAmt=shieldAmount();
 let _ap=adaptationProfile(),danger=Math.max(0,(((avgLv+3)*MON_DMG_COEF+S.corruption*.05)*m.dmgMul*wle.dmg*autoScaleDmg()*(1+wle.elite*.25+wle.mutant*.15)*1.075*1.09*(_ap.overall<.9?.94:1+.10*_ap.intensity))-def()*.4*.925) /* 戰鬥能力+3級＋A案＋隨機反制適應期望值 */*(1+Math.max(0,m.lvMin-S.lv-5)*.15)*(1-dodgeChance())*1.05; /* 全怪爆擊期望值（平均爆擊率約6%×倍率約1.85） */ /* 敏捷閃避期望值 */ /* 越級離線掛機危險放大，撐不住仍撤退 */
-let _mobHp=monsterBaseHp(avgLv,tierType)*wle.hp*(1+wle.elite*.55+wle.mutant*.18)*evoHpMul()*autoScale(),lsPerMin=kk*_mobHp*LIFE_STEAL_RATE; /* 離線吸血期望值：每分鐘總傷害≈擊殺×怪血，一成吸血 */
+let _mobHp=monsterBaseHp(avgLv,tierType)*wle.hp*(1+wle.elite*.55+wle.mutant*.18)*evoHpMul()*autoScale(),lsPerMin=kk*_mobHp*LIFE_STEAL_RATE*LIFE_STEAL_CHANCE; /* 離線吸血期望值：40%觸發×一成吸血 */
 for(let s=0;s<20;s++){let _ls=Math.min(lsPerMin/20,Math.max(0,S.maxhp-hp));hp+=_ls;lsTotal+=_ls;let hurt=danger*1.1, /* 反擊率38%離線同步 */pierce=hurt*(.15+.05*_ap.intensity),rest=hurt-pierce,absorbed=Math.min(shield,rest);shield-=absorbed;shieldAbsorbed+=absorbed;hp-=pierce+(rest-absorbed); /* A案破盾15%期望值 */
 if(s%7===0&&shield<shieldMax()*shieldPct){shield=Math.min(shieldMax(),shield+shieldAmt);shieldCasts++}
 if(hp<S.maxhp*healPct){let _b=hp;hp=Math.min(S.maxhp,hp+healAmt);healTotal+=hp-_b;healCasts++}

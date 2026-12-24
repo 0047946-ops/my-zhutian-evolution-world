@@ -226,3 +226,7 @@ input,select,textarea{background:#0d1018;border:1px solid var(--line);color:#f0e
    加成表改常駐容器、內容沒變不重建 DOM（core.js renderWlTables），原生橫捲不被 tick 打斷。 */
 #battleLog{width:100%;flex:none}
 .wlTableWrap{touch-action:pan-x pan-y}
+
+/* 怪物目標欄半透明（Zhang 2026-12-24）：看得到後面戰鬥，文字加陰影保持可讀 */
+#targetBar{background:linear-gradient(180deg,rgba(30,16,16,.55),rgba(12,8,10,.55));border-color:rgba(251,146,60,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);text-shadow:0 1px 3px #000,0 0 6px #000}
+#targetBar .adaptBadge{background:rgba(124,45,18,.72)}

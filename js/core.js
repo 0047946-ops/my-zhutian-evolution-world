@@ -245,10 +245,10 @@ function renderLog(){if(!S||typeof document==="undefined")return;let el=$("log")
 let cb=$("lf-chat");if(cb)cb.textContent=chatUnread>0?"聊天("+Math.min(chatUnread,99)+")":"聊天";
 let src=logFilter==="chat"?(S.chatLog&&S.chatLog.length?S.chatLog:(S.log||[]).filter(x=>/💬/.test(x))):(logTab==="sys"?(S.sysLog||[]):(S.log||[]));
 let lines=src.filter(x=>logFilter==="all"||logFilter==="chat"||(logFilter==="drop"?/遊戲幣\+|\+1|掉落|特產|演化核心/.test(x):/日王|週王|月王|年王|精英|反演化|高壓紅利|遇強|遇弱|debuff/.test(x)));
-el.innerHTML=lines.slice(0,30).map(x=>{let chat=/💬/.test(x);let disp=chat?String(x).replace(/^.*?💬/,"💬"):x;
+el.innerHTML=lines.slice(0,30).map(x=>{let chat=/💬/.test(x);let disp=chat?String(x).replace(/^.*?💬/,"💬"):String(x).replace(/^(上午|下午)?\d{1,2}:\d{2}:\d{2}\s*/,""); /* 日誌不顯示時間註記，舊紀錄一併拿掉 */
  return '<div'+(chat?' class="chatLine"':"")+">"+escLog(disp)+"</div>"}).join("")||'<div class="small">'+(logFilter==="chat"?"尚無世界聊天，在下方輸入送出。":"尚無紀錄。")+"</div>";
 el.scrollTop=0}
-function log(m){let line=new Date().toLocaleTimeString()+" "+m;S.log.unshift(line);S.log=S.log.slice(0,40);
+function log(m){let line=m; /* Zhang：時間註記不要顯示 */S.log.unshift(line);S.log=S.log.slice(0,40);
 if(/💬/.test(m)){if(!Array.isArray(S.chatLog))S.chatLog=[];S.chatLog.unshift(line);S.chatLog=S.chatLog.slice(0,60);
  if(logFilter!=="chat"&&/【世界】/.test(m))chatUnread++}
 if(SYS_RE.test(m)){if(!S.sysLog)S.sysLog=[];S.sysLog.unshift(line);S.sysLog=S.sysLog.slice(0,40)}

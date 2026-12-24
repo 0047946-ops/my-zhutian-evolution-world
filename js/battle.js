@@ -41,13 +41,13 @@ let questElem=(S.inWorld&&S.repQuest&&S.repQuest.active&&S.repQuest.active.type=
 let questPool=questElem?pool.filter(m=>m.elem===questElem):[];
 let wle=wlEffect(),wlName=worldline();
 while(monsters.length<6){let sp=(questPool.length&&monsters.filter(m=>m.elem===questElem).length<2)?questPool[ri(0,questPool.length-1)]:pool[ri(0,pool.length-1)],slot=slots[(monsters.length+ri(0,2))%slots.length],lv=clamp(mp.lvMin+ri(0,Math.max(1,mp.lvMax-mp.lvMin-1)),mp.lvMin,mp.lvMax),elite=Math.random()<wle.elite,mutant=Math.random()<wle.mutant;
-let tierType=S.inWorld?"cave":mp.type,defs=monsterDefenses(lv,tierType);
+let tierType=S.inWorld?"cave":mp.type,defs=monsterDefenses(lv,tierType),adapt=rollMonsterAdaptation(elite,mutant);
 /* 遇強則強遇弱則弱（全部適用）：小怪/精英/變異依玩家戰力即時縮放血量/防禦/傷害 */
 let sc=autoScale(),scDmg=autoScaleDmg(),scDef=autoScaleDef();
-defs={physDef:defs.physDef*scDef,magDef:defs.magDef*scDef};
+defs={physDef:defs.physDef*scDef*(adapt.key==="guard"?1+.35*adapt.power:adapt.key==="slow"?1-.12*adapt.power:1),magDef:defs.magDef*scDef*(adapt.key==="guard"?1+.35*adapt.power:adapt.key==="slow"?1-.12*adapt.power:1)};
 /* A案怪血：錨點面板×有效傷害率×3/6/9下，精英×1.55變異×1.18，世界線與反演化變厚再乘，再乘遇強則強縮放 */
-let max=Math.round(monsterBaseHp(lv,tierType)*wle.hp*(elite?1.55:1)*(mutant?1.18:1)*sp.scale*evoHpMul()*sc);
-monsters.push({x:slot[0]+rnd(-.55,.55),y:slot[1]+rnd(-.45,.45),tx:slot[0]+rnd(-1.1,1.1),ty:slot[1]+rnd(-.9,.9),hp:max,max,elem:sp.elem,sub:sp.sub,lv,tier:tierType,physDef:defs.physDef,magDef:defs.magDef,name:(mutant?"變異·":"")+(S.inWorld&&!sp.name.startsWith("星砂")?curWorld().prefix+"·":"")+sp.name,shape:sp.shape,asset:sp.asset,color:sp.color,belly:sp.belly,scale:sp.scale*rnd(.9,1.12)*(mutant?1.08:1),elite,mutant,wl:wlName,defRed:evoDefRed(),evoP:evoPressure(),debuff:true,healed:false,critMul:rnd(1.5,2.2),scaleMul:sc, /* 每隻怪爆擊倍率浮動 */scaleDmg:scDmg,dmgMul:mp.dmgMul*wle.dmg*(elite?1.25:1)*(mutant?1.15:1)*scDmg,rewardMul:mp.rewardMul*wle.drop,dropMul:wle.drop,labelDy:(monsters.length%3)*10})}
+let max=Math.round(monsterBaseHp(lv,tierType)*wle.hp*(elite?1.55:1)*(mutant?1.18:1)*sp.scale*evoHpMul()*sc*(adapt.key==="thick"?1+.22*adapt.power:adapt.key==="slow"?1-.12*adapt.power:1));
+monsters.push({x:slot[0]+rnd(-.55,.55),y:slot[1]+rnd(-.45,.45),tx:slot[0]+rnd(-1.1,1.1),ty:slot[1]+rnd(-.9,.9),hp:max,max,elem:sp.elem,sub:sp.sub,lv,tier:tierType,physDef:defs.physDef,magDef:defs.magDef,name:(mutant?"變異·":"")+(S.inWorld&&!sp.name.startsWith("星砂")?curWorld().prefix+"·":"")+sp.name,shape:sp.shape,asset:sp.asset,color:sp.color,belly:sp.belly,scale:sp.scale*rnd(.9,1.12)*(mutant?1.08:1),elite,mutant,wl:wlName,defRed:clamp(evoDefRed()+(adapt.key==="guard"?.06*adapt.power:0),0,.35),evoP:evoPressure(),debuff:true,healed:false,adapt,critMul:rnd(1.5,2.2),scaleMul:sc, /* 每隻怪爆擊倍率浮動 */scaleDmg:scDmg,dmgMul:mp.dmgMul*wle.dmg*(elite?1.25:1)*(mutant?1.15:1)*scDmg*(adapt.key==="striker"?1+.22*adapt.power:adapt.key==="slow"?1-.12*adapt.power:1),rewardMul:mp.rewardMul*wle.drop,dropMul:wle.drop,labelDy:(monsters.length%3)*10})}
 shadows=S.inWorld?[{x:-4.7,y:2.6,name:curWorld().resident,style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:curWorld().merchant,style:2}]:[{x:-4.7,y:2.6,name:"影子商人·阿衡",style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:"影子旅人",style:2}]}
 function gainExp(n,online){if(online!==false)session.exp+=n;S.exp+=n;while(S.exp>=expNeed(S.lv)){S.exp-=expNeed(S.lv);S.lv++;S.free+=2;recalcMaxHp(false);S.hp=S.maxhp;S.shieldVal=shieldMax();burst(heroPos.x,heroPos.y,"#fde68a",26);fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:"#fde68a"});heroAnim.victoryAt=Date.now();celebrate("🎉 升級 Lv"+S.lv+"！");beep(880,.18,"triangle",.07);setTimeout(()=>beep(1175,.22,"triangle",.07),130);log("升級！Lv"+S.lv+"，自由點+2（行為成長為主、自由點為輔）");
 AWAKEN_NODES.forEach(n=>{if(S.lv>=n.lv&&!(S.awakenNodes||[]).includes(n.lv)){if(!S.awakenNodes)S.awakenNodes=[];S.awakenNodes.push(n.lv);if(!S.skills[n.skill])S.skills[n.skill]=1;log("🌟 覺醒節點：Lv"+n.lv+" "+n.name+"！外觀光環升級，解鎖新大招「"+n.skill+"」（傷害×"+n.mul+"，技能頁可勾選釋放）");S.chronicle.push("Lv"+n.lv+" "+n.name+"覺醒，解鎖"+n.skill);celebrate(n.icon+" "+n.name+"覺醒！新招"+n.skill);burst(heroPos.x,heroPos.y,n.color,42)}});
@@ -155,23 +155,24 @@ let lastMonsterDebuffLogTick=-999;
 function monsterAProfile(m){return m&&(m.elite||m.mutant)?MONSTER_A_STRONG:MONSTER_A_NORMAL}
 function activeMonsterDebuff(){return S&&S.monsterDebuff&&S.monsterDebuff.remain>0?S.monsterDebuff:null}
 function tickMonsterDebuff(){let d=activeMonsterDebuff();if(!d)return;d.remain--;if(d.remain<=0){S.monsterDebuff=null;if(tickN-lastMonsterDebuffLogTick>=20){lastMonsterDebuffLogTick=tickN;log("☠️ 怪物降攻／降三防／降屬性傷害結束，面板恢復")}}}
-function castMonsterDebuff(m){let p=monsterAProfile(m);
-if(Math.random()<cleanseChance()){if(tickN-lastMonsterDebuffLogTick>=20){lastMonsterDebuffLogTick=tickN;log(m.name+"施放降攻／降三防／降屬性傷害；輔助技能自動淨化成功（精神"+effStat(3).toFixed(0)+"，淨化率"+Math.round(cleanseChance()*100)+"%）")}return false}
-S.monsterDebuff={remain:8,atkDown:p.atkDown,defDown:p.defDown,elemDown:p.elemDown,shieldBreak:p.shieldBreak,label:p.label};
+function castMonsterDebuff(m){let p=monsterAProfile(m),a=m.adapt||{key:"none",power:0};
+let cleanse=clamp(cleanseChance()-(a.key==="purify"?.25*a.power:0),.05,.95);
+if(Math.random()<cleanse){if(tickN-lastMonsterDebuffLogTick>=20){lastMonsterDebuffLogTick=tickN;log(m.name+"施放降攻／降三防／降屬性傷害；輔助技能自動淨化成功（精神"+effStat(3).toFixed(0)+"，有效淨化率"+Math.round(cleanse*100)+"%"+(a.key==="purify"?"，抗淨化型已降低淨化率":"")+"）")}return false}
+S.monsterDebuff={remain:8,atkDown:clamp(p.atkDown+(a.key==="suppressor"?.08*a.power:0),0,.35),defDown:p.defDown,elemDown:p.elemDown,shieldBreak:p.shieldBreak,label:p.label};
 addFloat(heroPos.x,heroPos.y,"☠️ 降攻降三防降屬性","#f87171");
 if(tickN-lastMonsterDebuffLogTick>=20){lastMonsterDebuffLogTick=tickN;log(m.name+"降攻"+Math.round(p.atkDown*100)+"%／降三防"+Math.round(p.defDown*100)+"%／降屬性傷害"+Math.round(p.elemDown*100)+"%未淨化，持續8 tick（精神越高淨化率越高）")}
 return true}
 function monsterCheckHeal(m){if(!m||m.isBoss||m.healed||m.hp<=0||m.hp>m.max*.5)return false;let p=monsterAProfile(m);m.healed=true;
 let before=m.hp,amt=Math.round(m.max*p.healPct);m.hp=Math.min(m.max,m.hp+amt);amt=Math.round(m.hp-before);
 addFloat(m.x,m.y-.8,"💚 怪物回血+"+amt,"#4ade80");log(m.name+"血條過半回血"+Math.round(p.healPct*100)+"%（只觸發一次），血量"+Math.round(before)+"→"+Math.round(m.hp)+"/"+m.max);return true}
-function monsterCounter(m){let p=monsterAProfile(m);
-if(Math.random()<p.cast){castMonsterDebuff(m);return}
+function monsterCounter(m){let p=monsterAProfile(m),a=m.adapt||{key:"none",power:0};
+if(Math.random()<p.cast+(a.key==="suppressor"?.10*a.power:0)){castMonsterDebuff(m);return}
 if(Math.random()>=MON_COUNTER)return;
-if(Math.random()<dodgeChance()){addFloat(heroPos.x,heroPos.y,"閃避！","#a7f3d0");return}
+if(Math.random()<clamp(dodgeChance()-(a.key==="accurate"?.12*a.power:0),0,.25)){addFloat(heroPos.x,heroPos.y,"閃避！","#a7f3d0");return}
 let md=activeMonsterDebuff(),defDown=md?md.defDown:0;
 let hurt=Math.max(0,(((m.lv+1)*MON_DMG_COEF+S.corruption*.05)*(m.dmgMul||1)*(1+defDown*.5))-def()*.4)*rnd(.85,1.15); /* 傷害等級+1；降三防同時降低面板防禦並放大實際承傷 */
 let cr=rollMonsterCrit(m);if(cr.crit){hurt*=cr.mul;addFloat(heroPos.x,heroPos.y,"💥爆擊 -"+Math.round(hurt),"#f87171");shakeUntil=Date.now()+250;beep(140,.15,"square",.05)}
-damageHero(hurt,p.shieldBreak)}
+damageHero(hurt,clamp(p.shieldBreak+(a.key==="breaker"?.18*a.power:0),0,.45))}
 function damageHero(hurt,shieldBreak){hurt=Math.max(0,hurt);let rate=clamp(shieldBreak||0,0,.5),pierce=hurt*rate,rest=hurt-pierce;
 let shieldBefore=S.shieldVal||0,absorbed=Math.min(shieldBefore,rest);
 S.shieldVal=shieldBefore-absorbed;let hpDmg=pierce+(rest-absorbed);
@@ -247,13 +248,13 @@ year:{label:"年王",icon:"👑",hits:130,dmgPct:.104,scale:1.65,period:"今年"
 const BOSS_DEBUFF_PERIOD=20,BOSS_DEBUFF_DURATION=20;
 function activeBossDebuff(){let b=typeof monsters!=="undefined"?monsters.find(m=>m.isBoss&&m.hp>0&&m.bossDebuffActive):null;
 if(!b)return null;let B=BOSS_TIERS[b.bossTier];if(!B||!B.atkDown)return null;
-return{tier:b.bossTier,label:B.label,atkDown:B.atkDown,defDown:B.defDown,elemDown:B.elemDown,remain:Math.max(0,(b.bossDebuffUntilTick||0)-(b.bossTicks||0))}}
+return{tier:b.bossTier,label:B.label,atkDown:clamp(B.atkDown+((b.adapt&&b.adapt.key==="suppressor")?.08*b.adapt.power:0),0,.45),defDown:B.defDown,elemDown:B.elemDown,remain:Math.max(0,(b.bossDebuffUntilTick||0)-(b.bossTicks||0))}}
 function bossDebuffText(){let bd=activeBossDebuff(),md=activeMonsterDebuff(),parts=[];
 if(bd)parts.push("☠️ "+bd.label+"降攻"+Math.round(bd.atkDown*100)+"% 降防"+Math.round(bd.defDown*100)+"% 降屬性"+Math.round(bd.elemDown*100)+"%（剩"+bd.remain+" tick）");
 if(md)parts.push("☠️ 怪物A案降攻"+Math.round(md.atkDown*100)+"% 降三防"+Math.round(md.defDown*100)+"% 降屬性傷害"+Math.round(md.elemDown*100)+"%（剩"+md.remain+" tick）");
 return parts.join(" ")}
 function bossCastDebuff(m){let B=BOSS_TIERS[m.bossTier]||BOSS_TIERS.day;if(!B.atkDown)return;
-let resist=clamp((cleanseChance()-.5)*.6,0,.30); /* 王debuff抗淨化，精神仍有用但不能全免 */
+let resist=clamp((cleanseChance()-.5)*.6-((m.adapt&&m.adapt.key==="purify")?.15*m.adapt.power:0),0,.30); /* 王debuff抗淨化，抗淨化型再降低有效淨化 */
 if(Math.random()<resist){m.bossDebuffActive=false;
 addFloat(heroPos.x,heroPos.y,"淨化抵抗！","#a7f3d0");
 log(B.label+"釋放降攻擊/降防禦/降屬性，輔助技能自動淨化抵抗成功（精神"+effStat(3).toFixed(0)+"，有效淨化率"+Math.round(resist*100)+"%）；王"+BOSS_DEBUFF_PERIOD+" tick後再釋放");return}
@@ -353,21 +354,21 @@ if(bossAlreadyDone(tier)&&!yearEndChain){log(B.period+B.label+"已挑戰；"+B.n
 let gate=bossGate(tier);if(!gate.open){log("🔒 "+gate.reason);toast("🔒 "+gate.reason);render();return}
 /* 開打即記次（防逃跑刷王）：打輸/逃跑都算，階梯降、王下次弱一點 */
 if(tier==="day")S.lastBossDay=bossDoneKey(tier);else{S.bossCycle[tier+"Done"]=bossDoneKey(tier);S.bossCycle[tier+"DoneDate"]=bossDateKey(new Date())}
-let lf=bossLadderFactor(tier),sc=autoScale(),defs0=monsterDefenses(S.lv,"tower"),scDef=autoScaleDef();
+let lf=bossLadderFactor(tier),sc=autoScale(),defs0=monsterDefenses(S.lv,"tower"),scDef=autoScaleDef(),adapt=rollMonsterAdaptation(true,false);
 let subKeys=Object.keys(ELEMS).filter(k=>k!==S.mapElem);
 let boss={x:clamp(heroPos.x+2.6,-5,5),y:clamp(heroPos.y-1.2,-4,4),tx:heroPos.x+2.6,ty:heroPos.y-1.2,
-elem:S.mapElem,sub:subKeys[ri(0,subKeys.length-1)],lv:S.lv,tier:currentTierType(),physDef:defs0.physDef*scDef*1.25,magDef:defs0.magDef*scDef*1.25,
+elem:S.mapElem,sub:subKeys[ri(0,subKeys.length-1)],lv:S.lv,tier:currentTierType(),physDef:defs0.physDef*scDef*1.25*(adapt.key==="guard"?1+.35*adapt.power:adapt.key==="slow"?1-.12*adapt.power:1),magDef:defs0.magDef*scDef*1.25*(adapt.key==="guard"?1+.35*adapt.power:adapt.key==="slow"?1-.12*adapt.power:1),adapt,
 name:B.label,shape:"dragon",asset:bossAsset(),color:"#b91c1c",belly:"#fecaca",scale:B.scale,elite:true,mutant:false,
-wl:worldline(),defRed:evoDefRed(),evoP:evoPressure(),debuff:true,scaleMul:sc,scaleDmg:autoScaleDmg(),
+wl:worldline(),defRed:clamp(evoDefRed()+(adapt.key==="guard"?.06*adapt.power:0),0,.35),evoP:evoPressure(),debuff:true,scaleMul:sc,scaleDmg:autoScaleDmg(),
 dmgMul:1,rewardMul:1,dropMul:wlEffect().drop,labelDy:0,critMul:rnd(1.6,2.3),isBoss:true, /* 王爆擊倍率浮動，血過半才爆 */bossTier:tier,bossLadderF:lf,bossTicks:0,bossEnraged:false,bossDebuffActive:false,bossDebuffUntilTick:0,bossHealed:false};
 /* 王血=玩家平均每下傷害×目標下數×階梯強度開根號：遇強則強（面板高王更厚）、遇弱則弱（面板低王更薄）。
    階梯倍率取0.35次方是實測校準：連勝累積 lf 可達2.2（週王滿階梯/年王年累積封頂），
    全額乘血+根號乘傷+固定狂暴門檻會讓連勝玩家必輸（挑戰區間破裂），取次方後強度仍隨勝敗走、但不打不贏。 */
 let _rot=rotationSkills(boss);let avgDmg=_rot.reduce((a,sk)=>a+damageVsMonster(boss,sk,1.025),0)/_rot.length; /* 王血依含中/高階技能的實際平均傷害縮放 */
-boss.max=Math.max(50,Math.round(avgDmg*B.hits*Math.pow(Math.max(lf,.25),.35)*wlEffect().hp));boss.hp=boss.max;
+boss.max=Math.max(50,Math.round(avgDmg*B.hits*Math.pow(Math.max(lf,.25),.35)*wlEffect().hp*(adapt.key==="thick"?1+.22*adapt.power:adapt.key==="slow"?1-.12*adapt.power:1)));boss.hp=boss.max;
 boss.bossEnrageTick=Math.round(B.hits*2.6*Math.sqrt(Math.max(lf,1))); /* 狂暴門檻隨階梯延後：連勝王更厚給更久，勝敗各半拖太久仍狂暴 */
  /* 王傷=玩家生命池比例×階梯強度0.15次方，防禦/閃避/護盾/補血都能減壓；弱玩家王傷同步變弱 */
-boss.bossDmg=Math.max(1,(S.maxhp+shieldMax())*B.dmgPct*Math.pow(Math.max(lf,.25),.15)*clamp(1-def()/400,.55,1)); /* 王傷不吃autoScaleDmg：面板高王血已變厚，再放大王傷會懲罰強玩家勝率反低於弱玩家 */
+boss.bossDmg=Math.max(1,(S.maxhp+shieldMax())*B.dmgPct*Math.pow(Math.max(lf,.25),.15)*clamp(1-def()/400,.55,1)*(adapt.key==="striker"?1+.22*adapt.power:adapt.key==="slow"?1-.12*adapt.power:1)); /* 王傷不吃autoScaleDmg：面板高王血已變厚，再放大王傷會懲罰強玩家勝率反低於弱玩家 */
 monsters=[boss];dying=[];heroTarget=boss;
 bossBubble(B.icon+" "+B.label+"：又是你們來打我。"+(sc>1.08?"你變強了，我也變強。":sc<.92?"你還弱，我收著打。":""),3400);
 shakeUntil=Date.now()+450;beep(98,.5,"sawtooth",.09);burst(boss.x,boss.y,"#ef4444",36);
@@ -379,13 +380,13 @@ if(m.bossDebuffActive&&m.bossTicks>=(m.bossDebuffUntilTick||0)){m.bossDebuffActi
 if(m.bossTicks%16===0){let lines=["我有"+ELEMS[m.elem]+"啊，只是帶"+ELEMS[m.sub]+"。","公告歸公告，我不一定出公告的招。","又是你們來打我，記性我可好得很。",autoScale()>1.08?"你變強了，我也變強。":"你還弱，我收著打。"];
 bossBubble(B.icon+" "+B.label+"："+lines[(m.bossTicks/16-1)%lines.length],2600)}
 if(m.bossTicks>(m.bossEnrageTick||B.hits*3)&&!m.bossEnraged){m.bossEnraged=true;bossBubble(B.icon+" "+B.label+"：拖太久了，我要認真了！",3000);log(B.label+"狂暴：拖太久，王傷害開始上升")}
-if(Math.random()<dodgeChance()){addFloat(heroPos.x,heroPos.y,"閃避！","#a7f3d0");return}
+if(Math.random()<clamp(dodgeChance()-((m.adapt&&m.adapt.key==="accurate")?.12*m.adapt.power:0),0,.25)){addFloat(heroPos.x,heroPos.y,"閃避！","#a7f3d0");return}
 let enrage=m.bossEnraged?1+(m.bossTicks-(m.bossEnrageTick||B.hits*3))*.02:1;
 let bd=activeBossDebuff(),hurt=m.bossDmg*rnd(.85,1.15)*enrage*(bd?1+bd.defDown:1); /* 降防禦生效中王傷同步放大 */
 let cr=rollMonsterCrit(m); /* 王滿血不爆擊，血過半隨機爆擊（浮動倍率） */
 if(cr.crit){hurt*=cr.mul;addFloat(heroPos.x,heroPos.y,"💥"+B.label+"爆擊 -"+Math.round(hurt),"#f87171");shakeUntil=Date.now()+350;beep(110,.2,"sawtooth",.07);
 log("💥 "+B.label+"血過半爆擊！傷害 "+Math.round(hurt)+"（爆擊率"+Math.round(cr.rate*100)+"%、倍率×"+cr.mul.toFixed(1)+"浮動，補血固定區間可能補不回來，護盾先擋）")}
-damageHero(hurt,{day:.20,week:.25,month:.30,year:.35}[m.bossTier]||.20)}
+damageHero(hurt,clamp(({day:.20,week:.25,month:.30,year:.35}[m.bossTier]||.20)+((m.adapt&&m.adapt.key==="breaker")?.18*m.adapt.power:0),0,.50))}
 function bossResolve(m,win){let tier=m.bossTier||"day",B=BOSS_TIERS[tier]||BOSS_TIERS.day,lf=m.bossLadderF||1;
 m.bossDebuffActive=false;monsters=monsters.filter(x=>x!==m);heroTarget=null; /* 王戰結束debuff解除，面板恢復 */
 if(win){dying.push({...m,hp:0,deathAt:Date.now()});heroAnim.victoryAt=Date.now();celebrate("🏆 擊敗"+B.label+"！");
@@ -425,7 +426,7 @@ let tierType=currentTierType(),tm=rewardTierMul(tierType),gm=growthTierMul(tierT
 function offlineKpm(){let mobHp=monsterBaseHp(avgLv,tierType)*wle.hp*(1+wle.elite*.55+wle.mutant*.18)*evoHpMul()*autoScale();
 let hypo={tier:tierType,elem:S.mapElem,sub:null,physDef:defs.physDef,magDef:defs.magDef,defRed:evoDefRed()};
 let _orot=rotationSkills(hypo),_oavg=_orot.reduce((a,sk)=>a+damageVsMonster(hypo,sk,1.025),0)/_orot.length;let hits=Math.max(1,mobHp/Math.max(1,_oavg)); /* 離線擊殺率含中/高階技能平均傷害 */
-return clamp(60/(2+.9*hits/(1+extraStrikeChance()*.6))*.89,.3,tierType==='tower'?7:tierType==='cave'?10:15)} /* A案離線期望值：降攻與血過半回血使擊殺率約-11% */ /* 走位2秒＋分級擊殺率上限，離線不比在線快 */
+let ap=adaptationProfile(),adaptMul=ap.overall<.9?1.04:1-.06*ap.intensity;return clamp(60/(2+.9*hits/(1+extraStrikeChance()*.6))*.89*adaptMul,.3,tierType==='tower'?7:tierType==='cave'?10:15)} /* A案+隨機反制適應離線期望值 */ /* 走位2秒＋分級擊殺率上限，離線不比在線快 */
 let healPct=((S.auto&&S.auto.healPct)||35)/100,shieldPct=((S.auto&&S.auto.shieldPct)!=null?S.auto.shieldPct:50)/100;
 let projLv=S.lv,projExp=S.exp;function offlineProjLv(){while(projExp>=expNeed(projLv)){projExp-=expNeed(projLv);projLv++}return projLv}
 for(let i=0;i<totalMins&&!retreat;i++){let kk=offlineKpm()*(0.85+Math.random()*.3);kFloat+=kk;
@@ -439,9 +440,9 @@ gainBehavior(kk*gm*aR);
 equipUps=equipUps.concat(gainEquipProg(kk*weight*aR*gm));
 gainEvo(kk);decayEvo(1); /* 離線殺怪同樣累積反演化壓力、同時衰減 */
 let healAmt=healAmount(),shieldAmt=shieldAmount();
-let danger=Math.max(0,(((avgLv+1)*MON_DMG_COEF+S.corruption*.05)*m.dmgMul*wle.dmg*autoScaleDmg()*(1+wle.elite*.25+wle.mutant*.15)*1.075)-def()*.4*.925) /* 傷害+1級＋A案降三防期望值 */*(1+Math.max(0,m.lvMin-S.lv-5)*.15)*(1-dodgeChance())*1.05; /* 全怪爆擊期望值（平均爆擊率約6%×倍率約1.85） */ /* 敏捷閃避期望值 */ /* 越級離線掛機危險放大，撐不住仍撤退 */
+let _ap=adaptationProfile(),danger=Math.max(0,(((avgLv+1)*MON_DMG_COEF+S.corruption*.05)*m.dmgMul*wle.dmg*autoScaleDmg()*(1+wle.elite*.25+wle.mutant*.15)*1.075*(_ap.overall<.9?.94:1+.10*_ap.intensity))-def()*.4*.925) /* 傷害+1級＋A案＋隨機反制適應期望值 */*(1+Math.max(0,m.lvMin-S.lv-5)*.15)*(1-dodgeChance())*1.05; /* 全怪爆擊期望值（平均爆擊率約6%×倍率約1.85） */ /* 敏捷閃避期望值 */ /* 越級離線掛機危險放大，撐不住仍撤退 */
 let _mobHp=monsterBaseHp(avgLv,tierType)*wle.hp*(1+wle.elite*.55+wle.mutant*.18)*evoHpMul()*autoScale(),lsPerMin=kk*_mobHp*LIFE_STEAL_RATE; /* 離線吸血期望值：每分鐘總傷害≈擊殺×怪血，一成吸血 */
-for(let s=0;s<20;s++){let _ls=Math.min(lsPerMin/20,Math.max(0,S.maxhp-hp));hp+=_ls;lsTotal+=_ls;let hurt=danger*1.1, /* 反擊率38%離線同步 */pierce=hurt*.15,rest=hurt-pierce,absorbed=Math.min(shield,rest);shield-=absorbed;shieldAbsorbed+=absorbed;hp-=pierce+(rest-absorbed); /* A案破盾15%期望值 */
+for(let s=0;s<20;s++){let _ls=Math.min(lsPerMin/20,Math.max(0,S.maxhp-hp));hp+=_ls;lsTotal+=_ls;let hurt=danger*1.1, /* 反擊率38%離線同步 */pierce=hurt*(.15+.05*_ap.intensity),rest=hurt-pierce,absorbed=Math.min(shield,rest);shield-=absorbed;shieldAbsorbed+=absorbed;hp-=pierce+(rest-absorbed); /* A案破盾15%期望值 */
 if(s%7===0&&shield<shieldMax()*shieldPct){shield=Math.min(shieldMax(),shield+shieldAmt);shieldCasts++}
 if(hp<S.maxhp*healPct){let _b=hp;hp=Math.min(S.maxhp,hp+healAmt);healTotal+=hp-_b;healCasts++}
 if(hp<=1){retreat=true;mins=i+1;break}}}

@@ -500,6 +500,29 @@ function autoScaleDmg(){return clamp(Math.pow(playerPowerRatio(),.45),.55,1.7)}
 function autoScaleDef(){return clamp(Math.sqrt(autoScale()),.7,1.6)}
 function autoScaleText(sc){sc=sc==null?autoScale():sc;
 return sc>1.08?"⚖️ 遇強則強 怪×"+sc.toFixed(2):sc<.92?"⚖️ 遇弱則弱 怪×"+sc.toFixed(2):"⚖️ 挑戰區間 怪×"+sc.toFixed(2)}
+/* 隨機反制適應（Zhang 2026-12-24 現在實裝）：遇強則強不只看攻擊，
+   同時看防禦、生命+護盾、精神、敏捷的整體強弱；每隻怪出生時依玩家突出面
+   隨機抽一種主要反制型，總強度有上限、不是全部一起變強。弱玩家強度趨近0，
+   還可能抽到遲緩型。基準能判定用固定公式，抽到哪一型無法判定用浮動。 */
+function adaptationProfile(){let lv=S?S.lv:1,off=playerPowerRatio();
+let defR=def()/Math.max(1,35+lv*1.1),poolR=(S.maxhp+shieldMax())/Math.max(1,300+lv*14);
+let spiritR=effStat(3)/Math.max(1,10+lv*.35),agiR=effStat(2)/Math.max(1,20+lv*.5);
+let shieldR=shieldMax()/Math.max(1,S.maxhp*.35);
+let survival=Math.pow(Math.max(.05,defR),.35)*Math.pow(Math.max(.05,poolR),.3)*Math.pow(Math.max(.05,spiritR),.2)*Math.pow(Math.max(.05,agiR),.15);
+let overall=Math.pow(Math.max(.05,off),.55)*Math.pow(Math.max(.05,survival),.45);
+let intensity=clamp((overall-.85)/1.1,0,1);
+return{off,defR,poolR,spiritR,agiR,shieldR,survival,overall,intensity}}
+const ADAPT_TYPES={none:{label:"未適應"},thick:{label:"厚血型"},guard:{label:"高防型"},striker:{label:"高傷型"},breaker:{label:"破盾型"},suppressor:{label:"降攻型"},purify:{label:"抗淨化型"},accurate:{label:"高命中型"},slow:{label:"遲緩型"}};
+function rollMonsterAdaptation(elite,mutant){let p=adaptationProfile();
+let ex=x=>Math.max(0,x-1);
+let weights=[["none",.55],["thick",.7+ex(p.off)*1.6],["guard",.7+ex(p.off)*1.8],["striker",.7+ex(p.defR)*2.2],["breaker",.7+ex(p.poolR)*2.4+ex(p.shieldR)*1.8],["suppressor",.7+ex(p.off)*1.7],["purify",.6+ex(p.spiritR)*2.4],["accurate",.6+ex(p.agiR)*2.2]];
+if(p.overall<.9)weights.push(["slow",2.2+(.9-p.overall)*4]);
+let total=weights.reduce((a,w)=>a+w[1],0),roll=Math.random()*total,key="none";
+for(let w of weights){roll-=w[1];if(roll<=0){key=w[0];break}}
+let power=key==="none"?0:clamp((p.intensity<=0?.12:.25+.75*p.intensity)*((elite||mutant)?1.15:1),0,1.15); /* 弱玩家反制只剩12%象徵強度，遲緩型才是主要適應 */
+if(key==="slow")power=clamp((.9-p.overall)*1.4,.25,1);
+return{key,label:ADAPT_TYPES[key].label,power:+power.toFixed(3),overall:+p.overall.toFixed(3),intensity:+p.intensity.toFixed(3)}}
+function adaptationText(m){let a=m&&m.adapt;return a&&a.key!=="none"?"🧬適應·"+a.label+"（強度"+Math.round(a.power*100)+"%）":""}
 /* 世界線慣性（Zhang：一個下午跑過重生/混沌/光太快）：
    腐敗/繁榮只決定「候選線」，候選須持續累積 8 小時遊戲時間（在線+離線）才正式切線；
    中途回到原線或改向其他線，累積歸零。一個人練功一天通常 0–1 次切線。 */

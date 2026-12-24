@@ -1,11 +1,11 @@
 /* 2026-12-24 批次雛形實裝：Zhang 授權「適合就實裝，抓不定留著」。
    本檔集中放不需再拍板、且不推翻既有定案的原型系統；抓不定者不寫入（全怪物 debuff 強度、加倍上限、轉生等）。
    C 雲負責三榜、玩家世界投稿/搜尋/遊玩/收益、影子世界王；連不上時本地雛形照常運作。 */
-const APP_VERSION="20261224g";
+const APP_VERSION="20261224h";
 function featureDay(){return new Date().toDateString()}
-function defaultFeatures(){return{honor:0,arena:{wins:0,losses:0,day:"",count:0},bounty:{day:"",elem:"fire",need:20,progress:0,claimed:false},team:null,settlementDay:"",defenseDay:"",dex:{monsters:[],maps:[],worlds:[]},playerWorld:null,worldBossDay:"",buffUntil:0,buffReadyTick:0,lastSupportLogTick:-999}}
+function defaultFeatures(){return{honor:0,arena:{wins:0,losses:0,day:"",count:0},bounty:{day:"",elem:"fire",need:20,progress:0,claimed:false},team:null,settlementDay:"",defenseDay:"",dex:{monsters:[],maps:[],worlds:[]},playerWorld:null,worldBossDay:"",buffUntil:0,buffReadyTick:0,lastSupportLogTick:-999,material:{day:"",feedCount:0,coreLevel:0,villageCore:0,inscriptions:[]}}}
 function ensureFeatures(){if(!S)return defaultFeatures();if(!S.features||typeof S.features!=="object")S.features=defaultFeatures();let d=defaultFeatures(),f=S.features;
- f.arena=Object.assign({},d.arena,f.arena);f.bounty=Object.assign({},d.bounty,f.bounty);f.dex=Object.assign({},d.dex,f.dex);
+ f.arena=Object.assign({},d.arena,f.arena);f.bounty=Object.assign({},d.bounty,f.bounty);f.dex=Object.assign({},d.dex,f.dex);f.material=Object.assign({},d.material,f.material);if(!Array.isArray(f.material.inscriptions))f.material.inscriptions=[];
  ["monsters","maps","worlds"].forEach(k=>{if(!Array.isArray(f.dex[k]))f.dex[k]=[]});
  if(!S.buildings)S.buildings={wall:0,farm:0,temple:0};
  ["wall","farm","temple","watchtower","warehouse","marketHall"].forEach(k=>{if(!(S.buildings[k]>=0))S.buildings[k]=0});
@@ -58,10 +58,105 @@ function convertMaterials(){if(!S||!S.graduated){toast("🏪 10級畢業後開�
  let target=ELEM_MAT[playerMainElem()]||"火晶",src=Object.entries(S.bag).filter(([k,v])=>k!==target&&k!=="演化核心"&&v>=3).sort((a,b)=>b[1]-a[1])[0];
  if(!src){toast("🏪 沒有足夠的過剩材料可互通（需任一材料 ×3）");return}
  S.bag[src[0]]-=3;S.bag[target]=(S.bag[target]||0)+1;log("🏪 材料互通："+src[0]+" ×3 → "+target+" ×1（影子商隊跨世界線調貨，防囤貨也防卡材料）");save()}
-function buildFeature(k){if(!S)return;ensureFeatures();let defs={watchtower:{name:"哨塔",wood:8,coins:200,desc:"襲村防禦提高"},warehouse:{name:"倉庫",wood:6,coins:150,desc:"村莊繁榮與物資調度提高"},marketHall:{name:"影子市集",wood:10,coins:400,desc:"演化結算 +10%／座（上限三座生效）"}};
- let d=defs[k];if(!d)return;if((S.bag["木材"]||0)<d.wood||S.coins<d.coins){toast("🏡 條件不足："+d.name+" 需要木材×"+d.wood+"、遊戲幣 "+d.coins);return}
- S.bag["木材"]-=d.wood;S.coins-=d.coins;S.buildings[k]++;S.prosperity=clamp(S.prosperity+prosperityMul()/(1+S.buildings[k]),0,100);
- log("🏡 "+d.name+"建成（第 "+S.buildings[k]+" 座）："+d.desc);save()}
+/* 材料應用系統（Zhang 2026-12-24 實裝）：建設、養成、交易、改變世界。 */
+const BUILDING_DEFS={
+ wall:{name:"城牆",icon:"🧱",coins:100,cost:{"木材":5,"土核":3,"金砂":2},desc:"襲村防禦提高"},
+ farm:{name:"農田",icon:"🌾",coins:80,cost:{"木材":3,"木心":3,"水珠":3},desc:"繁榮與村民收成提高"},
+ temple:{name:"淨化神殿",icon:"⛩️",coins:300,cost:{"光塵":5,"日晶":2},desc:"腐敗下降、守村力提高"},
+ watchtower:{name:"哨塔",icon:"🗼",coins:200,cost:{"木材":8,"風羽":4,"雷核":2},desc:"襲村防禦提高"},
+ warehouse:{name:"倉庫",icon:"📦",coins:150,cost:{"木材":6,"金砂":4},desc:"繁榮與物資調度提高"},
+ marketHall:{name:"影子市集",icon:"🏪",coins:400,cost:{"木材":10,"混沌碎片":3},special:1,desc:"演化結算 +10%／座（上限三座生效）"}};
+function buildingCost(k){let d=BUILDING_DEFS[k],lv=(S.buildings&&S.buildings[k])||0,cost={};
+ Object.entries(d.cost).forEach(([mat,n])=>cost[mat]=n+lv);return{coins:d.coins+lv*80,cost,special:d.special||0}}
+function costText(c){return Object.entries(c.cost).map(([k,v])=>k+"×"+v).join("＋")+(c.special?"＋特產×"+c.special:"")+"＋"+c.coins+"幣"}
+function bestSpecialty(){return Object.entries(S.special||{}).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1])[0]||null}
+function canPayCost(c){return S.coins>=c.coins&&!Object.entries(c.cost).some(([k,v])=>(S.bag[k]||0)<v)&&(!c.special||!!bestSpecialty())}
+function payCost(c){S.coins-=c.coins;Object.entries(c.cost).forEach(([k,v])=>S.bag[k]-=v);
+ if(c.special){let sp=bestSpecialty();if(sp)S.special[sp[0]]-=c.special}}
+function materialUseText(mat){let uses=[];
+ Object.values(BUILDING_DEFS).forEach(d=>{if(d.cost[mat])uses.push(d.name)});
+ if(Object.values(ELEM_MAT).includes(mat))uses.push("屬性餵養","委託","交易所");
+ if(mat==="演化核心")uses.push("Gene Link","村莊核心","生成權限","銘刻");
+ if(["光塵","日晶"].includes(mat))uses.push("淨化腐敗");
+ if(["闇晶","黑魂","混沌碎片"].includes(mat))uses.push("推動腐敗／裂隙");
+ return uses.length?[...new Set(uses)].join("／"):"交易所／委託"}
+function ensureMaterialDay(){let f=ensureFeatures(),today=featureDay();
+ if(f.material.day!==today){f.material.day=today;f.material.feedCount=0}return f.material}
+function feedMaterial(elem){if(!S)return;let m=ensureMaterialDay(),mat=ELEM_MAT[elem];
+ if(!mat){toast("🧪 找不到這種屬性材料");return}
+ if(m.feedCount>=5){toast("🧪 今日材料餵養已達上限 5 次，明天再來（打怪仍是主要成長）");return}
+ if((S.bag[mat]||0)<10){toast("🧪 "+mat+"不足：需要×10，現有 "+(S.bag[mat]||0));return}
+ S.bag[mat]-=10;m.feedCount++;let gain=+(2+S.lv*.05).toFixed(1);S.elem[elem]=(S.elem[elem]||0)+gain;
+ let ups=typeof gainEquipProg==="function"?gainEquipProg(2):[];
+ let note=new Date().toLocaleDateString()+" 以"+mat+"×10餵養"+ELEMS[elem]+"屬性與裝備";
+ m.inscriptions.unshift(note);m.inscriptions=m.inscriptions.slice(0,20);
+ if(S.chronicle)S.chronicle.push(note);checkFusions();
+ log("🧪 材料餵養："+mat+" ×10 → "+ELEMS[elem]+"屬性累積 +"+gain+"、裝備進度 +2（今日 "+m.feedCount+"/5；材料輔助養成，打怪仍是主要成長）");
+ if(ups.length)log("🗡️ 材料餵養推動裝備成長："+ups.map(u=>EQUIP_LABEL[u.k]+" +"+u.up).join("、"));
+ save();render()}
+function processSpecialty(){if(!S)return;let sp=bestSpecialty(),mat=ELEM_MAT[playerMainElem()]||"火晶";
+ if(!sp){toast("🎁 沒有世界特產可加工，先去預設世界或玩家世界取得");return}
+ if((S.bag[mat]||0)<3){toast("🎁 加工需要主屬性材料 "+mat+"×3，現有 "+(S.bag[mat]||0));return}
+ S.special[sp[0]]--;S.bag[mat]-=3;let coins=Math.round(120+S.lv*10);S.coins+=coins;
+ S.prosperity=clamp(S.prosperity+1.5,0,100);addHonor(2,"特產加工");
+ log("🎁 特產加工：「"+sp[0].replace("諸天特產·","")+"」＋"+mat+"×3 → 村莊物資，繁榮 +1.5、遊戲幣 +"+coins);
+ save();render()}
+function tradeSpecialty(){if(!S)return;let sp=bestSpecialty();
+ if(!sp){toast("🎁 沒有世界特產可交給影子商隊");return}
+ S.special[sp[0]]--;let coins=Math.round(180+S.lv*14+(S.buildings.marketHall||0)*30);S.coins+=coins;addHonor(1,"特產商隊交易");
+ log("🚚 影子商隊收購特產「"+sp[0].replace("諸天特產·","")+"」，遊戲幣 +"+coins+"（影子市集越多，商隊出價越高）");
+ save();render()}
+function useEvolutionCore(kind){if(!S)return;let m=ensureMaterialDay();
+ if((S.bag["演化核心"]||0)<1){toast("💎 沒有演化核心：反演化高壓時打怪有機會掉落");return}
+ if(kind==="gene"){let cost=1+Math.floor(m.coreLevel/3);
+  if((S.bag["演化核心"]||0)<cost){toast("💎 Gene Link 下一節點需要演化核心×"+cost);return}
+  S.bag["演化核心"]-=cost;m.coreLevel++;addHonor(5,"Gene Link 節點升級");
+  log("🧬 演化核心投入 Gene Link：節點升至 Lv"+m.coreLevel+"（消耗核心×"+cost+"）")}
+ else if(kind==="village"){S.bag["演化核心"]--;m.villageCore++;
+  S.prosperity=clamp(S.prosperity+2,0,100);S.corruption=clamp(S.corruption-1,0,100);
+  log("🏡 演化核心投入村莊核心 Lv"+m.villageCore+"：繁榮 +2、腐敗 -1")}
+ else if(kind==="editor"){if((S.genTier||1)>=5){toast("🛠️ 編輯器生成權限已達最高五階");return}
+  S.bag["演化核心"]--;S.genTier=(S.genTier||1)+1;
+  log("🛠️ 演化核心解鎖編輯器生成權限：升至 "+S.genTier+" 階（規則仍由演化系統管理）")}
+ else{S.bag["演化核心"]--;let note=new Date().toLocaleDateString()+" 以演化核心完成裝備銘刻";
+  m.inscriptions.unshift(note);m.inscriptions=m.inscriptions.slice(0,20);
+  if(S.chronicle)S.chronicle.push(note);addHonor(4,"演化核心銘刻");celebrate("💎 演化核心銘刻完成");
+  log("💎 演化核心用於裝備銘刻：來歷寫入編年史，不靠武防卷")}
+ save();render()}
+function worldlineMaterial(kind){if(!S)return;
+ let costs={purify:{"光塵":5,"日晶":2},corrupt:{"闇晶":3,"黑魂":2,"混沌碎片":2},balance:{"光塵":3,"闇晶":3}};
+ let cost=costs[kind];if(!cost)return;
+ if(Object.entries(cost).some(([k,v])=>(S.bag[k]||0)<v)){
+  toast("🌍 材料不足：需要 "+Object.entries(cost).map(([k,v])=>k+"×"+v).join("＋"));return}
+ Object.entries(cost).forEach(([k,v])=>S.bag[k]-=v);
+ if(kind==="purify"){S.corruption=clamp(S.corruption-3,0,100);S.prosperity=clamp(S.prosperity+1,0,100);
+  log("🌸 材料淨化：光塵＋日晶壓低腐敗 -3、繁榮 +1，世界往光之線靠")}
+ else if(kind==="corrupt"){S.corruption=clamp(S.corruption+3,0,100);
+  log("🥀 材料推動腐敗：闇晶＋黑魂＋混沌碎片使腐敗 +3，往災厄／裂隙靠（高風險高報酬）")}
+ else{S.corruption=clamp(S.corruption+(S.corruption<50?1.5:-1.5),0,100);
+  S.prosperity=clamp(S.prosperity+2,0,100);log("☯️ 光闇平衡：光塵＋闇晶調節世界，繁榮 +2，腐敗往中間靠")}
+ save();render()}
+function materialPanelHtml(){if(!S)return "";let m=ensureMaterialDay(),sp=bestSpecialty(),mainElem=playerMainElem(),mainMat=ELEM_MAT[mainElem];
+ return `<h4>🧪 材料應用：建設／養成／交易／改變世界</h4>
+ <div class="small">材料不再只是賣錢：建築吃主題材料；屬性材料可餵養屬性與裝備（每日5次）；特產可加工或交影子商隊；演化核心可升級 Gene Link、村莊核心、生成權限與銘刻；光暗材料可調節腐敗。</div>
+ <div class="small">今日餵養 ${m.feedCount}/5｜Gene Link 節點 Lv${m.coreLevel}｜村莊核心 Lv${m.villageCore}｜演化核心 ${S.bag["演化核心"]||0}｜特產 ${sp?sp[0].replace("諸天特產·","")+"×"+sp[1]:"無"}</div>
+ <button onclick="feedMaterial('${mainElem}')">🧪 餵養主屬性（${mainMat}×10）</button>
+ <button onclick="processSpecialty()">🎁 特產加工（特產×1＋${mainMat}×3）</button>
+ <button onclick="tradeSpecialty()">🚚 特產交影子商隊</button><br>
+ <button class="gold" onclick="useEvolutionCore('gene')">💎 核心→Gene Link</button>
+ <button onclick="useEvolutionCore('village')">💎 核心→村莊核心</button>
+ <button onclick="useEvolutionCore('editor')">💎 核心→生成權限</button>
+ <button onclick="useEvolutionCore('inscribe')">💎 核心→裝備銘刻</button><br>
+ <button onclick="worldlineMaterial('purify')">🌸 光材淨化腐敗</button>
+ <button onclick="worldlineMaterial('balance')">☯️ 光闇平衡</button>
+ <button onclick="worldlineMaterial('corrupt')">🥀 暗材推動腐敗</button>
+ ${m.inscriptions.length?'<div class="small">銘刻紀錄：'+m.inscriptions.slice(0,3).map(x=>cloudEsc(x)).join("｜")+"</div>":""}`}
+function buildFeature(k){if(!S)return;ensureFeatures();let d=BUILDING_DEFS[k];if(!d)return;
+ if(k==="temple"&&!(S.lv>=10||S.prosperity>=40)){toast("⛩️ 淨化神殿需要10級或繁榮40");return}
+ let c=buildingCost(k);if(!canPayCost(c)){toast("🏡 條件不足："+d.name+" 需要 "+costText(c));return}
+ payCost(c);S.buildings[k]++;S.prosperity=clamp(S.prosperity+prosperityMul()/(1+S.buildings[k]),0,100);
+ if(k==="temple")S.corruption=clamp(S.corruption-1/(1+S.buildings.temple),0,100);
+ log("🏡 "+d.name+"建成（第 "+S.buildings[k]+" 座，消耗 "+costText(c)+"）："+d.desc);save();render()}
 function villageDefense(){if(!S)return;let f=ensureFeatures(),today=featureDay();if(f.defenseDay===today){toast("🛡️ 今日村莊攻防已結算");return}
  f.defenseDay=today;let defense=(S.buildings.wall||0)*18+(S.buildings.watchtower||0)*24+(S.buildings.temple||0)*10+S.prosperity*.8+def();
  let invasion=35+S.corruption*.9+S.lv*1.5+(worldline()==="災厄"?25:worldline()==="裂隙"?40:0),win=defense+Math.random()*35>=invasion;
@@ -123,11 +218,11 @@ function featurePanelHtml(){if(!S)return "";let f=ensureFeatures(),b=ensureBount
  <details><summary>簡易／全樣：這批雛形怎麼玩</summary><div class="small">影子隊友給小幅加成；競技與懸賞每日有限次；世界王每天貢獻一次；玩家世界投稿後別人可搜尋、進入、評分，作者領創作收益。所有獎勵受上限與防自刷限制，不收真現金、不賣戰力。</div></details>`}
 function villageFeatureHtml(){if(!S)return "";ensureFeatures();let f=S.features;
  return `<h4>🏡 村莊建設／攻防</h4><div class="small">城牆 ${S.buildings.wall} · 農田 ${S.buildings.farm} · 神殿 ${S.buildings.temple} · 哨塔 ${S.buildings.watchtower} · 倉庫 ${S.buildings.warehouse} · 影子市集 ${S.buildings.marketHall}</div>
- <button onclick="buildFeature('watchtower')">🗼 建哨塔（木材×8＋200幣）</button><button onclick="buildFeature('warehouse')">📦 建倉庫（木材×6＋150幣）</button><button onclick="buildFeature('marketHall')">🏪 建影子市集（木材×10＋400幣）</button>
+ ${Object.entries(BUILDING_DEFS).map(([k,d])=>`<button onclick="buildFeature('${k}')">${d.icon} 建${d.name}（${costText(buildingCost(k))}）</button>`).join("")}
  <button class="gold" onclick="villageDefense()">🛡️ 今日村莊攻防</button><span class="small">${f.defenseDay===featureDay()?"今日已結算":"每日一次，城牆與哨塔提高守村力"}</span>`}
 function marketFeatureHtml(){if(!S)return "";ensureFeatures();let f=S.features,mat=ELEM_MAT[playerMainElem()]||"木材";
  return `<h4>🌍 演化結算／材料互通／供需調節</h4><div class="small">目前 ${worldline()}之線；主屬性材料 ${mat} 庫存 ${S.bag[mat]||0}（${supplyText(mat)}）。庫存過剩賣價下降、稀少賣價上升，影子商人自動調節，囤貨不划算。</div>
- <button class="gold" onclick="claimEvolutionSettlement()">🌍 領今日演化結算</button><button onclick="convertMaterials()">🏪 材料互通（過剩×3→${mat}×1）</button><span class="small">${f.settlementDay===featureDay()?"今日結算已領":"每日一次，依世界線給不同獎勵"}</span>`}
+ <button class="gold" onclick="claimEvolutionSettlement()">🌍 領今日演化結算</button><button onclick="convertMaterials()">🏪 材料互通（過剩×3→${mat}×1）</button><span class="small">${f.settlementDay===featureDay()?"今日結算已領":"每日一次，依世界線給不同獎勵"}</span>${materialPanelHtml()}`}
 function playerWorldHtml(){if(!S)return "";let list=(typeof cloudState!=="undefined"&&cloudState.playerWorlds)||[],feat=(typeof cloudState!=="undefined"&&cloudState.featuredWorlds)||[];
  let card=w=>`<div class="tile"><b>🌍 ${cloudEsc(w.name)}</b> <span class="small">作者 ${cloudEsc(w.owner_name||"影子作者")} · ${ELEMS[w.tendency]||cloudEsc(w.tendency)}屬性 · 認證 ${w.cert_score} · 遊玩 ${w.plays} · 評分 ${w.rating_count? (w.rating_total/w.rating_count).toFixed(1):"—"}</span><br><span class="small">${cloudEsc(w.story||"")}<br>NPC：${cloudEsc(w.npc||"世界居民")}｜怪物：${cloudEsc(w.monster_name||"演化怪物")}｜任務：${cloudEsc(w.quest||"探索世界")}｜特產：${cloudEsc(w.specialty||"")}</span><br><button class="gold" onclick="enterPlayerWorld(${w.id})">🌀 進入玩家世界</button><button onclick="ratePlayerWorld(${w.id},5)">⭐5</button><button onclick="ratePlayerWorld(${w.id},4)">⭐4</button><button onclick="ratePlayerWorld(${w.id},3)">⭐3</button></div>`;
  return `<h4>🌍 玩家創作世界（C 雲投稿／搜尋／精選）</h4>

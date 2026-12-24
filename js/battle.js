@@ -138,13 +138,32 @@ if(Math.round(mpGain)>=1)parts.push("🔷吸魔+"+Math.round(mpGain));
 if(!parts.length&&Math.round(raw)>=1)parts.push("🩸吸血+"+Math.round(raw)+"（血盾魔全滿）");
 if(parts.length)addFloat(heroPos.x,heroPos.y-.55,parts.join(" "),"#fda4af",{size:18,dur:1900,prio:true});
 return{hp:hpGain,mp:mpGain,shield:shGain,raw}}
-function autoHeal(){let pct=((S.auto&&S.auto.healPct)||35)/100;
+/* 智慧補血門檻（Zhang 2026-12-24）：手動百分比是偏好中心，系統依等級、最大血量、
+   補血量、護盾剩餘、目標階級/行為、怪物增幅、debuff、腐敗、反演化壓力與最近承傷微調，
+   限制40%–70%；普通怪不亂早補，大王/衝鋒/破盾增幅時提早補。 */
+let recentHeroDamageEma=0,lastRecentDamageTick=-999;
+function smartHealThreshold(){let manual=((S.auto&&S.auto.healPct)||50)/100;
+ if(!S.auto||S.auto.smartHeal===false)return{pct:manual,manual,smart:false,danger:0};
+ let t=typeof heroTargetMonster==="function"?heroTargetMonster():null,danger=0;
+ if(t){danger+=t.isBoss?.08:t.rank==="bigBoss"?.10:t.rank==="miniBoss"?.07:(t.elite||t.mutant)?.04:0;
+  danger+=t.behavior==="charge"?.04:t.behavior==="ranged"?.02:0}
+ if(typeof monsterBuff!=="undefined"&&monsterBuff&&["attack","pierce","break"].includes(monsterBuff.key))danger+=.05;
+ if(typeof activeMonsterDebuff==="function"&&activeMonsterDebuff())danger+=.03;
+ danger+=(S.corruption||0)/100*.03+evoPressure()*.03;
+ let levelAdj=clamp((S.lv-30)/500,-.03,.06);
+ let healRatio=healAmount()/Math.max(1,S.maxhp),healAdj=healRatio>.35?-.03:healRatio<.18?.04:0;
+ let shieldRatio=shieldMax()>0?clamp((S.shieldVal||0)/shieldMax(),0,1):0,shieldAdj=-(shieldRatio-.5)*.06;
+ let recentAdj=tickN-lastRecentDamageTick<=12?clamp(recentHeroDamageEma/Math.max(1,S.maxhp),0,.25)*.25:0;
+ let pct=clamp(manual+levelAdj+danger+healAdj+shieldAdj+recentAdj,.40,.70);
+ return{pct,manual,smart:true,danger,levelAdj,healAdj,shieldAdj,recentAdj}}
+function smartHealText(){let h=smartHealThreshold();return h.smart?"智慧門檻"+Math.round(h.pct*100)+"%（偏好"+Math.round(h.manual*100)+"%）":"手動門檻"+Math.round(h.pct*100)+"%"}
+function autoHeal(){let h=smartHealThreshold(),pct=h.pct;
 if(S.hp>=S.maxhp*pct||tickN-lastHealTick<3)return;
 lastHealTick=tickN;let amt=healAmount(),before=S.hp;
 S.hp=Math.min(S.maxhp,S.hp+amt);amt=Math.round(S.hp-before);
-if(typeof session!=="undefined"){session.healTotal=(session.healTotal||0)+amt;session.healCasts=(session.healCasts||0)+1}addFloat(heroPos.x,heroPos.y,"💚+"+amt+" 補血（門檻"+Math.round(pct*100)+"%）","#4ade80",{size:18,dur:1900,prio:true});
+if(typeof session!=="undefined"){session.healTotal=(session.healTotal||0)+amt;session.healCasts=(session.healCasts||0)+1}addFloat(heroPos.x,heroPos.y,"💚+"+amt+" 補血（"+(h.smart?"智慧":"")+"門檻"+Math.round(pct*100)+"%）","#4ade80",{size:18,dur:1900,prio:true});
 fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:"#4ade80"});
-if(tickN-lastHealLogTick>=20){lastHealLogTick=tickN;log("輔助技能自動補血 +"+amt+"（門檻 "+Math.round(pct*100)+"%，無藥水、無卷軸）")}}
+if(tickN-lastHealLogTick>=20){lastHealLogTick=tickN;log("輔助技能自動補血 +"+amt+"（"+smartHealText()+"，Lv"+S.lv+"血量"+S.maxhp+"補血量"+healAmount()+"，無藥水、無卷軸）")}}
 /* 真護盾：與補血分開的輔助技能。護盾值低於門檻（預設上限50%）自動施放，
    每次補上限15%+精神×2、20 tick冷卻；傷害先扣護盾，護盾破了才傷血。 */
 function autoShield(){let max=shieldMax(),pct=((S.auto&&S.auto.shieldPct)!=null?S.auto.shieldPct:50)/100;
@@ -187,7 +206,7 @@ let buffAtk=monsterBuff&&monsterBuff.key==="attack"?1.12:1,buffPierce=monsterBuf
 let hurt=Math.max(0,(((m.lv+1)*MON_DMG_COEF+S.corruption*.05)*(m.dmgMul||1)*buffAtk*(opts.charge?1.35:opts.ranged?.70:1)*(1+defDown*.5))-def()*.4*buffPierce)*rnd(.85,1.15); /* 傷害等級+1；降三防同時降低面板防禦並放大實際承傷 */
 let cr=rollMonsterCrit(m);if(cr.crit){hurt*=cr.mul;addFloat(heroPos.x,heroPos.y,"💥爆擊 -"+Math.round(hurt),"#f87171");shakeUntil=Date.now()+250;beep(140,.15,"square",.05)}
 damageHero(hurt,clamp(p.shieldBreak+(a.key==="breaker"?.18*a.power:0)+(monsterBuff&&monsterBuff.key==="break"?.10:0)+(opts.charge?.10:0),0,.55))}
-function damageHero(hurt,shieldBreak){hurt=Math.max(0,hurt);let rate=clamp(shieldBreak||0,0,.55),pierce=hurt*rate,rest=hurt-pierce;
+function damageHero(hurt,shieldBreak){hurt=Math.max(0,hurt);recentHeroDamageEma=recentHeroDamageEma*.65+hurt*.35;lastRecentDamageTick=tickN;let rate=clamp(shieldBreak||0,0,.55),pierce=hurt*rate,rest=hurt-pierce;
 let shieldBefore=S.shieldVal||0,absorbed=Math.min(shieldBefore,rest);
 S.shieldVal=shieldBefore-absorbed;let hpDmg=pierce+(rest-absorbed);
 if(absorbed>0)addFloat(heroPos.x,heroPos.y,"護盾吸收 "+Math.round(absorbed),"#38bdf8");
@@ -479,7 +498,7 @@ function offlineKpm(){let mobHp=monsterBaseHp(avgLv,tierType)*wle.hp*(1+wle.elit
 let hypo={tier:tierType,elem:S.mapElem,sub:null,physDef:defs.physDef,magDef:defs.magDef,defRed:evoDefRed()};
 let _orot=rotationSkills(hypo),_oavg=_orot.reduce((a,sk)=>a+damageVsMonster(hypo,sk,1.025),0)/_orot.length;let hits=Math.max(1,mobHp/Math.max(1,_oavg)); /* 離線擊殺率含中/高階技能平均傷害 */
 let ap=adaptationProfile(),adaptMul=ap.overall<.9?1.04:1-.06*ap.intensity;return clamp(60/(2+.9*hits/(1+extraStrikeChance()*.6))*.89*.93*adaptMul,.3,tierType==='tower'?7:tierType==='cave'?10:15)} /* A案+隨機反制適應離線期望值 */ /* 走位2秒＋分級擊殺率上限，離線不比在線快 */
-let healPct=((S.auto&&S.auto.healPct)||35)/100,shieldPct=((S.auto&&S.auto.shieldPct)!=null?S.auto.shieldPct:50)/100;
+let healPct=(typeof smartHealThreshold==="function"?smartHealThreshold().pct:((S.auto&&S.auto.healPct)||50)/100),shieldPct=((S.auto&&S.auto.shieldPct)!=null?S.auto.shieldPct:50)/100;
 let projLv=S.lv,projExp=S.exp;function offlineProjLv(){while(projExp>=expNeed(projLv)){projExp-=expNeed(projLv);projLv++}return projLv}
 for(let i=0;i<totalMins&&!retreat;i++){let kk=offlineKpm()*(0.85+Math.random()*.3);kFloat+=kk;
 let _plv=offlineProjLv(),aR=offlineGainRatio(_plv),eR=offlineExpRatio(_plv); /* D方案：50級前全獲取1.0/經驗1.8，跨50逐分鐘切回減半 */

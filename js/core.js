@@ -141,6 +141,7 @@ function addFloat(x,y,text,color,opts){opts=opts||{};floats.push({x,y,text,color
 function perMin(v){let m=Math.max((Date.now()-session.start)/60000,1/6);return (v/m).toFixed(1)}
 function closeOffline(){$("offlineModal").classList.add("hidden")}
 function setHealPct(v){if(!S)return;S.auto.healPct=+v;$("healPctVal").textContent=v+"%";let b=$("skillHealPctVal");if(b)b.textContent=v+"%";save()}
+function setSmartHeal(v){if(!S)return;S.auto.smartHeal=!!v;log(v?"💚 智慧補血門檻開啟：依等級、血量、補血量、護盾與怪物危險自動調整":"💚 智慧補血門檻關閉：使用手動補血門檻");save()}
 function setShieldPct(v){if(!S)return;S.auto.shieldPct=+v;let a=$("shieldPctVal");if(a)a.textContent=v+"%";let b=$("skillShieldPctVal");if(b)b.textContent=v+"%";save()}
 function setAutoSell(v){if(!S)return;S.auto.autoSell=!!v;log(v?"自動上架已開：超過保留量的材料自動賣到影子交易所":"自動上架已關");save()}
 function setAutoKeep(v){if(!S)return;S.auto.keep=clamp(+v||0,0,99);save()}
@@ -164,7 +165,7 @@ function fresh(bl,name){let st=bl?blind():Array(6).fill(10),mh=100+Math.round((s
 skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},skillOn:{},learn:{},learnTier:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipAwaken:{weapon:0,armor:0,shield:0,acc:0},evoPressure:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
 bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:Object.fromEntries(PRESET_WORLDS.map(w=>[w.special,0])),collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}},
 corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0,watchtower:0,warehouse:0,marketHall:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",bossCycle:{weekKey:"",monthKey:"",yearKey:"",weekDone:"",monthDone:"",yearDone:"",weekDoneDate:"",monthDoneDate:"",yearDoneDate:"",weekLadder:0,monthLadder:0,yearLadder:0},bossTierStats:{week:{wins:0,losses:0},month:{wins:0,losses:0},year:{wins:0,losses:0}},mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
-rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},worldId:"star",selectedWorldId:"star",worldRep:{star:0},worldRepQuest:{},inWorld:false,atVillage:true,mapVersion:2,auto:{healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],chatLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,createdAt:Date.now(),awakenNodes:[],last:Date.now(),log:["歡迎來到諸天中樞村莊。點「地圖選單」去練功地圖打怪，或用村莊傳送門前往基本屬性預設世界（金木水火土日月黑闇暗光）與星砂玄幻界。"],chronicle:[]}}
+rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},worldId:"star",selectedWorldId:"star",worldRep:{star:0},worldRepQuest:{},inWorld:false,atVillage:true,mapVersion:2,auto:{healPct:50,smartHeal:true,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],chatLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,createdAt:Date.now(),awakenNodes:[],last:Date.now(),log:["歡迎來到諸天中樞村莊。點「地圖選單」去練功地圖打怪，或用村莊傳送門前往基本屬性預設世界（金木水火土日月黑闇暗光）與星砂玄幻界。"],chronicle:[]}}
 /* 三地點（Zhang：傳送諸天中樞應該是村莊，不是炎塔）：
    village=諸天中樞村莊（房屋村民廣場）／training=練功地圖（野外洞穴塔）／world=星砂玄幻界。
    傳送門只在村莊↔星砂之間；練功圖要先回村莊。 */
@@ -181,7 +182,7 @@ function save(){if(!S)return;if(!pendingOffline)S.last=Date.now();localStorage.s
 function normalizeSave(data){let out=Object.assign(fresh(false),data);out.name=cleanHeroName(data.name); /* 舊存檔無名字：空字串，顯示諸天旅人，人物頁可取名 */out.equip=Object.assign({weapon:0,armor:0,shield:0,acc:0},data.equip);
 out.elem=Object.assign(Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),data.elem);
 out.bag=Object.assign(Object.assign({"木材":0},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),data.bag);
-out.auto=Object.assign({healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},data.auto);
+out.auto=Object.assign({healPct:50,smartHeal:true,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},data.auto);
 out.equipAwaken=(data.equipAwaken&&typeof data.equipAwaken==="object")?{weapon:clamp(+data.equipAwaken.weapon||0,0,99),armor:clamp(+data.equipAwaken.armor||0,0,99),shield:clamp(+data.equipAwaken.shield||0,0,99),acc:clamp(+data.equipAwaken.acc||0,0,99)}:{weapon:equipStage(out.equip.weapon),armor:equipStage(out.equip.armor),shield:equipStage(out.equip.shield),acc:equipStage(out.equip.acc)}; /* 舊存檔無覺醒欄位：已達里程碑直接保留進階名稱與加成，不補跳慶祝 */
 out.skillOn=(data.skillOn&&typeof data.skillOn==="object")?Object.assign({},data.skillOn):{}; /* 舊存檔無勾選欄位：全部預設打勾可釋放 */
 out.learn=(data.learn&&typeof data.learn==="object")?Object.assign({},data.learn):{};out.learnTier=(data.learnTier&&typeof data.learnTier==="object")?Object.assign({},data.learnTier):{};out.skills=Object.assign({"重擊":0,"重矢":0,"能量球":0,"盾擊":0},data.skills); /* 舊存檔無中/高階學習欄位自動補，初階進度與已學技能原樣保留 */

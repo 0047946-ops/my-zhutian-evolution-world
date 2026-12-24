@@ -12,7 +12,7 @@
 const OPEN_AT = Date.UTC(2026, 11, 21, 16, 0, 0); // 開服 2026-12-22 00:00（台北時間 UTC+8）
 const MAX_BODY = 300000;      // 請求上限（雲存檔約數十 KB）
 const MAX_SAVE = 250000;      // 單筆雲存檔上限
-const API_VERSION = "20261224s";
+const API_VERSION = "20261224t";
 let tablesReady = false;
 
 function corsHeaders() {

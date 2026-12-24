@@ -162,18 +162,18 @@ function smartHealThreshold(){let manual=((S.auto&&S.auto.healPct)||50)/100;
  let pct=clamp(manual+levelAdj+danger+healAdj+shieldAdj+recentAdj,.40,.70);
  return{pct,manual,smart:true,danger,levelAdj,healAdj,shieldAdj,recentAdj}}
 function smartHealText(){let h=smartHealThreshold();return h.smart?"智慧門檻"+Math.round(h.pct*100)+"%（偏好"+Math.round(h.manual*100)+"%）":"手動門檻"+Math.round(h.pct*100)+"%"}
-function autoHeal(){let h=smartHealThreshold(),pct=h.pct;
-if(S.hp>=S.maxhp*pct||tickN-lastHealTick<3)return;
+function autoHeal(){let h=smartHealThreshold(),pct=h.pct;let emergency=S.hp<=S.maxhp*.20||(S.hp<=S.maxhp*.35&&recentHeroDamageEma>0&&S.hp<=recentHeroDamageEma*1.5); /* 緊急保命：低血或下一擊可能致命時無視補血冷卻 */
+if(S.hp>=S.maxhp*pct&&!emergency)return;if(tickN-lastHealTick<3&&!emergency)return;
 lastHealTick=tickN;let amt=healAmount(),before=S.hp;
 S.hp=Math.min(S.maxhp,S.hp+amt);amt=Math.round(S.hp-before);
-if(typeof session!=="undefined"){session.healTotal=(session.healTotal||0)+amt;session.healCasts=(session.healCasts||0)+1}addFloat(heroPos.x,heroPos.y,"💚+"+amt+" 補血（"+(h.smart?"智慧":"")+"門檻"+Math.round(pct*100)+"%）","#4ade80",{size:18,dur:1900,prio:true});
+if(typeof session!=="undefined"){session.healTotal=(session.healTotal||0)+amt;session.healCasts=(session.healCasts||0)+1}addFloat(heroPos.x,heroPos.y,"💚+"+amt+" "+(emergency?"緊急保命補血":"補血（"+(h.smart?"智慧":"")+"門檻"+Math.round(pct*100)+"%）"),"#4ade80",{size:18,dur:1900,prio:true});
 fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:"#4ade80"});
 if(tickN-lastHealLogTick>=20){lastHealLogTick=tickN;log("輔助技能自動補血 +"+amt+"（"+smartHealText()+"，Lv"+S.lv+"血量"+S.maxhp+"補血量"+healAmount()+"，無藥水、無卷軸）")}}
 /* 真護盾：與補血分開的輔助技能。護盾值低於門檻（預設上限50%）自動施放，
    每次補上限15%+精神×2、20 tick冷卻；傷害先扣護盾，護盾破了才傷血。 */
 function autoShield(){let max=shieldMax(),pct=((S.auto&&S.auto.shieldPct)!=null?S.auto.shieldPct:50)/100;
-S.shieldVal=clamp(S.shieldVal||0,0,max);
-if(S.shieldVal>=max*pct||tickN-lastShieldTick<20)return;
+S.shieldVal=clamp(S.shieldVal||0,0,max);let emergency=S.hp<=S.maxhp*.25&&S.shieldVal<max*.25; /* 緊急保命開盾：低血且盾薄時無視護盾冷卻 */
+if(S.shieldVal>=max*pct&&!emergency)return;if(tickN-lastShieldTick<20&&!emergency)return;
 lastShieldTick=tickN;let amt=shieldAmount(),before=S.shieldVal;
 S.shieldVal=Math.min(max,S.shieldVal+amt);amt=Math.round(S.shieldVal-before);if(amt<=0)return;
 addFloat(heroPos.x,heroPos.y,"+"+amt+" 護盾","#38bdf8");

@@ -515,7 +515,7 @@ return{off,defR,poolR,spiritR,agiR,shieldR,survival,overall,intensity}}
 const ADAPT_TYPES={none:{label:"未適應"},thick:{label:"厚血型"},guard:{label:"高防型"},striker:{label:"高傷型"},breaker:{label:"破盾型"},suppressor:{label:"降攻型"},purify:{label:"抗淨化型"},accurate:{label:"高命中型"},slow:{label:"遲緩型"}};
 function rollMonsterAdaptation(elite,mutant){let p=adaptationProfile();
 let ex=x=>Math.max(0,x-1);
-let weights=[["none",.55],["thick",.7+ex(p.off)*1.6],["guard",.7+ex(p.off)*1.8],["striker",.7+ex(p.defR)*2.2],["breaker",.7+ex(p.poolR)*2.4+ex(p.shieldR)*1.8],["suppressor",.7+ex(p.off)*1.7],["purify",.6+ex(p.spiritR)*2.4],["accurate",.6+ex(p.agiR)*2.2]];
+let weights=[["none",(p.overall>=1.1||elite||mutant)?0:.55],["thick",.7+ex(p.off)*1.6],["guard",.7+ex(p.off)*1.8],["striker",.7+ex(p.defR)*2.2],["breaker",.7+ex(p.poolR)*2.4+ex(p.shieldR)*1.8],["suppressor",.7+ex(p.off)*1.7],["purify",.6+ex(p.spiritR)*2.4],["accurate",.6+ex(p.agiR)*2.2]];
 if(p.overall<.9)weights.push(["slow",2.2+(.9-p.overall)*4]);
 let total=weights.reduce((a,w)=>a+w[1],0),roll=Math.random()*total,key="none";
 for(let w of weights){roll-=w[1];if(roll<=0){key=w[0];break}}

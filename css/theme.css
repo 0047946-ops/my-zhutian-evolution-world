@@ -161,7 +161,7 @@ input,select,textarea{background:#0d1018;border:1px solid var(--line);color:#f0e
 
 /* 精英目標血條框精緻化：單行名稱+血量、細血條，不擋畫面 */
 #targetBar{width:min(232px,56vw);min-width:0;padding:3px 8px 5px;font-size:11px;line-height:1.25;border-radius:8px}
-.tgtHead{display:flex;gap:6px;align-items:baseline;white-space:nowrap;overflow:hidden}
+.tgtHead{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;white-space:normal;overflow:visible}.adaptBadge{flex:none;color:#fff;background:#7c2d12;border:1px solid #fb923c;border-radius:99px;padding:1px 7px;font-size:10.5px;font-weight:900}.tgtElem{flex:1 1 100%;white-space:normal;line-height:1.35}
 .tgtName{overflow:hidden;text-overflow:ellipsis;font-weight:900}
 .tgtElem{color:var(--gold2);flex:none;font-size:10px}
 .tgtHp{margin-left:auto;flex:none;font-variant-numeric:tabular-nums;font-weight:900}

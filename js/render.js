@@ -108,7 +108,7 @@ if(assetImage(monsterAsset)){
  if(hit){g.save();g.globalAlpha=.45;g.fillStyle="#fff";g.beginPath();g.ellipse(a,y+h*.55,w*.36,h*.38,0,0,7);g.fill();g.restore()}
  if(m.elite||m.name==="日王"){g.fillStyle="#facc15";g.font=`${Math.round(18*sc)}px sans-serif`;g.textAlign="center";g.fillText("♛",a+w*.34,y+18*sc)}
  /* 血條緊貼名稱牌下方、頭頂上方空隙，最後一層繪製不被遮 */
- queueNamePlate(a,y-30-(m.labelDy||0),(m.mutant?"🧬":"")+m.name+" Lv"+m.lv,m.max?m.hp/m.max:1);return}
+ queueNamePlate(a,y-30-(m.labelDy||0),(m.mutant?"🧬":"")+m.name+" Lv"+m.lv+(m.adapt&&m.adapt.key!=="none"?" · 🧬"+m.adapt.label:""),m.max?m.hp/m.max:1);return}
 sc=ms.fallback;g.save();g.translate(a+(hit?rnd(-3,3):0),b-bob);g.scale(sc,sc*(visualMode()==="normal"?1.18:1));
 g.fillStyle="rgba(0,0,0,.32)";g.beginPath();g.ellipse(0,23+bob,26,8,0,0,7);g.fill();
 let leg=moving?Math.sin(phase)*7:0;
@@ -152,7 +152,7 @@ g.fillStyle="#fff";g.beginPath();g.moveTo(-7,hy+10);g.lineTo(-4,hy+17);g.lineTo(
 g.fillStyle="rgba(244,114,182,.5)";g.beginPath();g.arc(-12,hy+5,3.5,0,7);g.arc(12,hy+5,3.5,0,7);g.fill();
 if(m.elite||m.name==="日王"){g.fillStyle="#facc15";g.font="21px sans-serif";g.textAlign="center";g.fillText("♛",0,hy-31)}
 g.restore();
-queueNamePlate(a,b-(78*sc)-(m.labelDy||0),(m.mutant?"🧬":"")+m.name+" Lv"+m.lv,m.max?m.hp/m.max:1)}
+queueNamePlate(a,b-(78*sc)-(m.labelDy||0),(m.mutant?"🧬":"")+m.name+" Lv"+m.lv+(m.adapt&&m.adapt.key!=="none"?" · 🧬"+m.adapt.label:""),m.max?m.hp/m.max:1)}
 
 function npcHint(g,x,y,t,txt){let[a,b]=iso(x,y),bob=Math.sin(t/320)*3;g.font="bold 11px sans-serif";let tw=g.measureText(txt).width;g.fillStyle="rgba(120,53,15,.92)";g.beginPath();g.roundRect(a-tw/2-7,b-112+bob,tw+14,19,9);g.fill();g.strokeStyle="#facc15";g.lineWidth=1.6;g.stroke();g.beginPath();g.moveTo(a-5,b-93+bob);g.lineTo(a+5,b-93+bob);g.lineTo(a,b-86+bob);g.closePath();g.fillStyle="rgba(120,53,15,.92)";g.fill();g.fillStyle="#fff7ed";g.textAlign="center";g.fillText(txt,a,b-99+bob)}
 function person(g,x,y,color,label,scale,t,isHero,style){let[a,b]=iso(x,y),moving=isHero?heroMoving:true;

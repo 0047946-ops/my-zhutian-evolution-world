@@ -109,9 +109,12 @@ function updateMovement(dt,now){
  patrol.x=moveTarget?moveTarget.x:heroPos.x;patrol.y=moveTarget?moveTarget.y:heroPos.y;
  /* 怪物等速巡邏（舊版每 900ms 挪 3%，跟著跳）：每幀 dt 推進 */
  monsters.forEach(m=>{
+   if(m.behavior==="ranged"&&m.hp>0){let hd=Math.hypot(m.x-heroPos.x,m.y-heroPos.y);
+     if(hd<2.15){m.tx=clamp(m.x+(m.x-heroPos.x)/(hd||1)*2.2,-5,5);m.ty=clamp(m.y+(m.y-heroPos.y)/(hd||1)*2.2,-4,4)}
+     else if(hd>4.1){m.tx=heroPos.x;m.ty=heroPos.y}}
    let dx=(m.tx??m.x)-m.x,dy=(m.ty??m.y)-m.y,dist=Math.hypot(dx,dy);
    if(dist<.18){m.tx=rnd(-5,5);m.ty=rnd(-4,4);return}
-   let sp=(m.elite?.62:.5)*dt;m.x+=dx/dist*sp;m.y+=dy/dist*sp;
+   let sp=((m.behavior==="charge"?.78:m.elite?.62:.5))*dt;m.x+=dx/dist*sp;m.y+=dy/dist*sp;
    m.walkDist=(m.walkDist||0)+sp;
  });
  /* 影子/NPC 在原地附近緩慢遊走：以家點為中心正弦漂移，不累積偏移 */
@@ -471,7 +474,7 @@ function damageVsMonster(m,skill,roll){return damagePartsVsMonster(m,skill,roll)
    王血過半回血後若回到半血以上，爆擊暫停、再被打過半才恢復——垂死反撲，不是全程碾壓。 */
 function monsterCritRate(m){if(!m)return 0;
 if(m.isBoss){if(m.hp>m.max*.5)return 0;return{day:.08,week:.10,month:.12,year:.15}[m.bossTier]||.08}
-return clamp(.05+(m.elite?.03:0)+(m.mutant?.02:0),0,.10)}
+return clamp(.05+(m.elite?.03:0)+(m.mutant?.02:0)+(m.rank==="bigBoss"?.04:m.rank==="miniBoss"?.025:0),0,.14)}
 function rollMonsterCrit(m){let rate=monsterCritRate(m);
 return rate>0&&Math.random()<rate?{crit:true,rate,mul:m.critMul||rnd(1.5,2.2)}:{crit:false,rate,mul:1}}
 function monsterCritText(m){if(!m)return"";

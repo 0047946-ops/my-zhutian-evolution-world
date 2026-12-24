@@ -1,7 +1,7 @@
 /* 2026-12-24 批次雛形實裝：Zhang 授權「適合就實裝，抓不定留著」。
    本檔集中放不需再拍板、且不推翻既有定案的原型系統；抓不定者不寫入（全怪物 debuff 強度、加倍上限、轉生等）。
    C 雲負責三榜、玩家世界投稿/搜尋/遊玩/收益、影子世界王；連不上時本地雛形照常運作。 */
-const APP_VERSION="20261224e";
+const APP_VERSION="20261224f";
 function featureDay(){return new Date().toDateString()}
 function defaultFeatures(){return{honor:0,arena:{wins:0,losses:0,day:"",count:0},bounty:{day:"",elem:"fire",need:20,progress:0,claimed:false},team:null,settlementDay:"",defenseDay:"",dex:{monsters:[],maps:[],worlds:[]},playerWorld:null,worldBossDay:"",buffUntil:0,buffReadyTick:0,lastSupportLogTick:-999}}
 function ensureFeatures(){if(!S)return defaultFeatures();if(!S.features||typeof S.features!=="object")S.features=defaultFeatures();let d=defaultFeatures(),f=S.features;

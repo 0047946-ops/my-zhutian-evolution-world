@@ -72,7 +72,7 @@ function checkFusions(){let fresh=[];FUSION_RECIPES.forEach(f=>{if(S.elem[f[1]]>
 function gainEquipProg(amount){S.equipProg+=Math.max(0,amount||0);let ups=[];
 while(S.equipProg>=equipNeed()){S.equipProg-=equipNeed();let ks=EQUIP_KEYS,minEq=Math.min(...ks.map(x=>S.equip[x])),pool=ks.filter(x=>S.equip[x]===minEq),k=pool[ri(0,pool.length-1)],before=S.equip[k],up=ri(1,3);S.equip[k]+=up;let stB=equipStage(before),stA=equipStage(S.equip[k]),awaken=stA>stB?stA:0;if(awaken){if(!S.equipAwaken)S.equipAwaken={weapon:0,armor:0,shield:0,acc:0};S.equipAwaken[k]=Math.max(S.equipAwaken[k]||0,stA)}ups.push({k,up,awaken,from:awaken?equipAwakenName(k,before):"",name:awaken?equipAwakenName(k):""})}
 return ups}
-function kill(m){gainEvo(1); /* 殺怪累積反演化壓力，怪族群被打急了就演化變厚 */dying.push({...m,deathAt:Date.now()});if(dying.length>6)dying.shift();if(m.elite)heroAnim.victoryAt=Date.now();S.kills++;burst(m.x,m.y,m.elite?"#facc15":"#fca5a5",m.elite?30:16);beep(m.elite?330:440,.09,"square",.03);let weight=clamp(1+(m.lv-S.lv)*.25,.05,2)+(m.elite?.5:0);let fast=S.kills%20===0;
+function kill(m){if(typeof featureOnKill==="function")featureOnKill(m);gainEvo(1); /* 殺怪累積反演化壓力，怪族群被打急了就演化變厚 */dying.push({...m,deathAt:Date.now()});if(dying.length>6)dying.shift();if(m.elite)heroAnim.victoryAt=Date.now();S.kills++;burst(m.x,m.y,m.elite?"#facc15":"#fca5a5",m.elite?30:16);beep(m.elite?330:440,.09,"square",.03);let weight=clamp(1+(m.lv-S.lv)*.25,.05,2)+(m.elite?.5:0);let fast=S.kills%20===0;
 let tm=rewardTierMul(m.tier),gm=growthTierMul(m.tier); /* 掉落跟下數走（幣/材料）；成長拿掉階級疊乘（高級×1） */
 let coins=Math.round(rnd(3,8)*m.lv*(m.rewardMul||1)*tm*(fast?.5:1)),mat=ELEM_MAT[m.elem]||"木材";
 let matN=Math.floor(tm)+(Math.random()<(tm%1)?1:0);
@@ -144,7 +144,7 @@ S.shieldVal=Math.min(max,S.shieldVal+amt);amt=Math.round(S.shieldVal-before);if(
 addFloat(heroPos.x,heroPos.y,"+"+amt+" 護盾","#38bdf8");
 fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:"#38bdf8"});
 if(tickN-lastShieldLogTick>=20){lastShieldLogTick=tickN;log("輔助技能自動護盾 +"+amt+"（護盾 "+Math.round(S.shieldVal)+"/"+max+"，門檻 "+Math.round(pct*100)+"%，傷害先扣護盾）")}}
-function autoSupport(){autoShield();autoHeal()}
+function autoSupport(){autoShield();autoHeal();if(typeof featureSupport==="function")featureSupport()}
 function damageHero(hurt){hurt=Math.max(0,hurt);let absorbed=Math.min(S.shieldVal||0,hurt);
 S.shieldVal=(S.shieldVal||0)-absorbed;let hpDmg=hurt-absorbed;
 if(absorbed>0)addFloat(heroPos.x,heroPos.y,"護盾吸收 "+Math.round(absorbed),"#38bdf8");
@@ -446,7 +446,7 @@ function build(k){if(!S)return;if(k==="wall"&&S.bag["木材"]>=5){S.bag["木材"
 else if(k==="farm"&&S.bag["木材"]>=3){S.bag["木材"]-=3;S.prosperity=clamp(S.prosperity+prosperityMul()/(1+S.buildings.farm),0,100);S.buildings.farm++;log("農田建成，村民開始收成")}
 else if(k==="temple"&&(S.lv>=10||S.prosperity>=40)){S.corruption=clamp(S.corruption-1/(1+S.buildings.temple),0,100);S.buildings.temple++;log("淨化神殿建成，腐敗下降")}
 else log("條件不足：村莊逐步開放，先打怪累積。");save()}
-function price(mat,mode){let base={"木材":5,"火晶":18,"冰晶":20,"毒囊":22,"雷核":30,"風羽":16,"水珠":15,"土核":14,"金砂":28,"木心":17,"光塵":34,"日晶":38,"月華":36,"暗影碎片":32,"闇晶":42,"黑魂":44,"混沌碎片":48,"演化核心":300}[mat]||10;let seed=new Date().getDate()+mat.length*7,p=base*(0.8+((seed*37)%50)/100);
+function price(mat,mode){let base={"木材":5,"火晶":18,"冰晶":20,"毒囊":22,"雷核":30,"風羽":16,"水珠":15,"土核":14,"金砂":28,"木心":17,"光塵":34,"日晶":38,"月華":36,"暗影碎片":32,"闇晶":42,"黑魂":44,"混沌碎片":48,"演化核心":300}[mat]||10;let seed=new Date().getDate()+mat.length*7,p=base*(0.8+((seed*37)%50)/100)*(typeof featureSupplyMul==="function"?featureSupplyMul(mat,mode):1);
 /* 魅力：商人買價折扣、賣價加成 */if(S&&mode==="buy")p*=1-charismaDisc();else if(S&&mode==="sell")p*=1+charismaDisc()/2;
 return Math.max(1,Math.round(p))}
 function trade(mat,buy){if(!S)return;if(!S.graduated){log("市場尚未開放：先打後商，10級新手畢業後開放。");render();return}
@@ -483,7 +483,7 @@ S.inWorld=true;S.atVillage=false;S.mapElem=w.elem;monsters=[];dying=[];spawn();
 document.body.dataset.world=w.id;teleportFx(w.icon+" "+w.name,ELEM_COLOR[w.elem]||"#facc15");
 celebrate(w.icon+" 傳送完成："+w.name);
 let msg=w.icon+" 已傳送進預設世界「"+w.name+"」："+w.desc+"，特產"+w.special.replace("諸天特產·","")+"、聲望獨立計算（目前 "+S.rep+"）。再點傳送門回諸天中樞村莊。";
-log(msg);toast(msg);save();render();draw()}
+if(typeof recordDex==="function")recordDex("worlds",w.name);log(msg);toast(msg);save();render();draw()}
 function randomPresetWorld(){if(!S)return;let pool=PRESET_WORLDS.filter(w=>!(S.inWorld&&w.id===S.worldId));
 enterWorld(pool[ri(0,pool.length-1)].id)}
 function usePortal(){if(!S){toast("先建立人物，再使用諸天中樞傳送門");return}

@@ -160,7 +160,7 @@ function blind(){let a=Array(6).fill(5),left=30;while(left>0){let i=ri(0,5);if(a
 function fresh(bl,name){let st=bl?blind():Array(6).fill(10),mh=100+Math.round((st[1]-10)*4);return {v:1,personal:code(),name:cleanHeroName(name),blind:bl,visualMode:visualMode(),stats:st,behavior:[0,0,0,0,0,0],debuffUntil:0,free:0,lv:1,exp:0,coins:50,hp:mh,maxhp:mh,mp:50+st[3]*5,shieldVal:0,kills:0,map:0,paused:false,
 skills:{"重擊":0,"重矢":0,"能量球":0,"盾擊":0},skillOn:{},learn:{},learnTier:{},elem:Object.fromEntries(Object.keys(ELEMS).map(k=>[k,0])),fusion:"",fusions:[],equip:{weapon:0,armor:0,shield:0,acc:0},equipProg:0,equipAwaken:{weapon:0,armor:0,shield:0,acc:0},evoPressure:0,equipFixV1:true,trial:{fire:20,ice:10},graduated:false,seed:{},
 bag:Object.assign({"木材":3},Object.fromEntries(Object.values(ELEM_MAT).map(k=>[k,0]))),special:Object.fromEntries(PRESET_WORLDS.map(w=>[w.special,0])),collection:["起始武器（銘刻：本人養成）","商人胚子劍（未養成）"],cosmetic:["新手披風"],shop:{owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}},
-corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",bossCycle:{weekKey:"",monthKey:"",yearKey:"",weekDone:"",monthDone:"",yearDone:"",weekDoneDate:"",monthDoneDate:"",yearDoneDate:"",weekLadder:0,monthLadder:0,yearLadder:0},bossTierStats:{week:{wins:0,losses:0},month:{wins:0,losses:0},year:{wins:0,losses:0}},mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
+corruption:25,prosperity:35,wlLine:"重生",wlCandidate:"",wlCandidateMin:0,buildings:{wall:0,farm:0,temple:0,watchtower:0,warehouse:0,marketHall:0},bossLadder:0,bossWins:0,bossLosses:0,week:{wins:0,losses:0,maxLadder:0},monthAcc:0,yearAcc:0,lastBossDay:"",bossCycle:{weekKey:"",monthKey:"",yearKey:"",weekDone:"",monthDone:"",yearDone:"",weekDoneDate:"",monthDoneDate:"",yearDoneDate:"",weekLadder:0,monthLadder:0,yearLadder:0},bossTierStats:{week:{wins:0,losses:0},month:{wins:0,losses:0},year:{wins:0,losses:0}},mapElem:"fire",tomorrowElem:"",announced:false,announceDay:"",
 rep:0,repQuest:{day:"",done:0,active:null,offer:null,cooldownUntil:0,completed:0},worldId:"star",selectedWorldId:"star",worldRep:{star:0},worldRepQuest:{},inWorld:false,atVillage:true,mapVersion:2,auto:{healPct:35,shieldPct:50,autoSell:false,keep:10,autoBoss:false,powersave:false},offHist:[],sysLog:[],chatLog:[],creatorRevenue:0,taskPvp:{shadowTeam:"影子隊·疾風",best:0},genTier:1,createdAt:Date.now(),awakenNodes:[],last:Date.now(),log:["歡迎來到諸天中樞村莊。點「地圖選單」去練功地圖打怪，或用村莊傳送門前往基本屬性預設世界（金木水火土日月黑闇暗光）與星砂玄幻界。"],chronicle:[]}}
 /* 三地點（Zhang：傳送諸天中樞應該是村莊，不是炎塔）：
    village=諸天中樞村莊（房屋村民廣場）／training=練功地圖（野外洞穴塔）／world=星砂玄幻界。
@@ -200,6 +200,7 @@ out.bossTierStats={week:Object.assign({wins:0,losses:0},data.bossTierStats&&data
 out.week=Object.assign({wins:0,losses:0,maxLadder:0},data.week);out.bossLadder=clamp(+out.bossLadder||0,-5,20);out.monthAcc=+out.monthAcc||0;out.yearAcc=+out.yearAcc||0;
 if(typeof ensureShop==="function"){S=out;ensureShop()}else if(!out.shop)out.shop={owned:["outfit-novice","fx-none","title-none"],equipped:{outfit:"outfit-novice",fx:"fx-none",title:"title-none"},boosts:{exp:{mul:1,remainSec:0},elem:{mul:1,remainSec:0},equip:{mul:1,remainSec:0}},boostDay:"",boostUsed:{exp:0,elem:0,equip:0}};
 out.visualMode=(data.visualMode==="normal"||data.visualMode==="q")?data.visualMode:visualMode();applyVisualMode(out.visualMode,false);
+out.buildings=Object.assign({wall:0,farm:0,temple:0,watchtower:0,warehouse:0,marketHall:0},data.buildings);if(typeof ensureFeatures==="function"){S=out;ensureFeatures()}
 if(!out.wlLine)out.wlLine=rawWorldline(out);if(out.wlCandidate===undefined)out.wlCandidate="";if(!(out.wlCandidateMin>=0))out.wlCandidateMin=0;
 return out}
 function load(){try{let x=JSON.parse(localStorage.getItem("zhutian-save"));if(x&&x.sig===sign(x.data)){S=normalizeSave(x.data);return true}}catch(e){}return false}
@@ -333,9 +334,9 @@ function elemSum(st){st=st||S;return Object.values(st.elem||{}).reduce((a,b)=>a+
 /* 屬性攻擊遞減：總和≤300全額×0.15（前期不砍），之後對數遞減封住無上限迴圈（1147→約152，舊172） */
 function elemAtk(sum){sum=sum==null?elemSum():sum;return sum<=300?sum*.15:45+80*Math.log(1+(sum-300)/300)}
 function atk(){let a=8+effStat(0)*1.2+equipBonus(S.equip.weapon,2)+equipBonus(S.equip.acc,.8)+elemAtk()+(S.graduated?0:6);
-let bd=typeof activeBossDebuff==="function"?activeBossDebuff():null;return bd?a*(1-bd.atkDown):a} /* 力量每點攻擊+1.2；週/月/年王降攻擊生效中面板同步下降 */
+let bd=typeof activeBossDebuff==="function"?activeBossDebuff():null;let fm=typeof featureAtkMul==="function"?featureAtkMul():1;return (bd?a*(1-bd.atkDown):a)*fm} /* 力量每點攻擊+1.2；週/月/年王降攻擊生效中面板同步下降 */
 function def(){let d=2+effStat(1)*.5+equipBonus(S.equip.armor,1.5)+equipBonus(S.equip.shield,1.2);
-let bd=typeof activeBossDebuff==="function"?activeBossDebuff():null;return bd?d*(1-bd.defDown):d} /* 體質每點防禦+0.5；王降防禦生效中面板同步下降 */
+let bd=typeof activeBossDebuff==="function"?activeBossDebuff():null;let fm=typeof featureDefMul==="function"?featureDefMul():1;return (bd?d*(1-bd.defDown):d)*fm} /* 體質每點防禦+0.5；王降防禦生效中面板同步下降 */
 /* 敏捷：閃避（10點基準，每點+0.4%，上限25%）＋連擊攻速（每點+0.8%機率多打一下60%傷害，上限40%） */
 function dodgeChance(){return clamp((effStat(2)-10)*.004,0,.25)}
 function extraStrikeChance(){return clamp((effStat(2)-10)*.008,0,.40)}

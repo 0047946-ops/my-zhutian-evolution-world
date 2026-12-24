@@ -1,10 +1,10 @@
 /* 雲端後端（Cloudflare Worker zhutian-api + D1 zhutian-db，Zhang 2026-12-23 註冊綁定）：
    排行榜／世界聊天／雲端存檔／世界等級／影子快照。
-   原則：連不上就退回本地模式——遊戲照常玩、聊天退回影子回覆、世界等級退回開服日推算；
+   原則：連不上就退回本地模式——遊戲照常玩、聊天只顯示真人、世界等級退回開服日推算；
    Worker 還沒貼程式（Hello World）或 D1 沒綁好時也一樣，不擋遊戲。
    個人碼是雲存檔鑰匙，只送給自己的 Worker；排行榜/聊天/影子顯示創角名字（有稱號帶稱號，不露個人碼）。 */
 const CLOUD_API="https://zhutian-api.0047946.workers.dev";
-let cloudState={failStreak:0,online:false,worldLevel:null,ageDays:null,lastChatId:0,ownChatIds:{},chatPrimed:false,lastSync:0,syncTimer:null,leaderboard:[],shadows:[],checked:false,event:null,server:null};
+let cloudState={failStreak:0,online:false,worldLevel:null,ageDays:null,lastChatId:0,ownChatIds:{},chatPrimed:false,lastSync:0,syncTimer:null,leaderboard:[],shadows:[],boards:null,playerWorlds:[],featuredWorlds:[],worldBoss:null,checked:false,event:null,server:null};
 /* 智慧伺服器世界事件經驗倍率（揮刀經驗吃；連不上=1） */
 function eventExpMul(){return cloudState.online&&cloudState.event?clamp(cloudState.event.exp_mul||1,.5,2):1}
 function cloudName(){if(!S)return "諸天旅人";
@@ -20,7 +20,7 @@ function cloudFetch(path,opt){opt=opt||{};let ctl=(typeof AbortController!=="und
 function cloudSetOnline(on,why){let was=cloudState.online;cloudState.online=!!on;cloudState.checked=true;
  cloudState.failStreak=on?0:Math.min(6,(cloudState.failStreak||0)+1); /* 連線優化：連續失敗退避，輪詢間隔拉長不洗後端 */
  if(on&&!was&&S)log("☁️ 後端已連線（zhutian-api）：排行榜／世界聊天／雲存檔／影子快照生效");
- if(!on&&was&&S)log("☁️ 後端連不上，退回本地模式（遊戲照常，聊天變影子回覆）");
+ if(!on&&was&&S)log("☁️ 後端連不上，退回本地模式（遊戲照常，聊天不假裝回話）");
  cloudRenderStatus()}
 function cloudRenderStatus(){let el=typeof document!=="undefined"&&document.getElementById("cloudStatus");if(!el)return;
  el.innerHTML=cloudState.online
@@ -72,7 +72,7 @@ function cloudRestoreByCode(){let el=document.getElementById("restoreCode"),code
   log("🔑 已用備份個人碼還原雲存檔（"+heroName()+" Lv"+S.lv+"）");toast("🔑 還原成功 Lv"+S.lv);render();
  }).catch(e=>toast(e&&e.message==="not_found"?"雲端找不到這個個人碼的存檔（要先在原裝置同步過雲端）":"☁️ 後端未連線"))}
 function cloudPayload(){return {personal:S.personal,name:cloudName(),heroName:cleanHeroName(S.name),lv:S.lv,atk:Math.round(atk()*10)/10,
- kills:S.kills,coins:S.coins,worldline:worldline()}}
+ kills:S.kills,coins:S.coins,worldline:worldline(),honor:typeof featureHonor==="function"?featureHonor():0,arenaWins:S.features&&S.features.arena?S.features.arena.wins:0,bossWins:S.bossWins||0,chronicleCount:(S.chronicle||[]).length}}
 function cloudSyncNow(manual){if(!S)return Promise.resolve(false);
  let p=cloudPayload();
  return Promise.all([
@@ -92,6 +92,9 @@ function cloudRefreshLists(){
  return Promise.all([
   cloudFetch("/api/leaderboard?limit=50").then(j=>{cloudState.leaderboard=j.list||[]}).catch(()=>{}),
   cloudFetch("/api/shadow?limit=50").then(j=>{cloudState.shadows=j.list||[]}).catch(()=>{}),
+  cloudFetch("/api/boards").then(j=>{cloudState.boards=j}).catch(()=>{}),
+  cloudFetch("/api/worlds?limit=30").then(j=>{cloudState.playerWorlds=j.list||[];cloudState.featuredWorlds=j.featured||[]}).catch(()=>{}),
+  cloudFetch("/api/worldboss").then(j=>{cloudState.worldBoss=j.boss}).catch(()=>{}),
  ]).then(()=>{cloudRenderStatus();return true})}
 function cloudDownloadSave(){if(!S){toast("先建立人物再下載雲存檔");return}
  cloudFetch("/api/save?personal="+encodeURIComponent(S.personal)).then(j=>{
@@ -101,7 +104,7 @@ function cloudDownloadSave(){if(!S){toast("先建立人物再下載雲存檔");r
   log("☁️ 已下載雲存檔（Lv"+S.lv+"，"+new Date(j.updated_at).toLocaleString()+" 上傳）");
   toast("☁️ 雲存檔已還原 Lv"+S.lv);save();cloudSetOnline(true);
  }).catch(e=>{cloudSetOnline(false);toast(e&&e.message==="not_found"?"雲端尚無你的存檔，先按上傳同步":"☁️ 後端未連線，維持本地存檔")})}
-/* 世界聊天：送出先上雲，失敗退回影子回覆（ui.js sendChat 呼叫） */
+/* 世界聊天：送出先上雲，失敗明講未送到世界（ui.js sendChat 呼叫） */
 function cloudSendChat(txt){
  if(!S||typeof fetch==="undefined")return Promise.resolve(false);
  return cloudFetch("/api/chat",{method:"POST",body:JSON.stringify({personal:S.personal,name:cloudName(),text:txt})})

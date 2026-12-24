@@ -2,14 +2,14 @@
 <title>我的諸天演化世界 V0.1</title>
 <link rel="preconnect" href="https://zhutian-api.0047946.workers.dev" crossorigin>
 <link rel="dns-prefetch" href="https://zhutian-api.0047946.workers.dev">
-<link rel="preload" as="script" href="js/art-data.js?v=20261224a">
-<link rel="preload" as="script" href="js/hero-anim-data.js?v=20261224a">
-<link rel="stylesheet" href="css/base.css?v=20261224a">
-<link rel="stylesheet" href="css/screens.css?v=20261224a">
-<link rel="stylesheet" href="css/editor.css?v=20261224a">
-<link rel="stylesheet" href="css/ui.css?v=20261224a">
-<link rel="stylesheet" href="css/responsive.css?v=20261224a">
-<link rel="stylesheet" href="css/theme.css?v=20261224a">
+<link rel="preload" as="script" href="js/art-data.js?v=20261224b">
+<link rel="preload" as="script" href="js/hero-anim-data.js?v=20261224b">
+<link rel="stylesheet" href="css/base.css?v=20261224b">
+<link rel="stylesheet" href="css/screens.css?v=20261224b">
+<link rel="stylesheet" href="css/editor.css?v=20261224b">
+<link rel="stylesheet" href="css/ui.css?v=20261224b">
+<link rel="stylesheet" href="css/responsive.css?v=20261224b">
+<link rel="stylesheet" href="css/theme.css?v=20261224b">
 </head><body>
 <div id="titleScreen"><div class="titleCard"><div class="crest">🌌</div><h1>我的諸天演化世界</h1>
 <div class="motto">什麼都能應付，但什麼都應付不完。<br>沒人知道結局是什麼。<br>玩家以為自己是作者，沒想到世界也是作者。</div>
@@ -20,8 +20,8 @@
 </div>
 <div class="visualModeBox"><div class="visualModeTitle">🎭 遊玩模式（自己選，隨時可換）</div>
 <div class="visualModeBtns">
-<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img loading="lazy" decoding="async" src="assets/q/characters/hero.svg?v=20261224a" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
-<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img loading="lazy" decoding="async" src="assets/normal/characters/hero.svg?v=20261224a" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
+<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img loading="lazy" decoding="async" src="assets/q/characters/hero.svg?v=20261224b" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
+<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img loading="lazy" decoding="async" src="assets/normal/characters/hero.svg?v=20261224b" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
 </div><div class="small">只換人物／怪物圖檔，數值、存檔與進度完全不變；選擇會記住。</div></div>
 <div id="titleProgress" class="small" style="margin-top:14px"></div>
 <div id="readPanel" class="hidden"><b>讀取進度</b><div id="readSummary" class="small" style="margin:7px 0"></div>
@@ -79,7 +79,7 @@
 <input id="adminFlagName" placeholder="玩家名字（解除/標記）" style="width:min(220px,100%);padding:8px"><button onclick="cloudAdmin('unflag')">✅ 解除標記</button><button class="alt" onclick="cloudAdmin('flag')">🚩 標記不上榜</button>
 <pre id="adminOut" class="small" style="white-space:pre-wrap;max-height:220px;overflow:auto"></pre></details>
 <h4>🏆 排行榜</h4><div id="cloudLeaderboard"><div class="small">載入中…</div></div>
-<h4>👤 影子快照（其他玩家的影子）</h4><div id="cloudShadows"><div class="small">載入中…</div></div>
+<h4>👤 影子快照（其他玩家的影子）</h4><div id="cloudShadows"><div class="small">載入中…</div></div><div id="featurePanel"></div>
 <div class="small">後端：Cloudflare Worker zhutian-api＋D1 zhutian-db。排行榜／影子顯示你的名字（有稱號時帶稱號），改名按同步或改名後自動同步。連不上自動退回本地模式，遊戲照常玩；個人碼是雲存檔鑰匙，不要給別人。</div></div>
 <div class="card"><h3>📊 本次上線掛機統計</h3><div id="sessionStats">尚未開始</div><div class="small">只算本次上線的在線收益；離線收益另在回來結算摘要顯示。</div></div>
 </section>
@@ -101,16 +101,16 @@
 <div class="card tabs"><h3>🎒 背包</h3><div id="bagTabs"></div><input id="bagQ" placeholder="🔍 搜尋物品名稱" style="width:min(320px,100%)" oninput="render()"><div id="bag"></div></div>
 </section>
 <section class="page" id="page-village">
-<div class="card"><h3>🏡 村莊與村民生活</h3><div id="village"></div><div id="villageWl"></div><button onclick="build('wall')">🧱 建城牆（木材×5）</button><button onclick="build('farm')">🌾 建農田（木材×3）</button><button onclick="build('temple')">⛩️ 淨化神殿（10級/繁榮40）</button><div class="small">建設會真的出現在戰鬥地圖上：城牆、農田、神殿與房屋隨村莊成長。</div></div>
+<div class="card"><h3>🏡 村莊與村民生活</h3><div id="village"></div><div id="villageWl"></div><button onclick="build('wall')">🧱 建城牆（木材×5）</button><button onclick="build('farm')">🌾 建農田（木材×3）</button><button onclick="build('temple')">⛩️ 淨化神殿（10級/繁榮40）</button><div class="small">建設會真的出現在戰鬥地圖上：城牆、農田、神殿與房屋隨村莊成長。</div><div id="villageFeatures"></div></div>
 </section>
 <section class="page" id="page-market">
-<div class="card"><h3>🏪 影子交易所</h3><div id="market"></div></div>
+<div class="card"><h3>🏪 影子交易所</h3><div id="market"></div><div id="marketFeatures"></div></div>
 </section>
 <section class="page" id="page-shop">
 <div class="card"><h3>🛍️ 商城（只賣外觀與練級道具）</h3><div id="shop"></div><div class="small">定案邊界：只收遊戲幣、無真現金；不賣武器裝備、不賣戰力。外觀買了實際換上（人物光環／武器特效／稱號頭頂顯示），練級道具限時加成、同類不疊加。</div></div>
 </section>
 <section class="page" id="page-world">
-<div class="card"><h3>🌀 預設玩家世界</h3><div id="world"></div><div id="worldWl"></div><button onclick="randomPresetWorld()">🎲 隨機傳送一個預設世界</button><div id="worldList"></div><div id="repQuest"></div></div>
+<div class="card"><h3>🌀 預設玩家世界</h3><div id="world"></div><div id="worldWl"></div><button onclick="randomPresetWorld()">🎲 隨機傳送一個預設世界</button><div id="playerWorlds"></div><div id="worldList"></div><div id="repQuest"></div></div>
 </section>
 <section class="page" id="page-editor">
 <div class="card"><h3>🛠️ 世界編輯器</h3>
@@ -161,6 +161,10 @@
 <div class="edPanel" data-step="4"><h4>4️⃣ 設定名稱與故事</h4>
 <label class="small">世界名稱</label><input id="wname" class="edField" value="我的第一個世界">
 <label class="small">世界故事／介紹</label><textarea id="wstory" class="edField" rows="5" placeholder="這個世界發生了什麼？村民在等誰？怪物為什麼演化？"></textarea>
+<label class="small">NPC 名稱</label><input id="wnpc" class="edField" value="世界居民">
+<label class="small">怪物名稱（傾向仍由演化系統管理）</label><input id="wmonster" class="edField" value="演化怪物">
+<label class="small">任務／副本目標</label><input id="wquest" class="edField" value="探索這個世界，擊敗演化怪物">
+<label class="small">世界特產（白名單，自動加諸天特產前綴）</label><input id="wspecialty" class="edField" value="玩家世界碎片">
 <details class="toolgroup"><summary>獎勵設定（受平衡認證限制）</summary>
 <label class="small">獎勵倍率（認證上限 2）</label><input id="wreward" class="edField" type="number" value="1" min="1" max="99">
 </details></div>
@@ -172,7 +176,7 @@
 <div class="small">只能生成平衡的一切：名稱再離譜，強度與獎勵也由演化系統決定。</div></div>
 
 <div class="edPanel" data-step="6"><h4>6️⃣ 匯出世界</h4>
-<button class="gold" onclick="exportWorld()" style="width:100%;margin:0 0 10px;padding:14px">📦 匯出世界 JSON</button>
+<button class="gold" onclick="submitPlayerWorld()" style="width:100%;margin:0 0 10px;padding:14px">☁️ 投稿玩家世界到 C 雲</button><button onclick="exportWorld()" style="width:100%;margin:0 0 10px;padding:14px">📦 匯出世界 JSON</button>
 <textarea id="worldJson" class="edField" rows="9" placeholder="匯出後 JSON 會出現在這裡，可複製保存／投稿"></textarea>
 <div class="small">匯出內容含名稱、故事、主題、怪物傾向與地圖格；規則欄位固定由演化系統管理。</div></div>
 
@@ -189,8 +193,8 @@
 <div class="small">你定門檻，系統自動執行；不賣裝備、不賣特產。音效用右上角 🔊 開關。</div></div>
 <div class="card"><h3>🎭 遊玩模式</h3>
 <div class="visualModeBtns">
-<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img loading="lazy" decoding="async" src="assets/q/characters/hero.svg?v=20261224a" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
-<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img loading="lazy" decoding="async" src="assets/normal/characters/hero.svg?v=20261224a" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
+<button type="button" data-visual-mode="q" aria-pressed="true" onclick="setVisualMode('q')"><img loading="lazy" decoding="async" src="assets/q/characters/hero.svg?v=20261224b" alt="Q 版偏精緻主角"><span>Q 版偏精緻<small>大頭圓潤 · 小畫面好認</small></span></button>
+<button type="button" data-visual-mode="normal" aria-pressed="false" onclick="setVisualMode('normal')"><img loading="lazy" decoding="async" src="assets/normal/characters/hero.svg?v=20261224b" alt="正常比例主角"><span>正常比例<small>修長成熟 · 世界感沉重</small></span></button>
 </div><div class="small">目前：<b id="visualModeNow">Q 版偏精緻</b>。切換即時生效，只換人物／怪物圖檔（assets/q 與 assets/normal 兩套），數值、存檔與進度不變；標題畫面也能選，選擇會記在存檔裡。</div></div>
 <div class="card"><h3>🌙 離線掛機歷史（最近 5 筆）</h3><div id="offHist" class="small">尚無離線結算紀錄。關掉瀏覽器也會結算（上限 12 小時），撐不住會撤退、只結算到撤退前。</div></div>
 <div class="card"><h3>📜 關於</h3><div class="small">《我的諸天演化世界》以《放置天堂》（秋玥）驗證過的介面骨架／放置玩法／離線掛機為地基，套上 P815R 演化系統（世界線、腐敗度、日王階梯、屬性疊加融合、裝備擊殺成長、公告演化、影子交易所、玩家世界、編輯器）。介面架構參考放置天堂（秋玥）；天堂圖像／名稱／怪物名不使用，皆為諸天中樞原創。非營利、不收真現金。舊存檔直接相容，新欄位自動補齊。</div></div>
@@ -215,15 +219,16 @@
 <button data-page="editor" onclick="showPage('editor',this)"><span class="ic">🛠️</span>編輯器</button>
 <button data-page="settings" onclick="showPage('settings',this)"><span class="ic">⚙️</span>設定</button>
 </nav>
-<script src="js/data.js?v=20261224a"></script>
-<script src="js/art-data.js?v=20261224a"></script>
-<script src="js/hero-anim-data.js?v=20261224a"></script>
-<script src="js/assets.js?v=20261224a"></script>
-<script src="js/core.js?v=20261224a"></script>
-<script src="js/battle.js?v=20261224a"></script>
-<script src="js/shop.js?v=20261224a"></script>
-<script src="js/editor.js?v=20261224a"></script>
-<script src="js/render.js?v=20261224a"></script>
-<script src="js/cloud.js?v=20261224a"></script>
-<script src="js/ui.js?v=20261224a"></script>
+<script src="js/data.js?v=20261224b"></script>
+<script src="js/art-data.js?v=20261224b"></script>
+<script src="js/hero-anim-data.js?v=20261224b"></script>
+<script src="js/assets.js?v=20261224b"></script>
+<script src="js/core.js?v=20261224b"></script>
+<script src="js/battle.js?v=20261224b"></script>
+<script src="js/shop.js?v=20261224b"></script>
+<script src="js/editor.js?v=20261224b"></script>
+<script src="js/render.js?v=20261224b"></script>
+<script src="js/cloud.js?v=20261224b"></script>
+<script src="js/features.js?v=20261224b"></script>
+<script src="js/ui.js?v=20261224b"></script>
 </body></html>

@@ -33,11 +33,12 @@ grid=grid.map(()=>{let r=Math.random();return r<bias[0]?3:r<bias[1]?2:r<bias[2]?
 if(!grid.includes(2))grid[ri(0,35)]=2;drawGrid();
 if(!S||!S.graduated){toast("模板預覽生成完成；正式生成/認證/匯出需10級新手畢業");return}
 log("模板生成完成（"+$("wtheme").value+"），下一步塗地形、放設施。生成權限階級："+S.genTier)}
-function certify(){if(!S){toast("先建立人物並完成新手畢業，才能平衡認證");return}let r=+$("wreward").value||1,mon=grid.filter(g=>g===3).length;let ok=r<=2&&mon<=14&&grid.includes(2);
-$("cert").innerHTML=ok?`<span class="good">平衡認證通過</span>：難度 ${mon>8?"中":"低"}、每小時獎勵上限 ${120+mon*15} 幣、可帶回特產上限 5。創作者收益欄位已預留（依真實遊玩/評分、上限防刷）。下一步可匯出。`
-:`<span class="warn">平衡認證未通過</span>：${!grid.includes(2)?"缺少傳送門；":""}獎勵倍率或怪物區超額。只能生成平衡的一切，離譜名稱不能換超額強度。`;drawGrid();log($("cert").textContent)}
+function certify(){if(!S){toast("先建立人物並完成新手畢業，才能平衡認證");return}let w=typeof editorWorldData==="function"?editorWorldData():{rewardMul:+$("wreward").value||1,monsterCells:grid.filter(g=>g===3).length,grid,certScore:80,rewardCap:200,specialtyCap:5};
+let c=typeof certifyWorldData==="function"?certifyWorldData(w):{ok:w.rewardMul<=2&&w.monsterCells<=14&&grid.includes(2),difficulty:"中",simulatedHits:6,rewardCap:w.rewardCap,specialtyCap:5,certScore:w.certScore};
+$("cert").innerHTML=c.ok?`<span class="good">平衡認證通過</span>：認證分 ${c.certScore}、模擬難度 ${c.difficulty}（約 ${c.simulatedHits} 下）、每小時獎勵上限 ${c.rewardCap} 幣、可帶回特產上限 ${c.specialtyCap}。NPC／怪物／任務／特產已納入，規則仍由演化系統管理；下一步可投稿 C 雲或匯出。`
+:`<span class="warn">平衡認證未通過</span>：認證分 ${c.certScore}；${!grid.includes(2)?"缺少傳送門；":""}獎勵倍率或怪物區超額。只能生成平衡的一切，離譜名稱不能換超額強度。`;drawGrid();log($("cert").textContent)}
 function exportWorld(){if(!S){toast("先建立人物並完成新手畢業，才能匯出世界");return}
-let w={name:$("wname").value,story:$("wstory")?$("wstory").value:"",theme:$("wtheme").value,tendency:$("wtend").value,presetWorld:(PRESET_WORLDS.find(x=>x.name===$("wtheme").value)||{}).id||null,grid,gridLegend:GT,rules:"managed-by-evolution-system",creatorRevenue:0,taskPvpShadow:{enabled:false}};
+let base=typeof editorWorldData==="function"?editorWorldData():{};let w=Object.assign({},base,{presetWorld:(PRESET_WORLDS.find(x=>x.name===$("wtheme").value)||{}).id||null,creatorRevenue:0,taskPvpShadow:{enabled:true,mode:"shadow-arena"}});
 let txt=JSON.stringify(w,null,2);if($("worldJson"))$("worldJson").value=txt;$("saveBox").value=txt;log("世界 JSON 已匯出，可在編輯器第 6 步複製保存")}
 function exportSave(){if(!S)return;$("saveBox").value=btoa(unescape(encodeURIComponent(JSON.stringify({data:S,sig:sign(S)}))));log("存檔已匯出（個人碼簽章）")}
 function importSave(){try{let x=JSON.parse(decodeURIComponent(escape(atob($("saveBox").value.trim()))));if(x.sig!==sign(x.data))throw 0;if(S&&x.data.personal!==S.personal){log("個人碼不符：此存檔綁定其他個人碼，只能查看、不能匯入遊玩。");render();return}S=normalizeSave(x.data);log("存檔還原成功");spawn();save()}catch(e){log("匯入失敗：簽章不符或格式錯誤，篡改存檔被擋下。");render()}}

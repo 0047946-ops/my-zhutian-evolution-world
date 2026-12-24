@@ -3,7 +3,7 @@
    D1 綁定：變數名 DB → 資料庫 zhutian-db（設定→綁定→新增綁定→D1）
    貼法：Workers & Pages → zhutian-api → 編輯程式碼 → 全選刪除舊的 Hello World
          → 貼上本檔全部內容 → 部署。第一次呼叫 API 會自動建表，不用手動建。
-   功能：排行榜 / 世界聊天 / 雲端存檔 / 世界等級 / 影子快照，全部 JSON + CORS。
+   功能：排行榜 / 榮譽榜 / 世界線榜 / 世界聊天 / 雲端存檔 / 世界等級 / 影子快照 / 玩家世界投稿搜尋遊玩評分與創作收益 / 影子世界王，全部 JSON + CORS。
    顯示名 name＝創角名字（有稱號帶稱號，最多32字截斷）；改名同步更新排行榜/影子，舊聊天保留舊名。
    安全：個人碼只存 SHA-256 雜湊（pid），排行榜/聊天/影子永遠不回傳個人碼；
          雲存檔以個人碼為鑰匙——個人碼不要給別人。數值有上限夾制，防灌爆排行榜。
@@ -12,6 +12,7 @@
 const OPEN_AT = Date.UTC(2026, 11, 21, 16, 0, 0); // 開服 2026-12-22 00:00（台北時間 UTC+8）
 const MAX_BODY = 300000;      // 請求上限（雲存檔約數十 KB）
 const MAX_SAVE = 250000;      // 單筆雲存檔上限
+const API_VERSION = "20261224b";
 let tablesReady = false;
 
 function corsHeaders() {
@@ -51,8 +52,14 @@ async function ensureTables(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, title TEXT, detail TEXT, exp_mul REAL, created_at INTEGER, expires_at INTEGER)"),
     db.prepare("CREATE TABLE IF NOT EXISTS anomalies (id INTEGER PRIMARY KEY AUTOINCREMENT, pid TEXT, name TEXT, kind TEXT, detail TEXT, created_at INTEGER, resolved INTEGER DEFAULT 0)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS worlds (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_pid TEXT, owner_name TEXT, name TEXT, story TEXT, theme TEXT, tendency TEXT, npc TEXT, monster_name TEXT, quest TEXT, specialty TEXT, grid TEXT, cert_score INTEGER, reward_cap INTEGER, plays INTEGER DEFAULT 0, revenue INTEGER DEFAULT 0, rating_total INTEGER DEFAULT 0, rating_count INTEGER DEFAULT 0, status TEXT DEFAULT 'approved', version INTEGER DEFAULT 1, created_at INTEGER, updated_at INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS world_plays (pid TEXT, world_id INTEGER, day TEXT, created_at INTEGER, PRIMARY KEY(pid,world_id,day))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS world_ratings (pid TEXT, world_id INTEGER, day TEXT, rating INTEGER, created_at INTEGER, PRIMARY KEY(pid,world_id,day))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS worldboss_hits (day TEXT, pid TEXT, name TEXT, damage INTEGER, created_at INTEGER, PRIMARY KEY(day,pid))"),
   ]);
-  try { await db.prepare("ALTER TABLE players ADD COLUMN flagged INTEGER DEFAULT 0").run(); } catch (e) { /* 已有欄位 */ }
+  for (const col of ["flagged INTEGER DEFAULT 0","honor INTEGER DEFAULT 0","arena_wins INTEGER DEFAULT 0","boss_wins INTEGER DEFAULT 0","chronicle_count INTEGER DEFAULT 0"]) {
+    try { await db.prepare("ALTER TABLE players ADD COLUMN " + col).run(); } catch (e) { /* 已有欄位 */ }
+  }
   tablesReady = true;
 }
 async function readBody(req) {
@@ -132,6 +139,23 @@ async function serverStats(db, now) {
   };
 }
 
+const WORLD_TENDENCIES = ["fire","ice","thunder","poison","wind","water","earth","metal","wood","light","sun","moon","dark","abyss","black","chaos"];
+function publicWorld(r) { return Object.assign({}, r, { grid: safeParse(r.grid) }); }
+async function ensureWorldBoss(db, now) {
+  const day = taipeiDay(now);
+  let raw = await metaGet(db, "worldboss");
+  let boss = null; try { boss = raw ? JSON.parse(raw) : null; } catch (e) {}
+  if (!boss || boss.day !== day) {
+    const stats = await serverStats(db, now);
+    const max = Math.round(8000 + (stats.players || 1) * 3500 + (stats.avg_lv || 1) * 220);
+    boss = { day, hp: max, max_hp: max, defeated: 0, contributors: 0 };
+    await metaSet(db, "worldboss", JSON.stringify(boss));
+  }
+  const c = await db.prepare("SELECT COUNT(*) c, COALESCE(SUM(damage),0) damage FROM worldboss_hits WHERE day=?").bind(day).first();
+  boss.contributors = c ? c.c : 0; boss.total_damage = c ? c.damage : 0;
+  return boss;
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -145,8 +169,9 @@ export default {
       await selfRepair(db, now, false);     /* 自我修復：每小時自動跑一次 */
 
       if (path === "/" || path === "/api/health") {
-        return json(Object.assign({ ok: true, service: "zhutian-api", game: "我的諸天演化世界" }, worldInfo(now)));
+        return json(Object.assign({ ok: true, service: "zhutian-api", game: "我的諸天演化世界", version: API_VERSION }, worldInfo(now)));
       }
+      if (path === "/api/version" && req.method === "GET") return json({ ok: true, version: API_VERSION });
       if (path === "/api/world" && req.method === "GET") {
         return json(Object.assign({ ok: true }, worldInfo(now)));
       }
@@ -155,7 +180,7 @@ export default {
       if (path === "/api/leaderboard" && req.method === "GET") {
         const limit = clampNum(url.searchParams.get("limit") || 50, 1, 100);
         const { results } = await db.prepare(
-          "SELECT name, lv, atk, kills, coins, worldline, updated_at FROM players WHERE COALESCE(flagged,0)=0 ORDER BY lv DESC, atk DESC LIMIT ?"
+          "SELECT name, lv, atk, kills, coins, worldline, COALESCE(honor,0) honor, COALESCE(arena_wins,0) arena_wins, COALESCE(boss_wins,0) boss_wins, updated_at FROM players WHERE COALESCE(flagged,0)=0 ORDER BY lv DESC, atk DESC LIMIT ?"
         ).bind(limit).all();
         return json({ ok: true, list: results || [] });
       }
@@ -177,11 +202,13 @@ export default {
           if (prev.flagged) flag = 1; /* 已標記維持到管理員解除 */
         }
         await db.prepare(
-          "INSERT INTO players (pid,name,lv,atk,kills,coins,worldline,updated_at,flagged) VALUES (?,?,?,?,?,?,?,?,?) " +
-          "ON CONFLICT(pid) DO UPDATE SET name=excluded.name, lv=excluded.lv, atk=excluded.atk, kills=excluded.kills, coins=excluded.coins, worldline=excluded.worldline, updated_at=excluded.updated_at, flagged=excluded.flagged"
+          "INSERT INTO players (pid,name,lv,atk,kills,coins,worldline,updated_at,flagged,honor,arena_wins,boss_wins,chronicle_count) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) " +
+          "ON CONFLICT(pid) DO UPDATE SET name=excluded.name, lv=excluded.lv, atk=excluded.atk, kills=excluded.kills, coins=excluded.coins, worldline=excluded.worldline, updated_at=excluded.updated_at, flagged=excluded.flagged, honor=excluded.honor, arena_wins=excluded.arena_wins, boss_wins=excluded.boss_wins, chronicle_count=excluded.chronicle_count"
         ).bind(pid, nameIn, lvIn, atkIn, killsIn,
           Math.round(clampNum(b.coins, 0, 1000000000)),
-          cleanText(b.worldline, 8), now, flag).run();
+          cleanText(b.worldline, 8), now, flag,
+          Math.round(clampNum(b.honor, 0, 1000000)), Math.round(clampNum(b.arenaWins, 0, 100000)),
+          Math.round(clampNum(b.bossWins, 0, 100000)), Math.round(clampNum(b.chronicleCount, 0, 100000))).run();
         return json({ ok: true, flagged: !!flag });
       }
 
@@ -257,6 +284,110 @@ export default {
         return json({ ok: true });
       }
 
+
+      /* ===== 中央三榜：排行榜 / 榮譽榜 / 世界線榜 ===== */
+      if (path === "/api/boards" && req.method === "GET") {
+        const lb = await db.prepare("SELECT name,lv,atk,kills,worldline,COALESCE(honor,0) honor FROM players WHERE COALESCE(flagged,0)=0 ORDER BY lv DESC,atk DESC LIMIT 20").all();
+        const honor = await db.prepare("SELECT name,lv,worldline,COALESCE(honor,0) honor,COALESCE(arena_wins,0) arena_wins,COALESCE(boss_wins,0) boss_wins FROM players WHERE COALESCE(flagged,0)=0 ORDER BY honor DESC,lv DESC LIMIT 20").all();
+        const wl = await db.prepare("SELECT COALESCE(NULLIF(worldline,''),'未知') worldline, COUNT(*) players, COALESCE(MAX(lv),0) max_lv, COALESCE(SUM(honor),0) honor FROM players WHERE COALESCE(flagged,0)=0 GROUP BY worldline ORDER BY players DESC,honor DESC").all();
+        return json({ ok: true, leaderboard: lb.results || [], honor: honor.results || [], worldlines: wl.results || [] });
+      }
+
+      /* ===== 玩家創作世界：投稿 / 搜尋 / 精選 / 遊玩 / 評分 / 創作收益 ===== */
+      if (path === "/api/worlds" && req.method === "GET") {
+        const limit = clampNum(url.searchParams.get("limit") || 30, 1, 60);
+        const q = cleanText(url.searchParams.get("q") || "", 40);
+        const like = "%" + q + "%";
+        const rows = q
+          ? await db.prepare("SELECT id,owner_name,name,story,theme,tendency,npc,monster_name,quest,specialty,grid,cert_score,reward_cap,plays,rating_total,rating_count,version,created_at,updated_at FROM worlds WHERE status='approved' AND (name LIKE ? OR owner_name LIKE ? OR theme LIKE ?) ORDER BY plays DESC,rating_total DESC,updated_at DESC LIMIT ?").bind(like, like, like, limit).all()
+          : await db.prepare("SELECT id,owner_name,name,story,theme,tendency,npc,monster_name,quest,specialty,grid,cert_score,reward_cap,plays,rating_total,rating_count,version,created_at,updated_at FROM worlds WHERE status='approved' ORDER BY plays DESC,rating_total DESC,updated_at DESC LIMIT ?").bind(limit).all();
+        const featured = await db.prepare("SELECT id,owner_name,name,story,theme,tendency,npc,monster_name,quest,specialty,grid,cert_score,reward_cap,plays,rating_total,rating_count,version,created_at,updated_at FROM worlds WHERE status='approved' ORDER BY (rating_total*2+plays) DESC,updated_at DESC LIMIT 3").all();
+        return json({ ok: true, list: (rows.results || []).map(publicWorld), featured: (featured.results || []).map(publicWorld) });
+      }
+      if (path === "/api/worlds" && req.method === "POST") {
+        const b = await readBody(req);
+        if (!validPersonal(b.personal) || !b.world || typeof b.world !== "object") return json({ ok: false, error: "bad_world" }, 400);
+        const w = b.world, grid = Array.isArray(w.grid) ? w.grid.slice(0, 36).map(x => Math.round(clampNum(x, 0, 5))) : [];
+        const monsterCells = grid.filter(x => x === 3).length;
+        const rewardMul = clampNum(w.rewardMul == null ? 1 : w.rewardMul, 0, 99);
+        const certScore = Math.max(0, 100 - Math.max(0, monsterCells - 10) * 6 - Math.max(0, rewardMul - 1) * 25 - (grid.includes(2) ? 0 : 40));
+        if (rewardMul > 2 || monsterCells > 14 || !grid.includes(2) || certScore < 50) return json({ ok: false, error: "certification_failed", cert_score: certScore }, 400);
+        const pid = await pidOf(b.personal);
+        const name = cleanText(w.name, 30) || "未命名世界";
+        let specialty = cleanText(w.specialty, 30) || "諸天特產·玩家世界";
+        if (!specialty.startsWith("諸天特產·")) specialty = "諸天特產·" + specialty.replace(/^諸天特產/, "");
+        const tendency = WORLD_TENDENCIES.includes(w.tendency) ? w.tendency : "fire";
+        const rewardCap = Math.round(120 + monsterCells * 15);
+        const existing = await db.prepare("SELECT id,version FROM worlds WHERE owner_pid=? AND name=?").bind(pid, name).first();
+        const vals = [cleanText(b.ownerName, 32) || "影子作者", name, cleanText(w.story, 500), cleanText(w.theme, 30), tendency,
+          cleanText(w.npc, 30) || "世界居民", cleanText(w.monsterName, 30) || "演化怪物", cleanText(w.quest, 120) || "探索這個世界",
+          specialty.slice(0, 30), JSON.stringify(grid), Math.round(certScore), rewardCap, now];
+        if (existing) {
+          await db.prepare("UPDATE worlds SET owner_name=?,story=?,theme=?,tendency=?,npc=?,monster_name=?,quest=?,specialty=?,grid=?,cert_score=?,reward_cap=?,status='approved',version=version+1,updated_at=? WHERE id=? AND owner_pid=?")
+            .bind(vals[0], vals[2], vals[3], vals[4], vals[5], vals[6], vals[7], vals[8], vals[9], vals[10], vals[11], now, existing.id, pid).run();
+          return json({ ok: true, id: existing.id, version: (existing.version || 1) + 1, cert_score: Math.round(certScore), reward_cap: rewardCap });
+        }
+        const r = await db.prepare("INSERT INTO worlds (owner_pid,owner_name,name,story,theme,tendency,npc,monster_name,quest,specialty,grid,cert_score,reward_cap,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(pid, vals[0], vals[1], vals[2], vals[3], vals[4], vals[5], vals[6], vals[7], vals[8], vals[9], vals[10], vals[11], now, now).run();
+        return json({ ok: true, id: r.meta && r.meta.last_row_id, version: 1, cert_score: Math.round(certScore), reward_cap: rewardCap });
+      }
+      if (path === "/api/worlds/play" && req.method === "POST") {
+        const b = await readBody(req);
+        if (!validPersonal(b.personal)) return json({ ok: false, error: "bad_personal" }, 400);
+        const id = Math.round(clampNum(b.id, 1, 1e12));
+        const world = await db.prepare("SELECT id,owner_pid,name FROM worlds WHERE id=? AND status='approved'").bind(id).first();
+        if (!world) return json({ ok: false, error: "world_not_found" }, 404);
+        const pid = await pidOf(b.personal), day = taipeiDay(now);
+        let counted = false;
+        if (pid !== world.owner_pid) {
+          const ins = await db.prepare("INSERT OR IGNORE INTO world_plays (pid,world_id,day,created_at) VALUES (?,?,?,?)").bind(pid, id, day, now).run();
+          counted = !!((ins.meta && ins.meta.changes) || 0);
+          if (counted) await db.prepare("UPDATE worlds SET plays=plays+1,revenue=revenue+25,updated_at=? WHERE id=?").bind(now, id).run();
+        }
+        return json({ ok: true, counted, own_world: pid === world.owner_pid });
+      }
+      if (path === "/api/worlds/rate" && req.method === "POST") {
+        const b = await readBody(req);
+        if (!validPersonal(b.personal)) return json({ ok: false, error: "bad_personal" }, 400);
+        const id = Math.round(clampNum(b.id, 1, 1e12)), rating = Math.round(clampNum(b.rating, 1, 5));
+        const world = await db.prepare("SELECT id,owner_pid FROM worlds WHERE id=? AND status='approved'").bind(id).first();
+        if (!world) return json({ ok: false, error: "world_not_found" }, 404);
+        const pid = await pidOf(b.personal);
+        if (pid === world.owner_pid) return json({ ok: false, error: "cannot_rate_own_world" }, 400);
+        const ins = await db.prepare("INSERT OR IGNORE INTO world_ratings (pid,world_id,day,rating,created_at) VALUES (?,?,?,?,?)").bind(pid, id, taipeiDay(now), rating, now).run();
+        if (!((ins.meta && ins.meta.changes) || 0)) return json({ ok: false, error: "already_rated_today" }, 409);
+        await db.prepare("UPDATE worlds SET rating_total=rating_total+?,rating_count=rating_count+1,updated_at=? WHERE id=?").bind(rating, now, id).run();
+        return json({ ok: true });
+      }
+      if (path === "/api/creator/claim" && req.method === "POST") {
+        const b = await readBody(req);
+        if (!validPersonal(b.personal)) return json({ ok: false, error: "bad_personal" }, 400);
+        const pid = await pidOf(b.personal);
+        const row = await db.prepare("SELECT COALESCE(SUM(revenue),0) amount, COUNT(*) worlds FROM worlds WHERE owner_pid=?").bind(pid).first();
+        const amount = Math.round(clampNum(row && row.amount, 0, 1000000));
+        if (amount > 0) await db.prepare("UPDATE worlds SET revenue=0,updated_at=? WHERE owner_pid=?").bind(now, pid).run();
+        return json({ ok: true, amount, worlds: row ? row.worlds : 0 });
+      }
+
+      /* ===== 影子世界王：C 雲共用血條，每人每日貢獻一次 ===== */
+      if (path === "/api/worldboss" && req.method === "GET") {
+        return json({ ok: true, boss: await ensureWorldBoss(db, now) });
+      }
+      if (path === "/api/worldboss/attack" && req.method === "POST") {
+        const b = await readBody(req);
+        if (!validPersonal(b.personal)) return json({ ok: false, error: "bad_personal" }, 400);
+        const pid = await pidOf(b.personal), boss = await ensureWorldBoss(db, now);
+        const damage = Math.round(clampNum(b.damage, 1, 200000));
+        const ins = await db.prepare("INSERT OR IGNORE INTO worldboss_hits (day,pid,name,damage,created_at) VALUES (?,?,?,?,?)")
+          .bind(boss.day, pid, cleanText(b.name, 32) || "諸天旅人", damage, now).run();
+        if (!((ins.meta && ins.meta.changes) || 0)) return json({ ok: false, error: "already_attacked_today", boss }, 409);
+        boss.hp = Math.max(0, boss.hp - damage);
+        const defeated = boss.hp <= 0 && !boss.defeated;
+        if (boss.hp <= 0) boss.defeated = 1;
+        await metaSet(db, "worldboss", JSON.stringify({ day: boss.day, hp: boss.hp, max_hp: boss.max_hp, defeated: boss.defeated }));
+        return json({ ok: true, damage, defeated, boss: await ensureWorldBoss(db, now) });
+      }
+
       /* ===== 智慧伺服器：公開狀態 / 世界事件 ===== */
       if (path === "/api/server" && req.method === "GET") {
         return json(Object.assign({ ok: true, service: "zhutian-api", smart: true }, worldInfo(now),
@@ -293,11 +424,17 @@ export default {
             if (b.action === "unflag") await db.prepare("UPDATE anomalies SET resolved=1 WHERE name=?").bind(nm).run();
             return json({ ok: true, changed: (r.meta && r.meta.changes) || 0 });
           }
+          if (b.action === "world_status") {
+            const id = Math.round(clampNum(b.id, 1, 1e12));
+            const status = ["approved", "hidden", "rejected"].includes(b.status) ? b.status : "hidden";
+            const r = await db.prepare("UPDATE worlds SET status=?,updated_at=? WHERE id=?").bind(status, now, id).run();
+            return json({ ok: true, changed: (r.meta && r.meta.changes) || 0, status });
+          }
           if (b.action === "clear_chat") {
             const r = await db.prepare("DELETE FROM chat").run();
             return json({ ok: true, changed: (r.meta && r.meta.changes) || 0 });
           }
-          return json({ ok: false, error: "unknown_action", actions: ["repair_now", "announce", "unflag", "flag", "clear_chat"] }, 400);
+          return json({ ok: false, error: "unknown_action", actions: ["repair_now", "announce", "unflag", "flag", "clear_chat", "world_status"] }, 400);
         }
         return json({ ok: false, error: "not_found", path }, 404);
       }

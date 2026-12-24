@@ -1,7 +1,7 @@
 /* 2026-12-24 批次雛形實裝：Zhang 授權「適合就實裝，抓不定留著」。
    本檔集中放不需再拍板、且不推翻既有定案的原型系統；抓不定者不寫入（全怪物 debuff 強度、加倍上限、轉生等）。
    C 雲負責三榜、玩家世界投稿/搜尋/遊玩/收益、影子世界王；連不上時本地雛形照常運作。 */
-const APP_VERSION="20261224h";
+const APP_VERSION="20261224i";
 function featureDay(){return new Date().toDateString()}
 function defaultFeatures(){return{honor:0,arena:{wins:0,losses:0,day:"",count:0},bounty:{day:"",elem:"fire",need:20,progress:0,claimed:false},team:null,settlementDay:"",defenseDay:"",dex:{monsters:[],maps:[],worlds:[]},playerWorld:null,worldBossDay:"",buffUntil:0,buffReadyTick:0,lastSupportLogTick:-999,material:{day:"",feedCount:0,coreLevel:0,villageCore:0,inscriptions:[]}}}
 function ensureFeatures(){if(!S)return defaultFeatures();if(!S.features||typeof S.features!=="object")S.features=defaultFeatures();let d=defaultFeatures(),f=S.features;
@@ -235,6 +235,27 @@ function renderFeatures(vis){if(!S)return;ensureFeatures();
  let vil=$("villageFeatures");if(vil&&vis("village"))vil.innerHTML=villageFeatureHtml();
  let mar=$("marketFeatures");if(mar&&vis("market"))mar.innerHTML=marketFeatureHtml();
  let pw=$("playerWorlds");if(pw&&vis("world"))pw.innerHTML=playerWorldHtml()}
+
+/* 登入前更新公告（Zhang 2026-12-24）：標題畫面先發遊戲更新內容，再進入遊戲。 */
+const UPDATE_NOTES=[
+ {version:"20261224i",date:"2026-12-24",title:"登入前更新公告",items:["標題畫面新增遊戲更新內容，進入遊戲前先看本次更新","新版本第一次開啟會標示 NEW，看過後可收合"]},
+ {version:"20261224h",date:"2026-12-24",title:"材料應用系統",items:["材料有四個去處：建設、養成、交易、改變世界","村莊建築消耗主題材料與世界特產","屬性材料可餵養屬性與裝備，每日最多5次","特產可加工或交影子商隊；演化核心可投入 Gene Link、村莊核心、生成權限與銘刻","光暗材料可調節腐敗與世界走向"]},
+ {version:"20261224g",date:"2026-12-24",title:"智慧補血門檻",items:["補血門檻依等級、血量、補血量、護盾、怪物危險與最近承傷自動調整","手動百分比改為偏好中心，智慧門檻限制40%–70%","普通怪不亂早補，大王、衝鋒、破盾增幅時提早補血"]},
+ {version:"20261224f",date:"2026-12-24",title:"小王大王與怪物行為",items:["怪物生態：小怪→精英→小王→大王→日週月年王","新增分裂型、衝鋒型、遠程型行為反演化","怪物會施放攻擊、破防、破盾、護盾、補血、回血群體增幅"]},
+ {version:"20261224d/e",date:"2026-12-24",title:"隨機反制適應",items:["遇強則強依整體強弱隨機抽厚血、高防、高傷、破盾、降攻、抗淨化、高命中型","弱玩家可能遇到遲緩型；全地圖適應型維持開啟","適應標籤移到怪物名牌與目標框第一行"]},
+ {version:"20261224c",date:"2026-12-24",title:"全怪物A案",items:["普通怪傷害以高一級計算，表定等級與掉落不變","全怪物可降攻、降三防、降屬性傷害、破盾，血過半回血一次","護盾擋全部傷害，但破盾會穿過一部分"]},
+ {version:"20261224b",date:"2026-12-24",title:"C雲雛形批次",items:["三榜、影子隊友、影子競技、懸賞、影子世界王","玩家世界投稿、搜尋、進入、評分與創作者收益","演化結算、材料互通、供需調節、村莊建設攻防、熱更新提示","世界聊天只顯示真人，影子不重覆、不假裝回話"]}];
+function renderUpdateNotes(){let el=document.getElementById("updateNotes");if(!el)return;
+ let seen="";try{seen=localStorage.getItem("zhutian-update-seen")||""}catch(e){}
+ let isNew=seen!==APP_VERSION,latest=UPDATE_NOTES[0];
+ el.innerHTML=`<details ${isNew?"open":""} style="background:rgba(15,23,42,.72);border:1px solid rgba(245,158,11,.55);border-radius:14px;padding:12px 14px">
+ <summary style="cursor:pointer;font-weight:800;color:#fbbf24">📣 遊戲更新內容 ${isNew?'<span style="background:#ef4444;color:white;border-radius:999px;padding:1px 7px;font-size:12px">NEW</span>':""}<span style="float:right;color:#e5e7eb;font-size:13px">版本 ${APP_VERSION}</span></summary>
+ <div style="margin-top:10px;color:#f8fafc"><b>${latest.date}｜${latest.title}</b>
+ <ul style="margin:7px 0 10px 20px;padding:0;line-height:1.55">${latest.items.map(x=>"<li>"+x+"</li>").join("")}</ul>
+ ${UPDATE_NOTES.slice(1).map(n=>`<details style="margin-top:7px"><summary style="cursor:pointer;color:#fde68a">${n.date}｜${n.title}（${n.version}）</summary><ul style="margin:6px 0 8px 20px;padding:0;line-height:1.55">${n.items.map(x=>"<li>"+x+"</li>").join("")}</ul></details>`).join("")}
+ <button type="button" class="gold" style="margin-top:10px" onclick="markUpdateSeen()">知道了，進入遊戲前先看完</button></div></details>`}
+function markUpdateSeen(){try{localStorage.setItem("zhutian-update-seen",APP_VERSION)}catch(e){}renderUpdateNotes();toast("📣 已看過本次更新內容")}
+if(typeof document!=="undefined"){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",renderUpdateNotes);else renderUpdateNotes()}
 function checkHotUpdate(){if(typeof fetch==="undefined"||typeof document==="undefined")return;
  fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.version||j.version===APP_VERSION)return;let el=document.getElementById("hotUpdateBanner");

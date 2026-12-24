@@ -1,7 +1,7 @@
 /* 2026-12-24 批次雛形實裝：Zhang 授權「適合就實裝，抓不定留著」。
    本檔集中放不需再拍板、且不推翻既有定案的原型系統；抓不定者不寫入（全怪物 debuff 強度、加倍上限、轉生等）。
    C 雲負責三榜、玩家世界投稿/搜尋/遊玩/收益、影子世界王；連不上時本地雛形照常運作。 */
-const APP_VERSION="20261224j";
+const APP_VERSION="20261224k";
 function featureDay(){return new Date().toDateString()}
 function defaultFeatures(){return{honor:0,arena:{wins:0,losses:0,day:"",count:0},bounty:{day:"",elem:"fire",need:20,progress:0,claimed:false},team:null,settlementDay:"",defenseDay:"",dex:{monsters:[],maps:[],worlds:[]},playerWorld:null,worldBossDay:"",buffUntil:0,buffReadyTick:0,lastSupportLogTick:-999,material:{day:"",feedCount:0,coreLevel:0,villageCore:0,inscriptions:[]}}}
 function ensureFeatures(){if(!S)return defaultFeatures();if(!S.features||typeof S.features!=="object")S.features=defaultFeatures();let d=defaultFeatures(),f=S.features;
@@ -238,7 +238,7 @@ function renderFeatures(vis){if(!S)return;ensureFeatures();
 
 /* 登入前更新公告（Zhang 2026-12-24）：標題畫面先發遊戲更新內容，再進入遊戲。 */
 const UPDATE_NOTES=[
- {version:"20261224j",date:"2026-12-24",title:"登入前更新公告＋破防方向澄清",items:["標題畫面新增遊戲更新內容，進入遊戲前先看本次更新","新版本第一次開啟會標示 NEW，看過後可收合","怪物破防增幅改名為破玩家防禦增幅：是怪物打玩家更痛，不是玩家打怪物更快"]},
+ {version:"20261224k",date:"2026-12-24",title:"登入前更新公告＋破防方向澄清",items:["標題畫面新增遊戲更新內容，進入遊戲前先看本次更新","新版本第一次開啟會標示 NEW，看過後可收合","怪物破防增幅改名為破玩家防禦增幅：是怪物打玩家更痛，不是玩家打怪物更快","修正三千血怪三下打死：怪物血量加入技能輪替＋連擊的預期下數下限，初級3下／中級6下／高級9下，精英小王大王再加倍"]},
  {version:"20261224h",date:"2026-12-24",title:"材料應用系統",items:["材料有四個去處：建設、養成、交易、改變世界","村莊建築消耗主題材料與世界特產","屬性材料可餵養屬性與裝備，每日最多5次","特產可加工或交影子商隊；演化核心可投入 Gene Link、村莊核心、生成權限與銘刻","光暗材料可調節腐敗與世界走向"]},
  {version:"20261224g",date:"2026-12-24",title:"智慧補血門檻",items:["補血門檻依等級、血量、補血量、護盾、怪物危險與最近承傷自動調整","手動百分比改為偏好中心，智慧門檻限制40%–70%","普通怪不亂早補，大王、衝鋒、破盾增幅時提早補血"]},
  {version:"20261224f",date:"2026-12-24",title:"小王大王與怪物行為",items:["怪物生態：小怪→精英→小王→大王→日週月年王","新增分裂型、衝鋒型、遠程型行為反演化","怪物會施放攻擊、破防、破盾、護盾、補血、回血群體增幅"]},

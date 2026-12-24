@@ -55,6 +55,11 @@ let sc=autoScale(),scDmg=autoScaleDmg(),scDef=autoScaleDef();
 defs={physDef:defs.physDef*rankDef*scDef*(adapt.key==="guard"?1+.35*adapt.power:adapt.key==="slow"?1-.12*adapt.power:1),magDef:defs.magDef*rankDef*scDef*(adapt.key==="guard"?1+.35*adapt.power:adapt.key==="slow"?1-.12*adapt.power:1)};
 /* A案怪血：錨點面板×有效傷害率×3/6/9下，精英×1.55變異×1.18，世界線與反演化變厚再乘，再乘遇強則強縮放 */
 let max=Math.round(monsterBaseHp(lv,tierType)*wle.hp*rankHp*(elite&&rank==="normal"?1.55:1)*(mutant?1.18:1)*sp.scale*evoHpMul()*sc*(adapt.key==="thick"?1+.22*adapt.power:adapt.key==="slow"?1-.12*adapt.power:1));
+/* 預期下數下限（Zhang 2026-12-24 實測三千血怪三下打死）：怪血至少撐住初3/中6/高9下期望傷害，
+   精英/小王/大王再乘階級倍率；破玩家防禦增幅不影響玩家傷害，問題在技能+連擊未完全進血量縮放。 */
+let _hypo={tier:tierType,elem:sp.elem,sub:sp.sub,physDef:defs.physDef,magDef:defs.magDef,defRed:clamp(evoDefRed()+(adapt.key==="guard"?.06*adapt.power:0),0,.35)};
+let _floor=Math.round(expectedPlayerDamage(_hypo)*tierOf(tierType).hits*rankHp*(elite&&rank==="normal"?1.55:1)*(mutant?1.18:1));
+if(adapt.key!=="slow")max=Math.max(max,_floor);
 monsters.push({x:slot[0]+rnd(-.55,.55),y:slot[1]+rnd(-.45,.45),tx:slot[0]+rnd(-1.1,1.1),ty:slot[1]+rnd(-.9,.9),hp:max,max,elem:sp.elem,sub:sp.sub,lv,tier:tierType,physDef:defs.physDef,magDef:defs.magDef,name:(rank==="bigBoss"?"大王·":rank==="miniBoss"?"小王·":"")+(mutant?"變異·":"")+(S.inWorld&&!sp.name.startsWith("星砂")?curWorld().prefix+"·":"")+sp.name,shape:sp.shape,asset:sp.asset,color:sp.color,belly:sp.belly,scale:sp.scale*rnd(.9,1.12)*(mutant?1.08:1)*(rank==="bigBoss"?1.45:rank==="miniBoss"?1.25:1),elite,mutant,rank,behavior,shieldVal:0,actionCd:ri(4,10),buffCd:ri(8,16),splitDone:false,wl:wlName,defRed:clamp(evoDefRed()+(adapt.key==="guard"?.06*adapt.power:0),0,.35),evoP:evoPressure(),debuff:true,healed:false,adapt,critMul:rnd(1.5,2.2),scaleMul:sc, /* 每隻怪爆擊倍率浮動 */scaleDmg:scDmg,dmgMul:mp.dmgMul*wle.dmg*rankDmg*(elite&&rank==="normal"?1.25:1)*(mutant?1.15:1)*scDmg*(adapt.key==="striker"?1+.22*adapt.power:adapt.key==="slow"?1-.12*adapt.power:1),rewardMul:mp.rewardMul*wle.drop*(rank==="bigBoss"?5:rank==="miniBoss"?2.6:1),dropMul:wle.drop*(rank==="bigBoss"?3:rank==="miniBoss"?1.8:1),labelDy:(monsters.length%3)*10})}
 shadows=S.inWorld?[{x:-4.7,y:2.6,name:curWorld().resident,style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:curWorld().merchant,style:2}]:[{x:-4.7,y:2.6,name:"影子商人·阿衡",style:0},{x:4.5,y:1.4,name:"影子隊友·小滿",style:1},{x:2.8,y:3.9,name:"影子旅人",style:2}]}
 function gainExp(n,online){if(online!==false)session.exp+=n;S.exp+=n;while(S.exp>=expNeed(S.lv)){S.exp-=expNeed(S.lv);S.lv++;S.free+=2;recalcMaxHp(false);S.hp=S.maxhp;S.shieldVal=shieldMax();burst(heroPos.x,heroPos.y,"#fde68a",26);fx.push({kind:"ring",x:heroPos.x,y:heroPos.y,t0:Date.now(),color:"#fde68a"});heroAnim.victoryAt=Date.now();celebrate("🎉 升級 Lv"+S.lv+"！");beep(880,.18,"triangle",.07);setTimeout(()=>beep(1175,.22,"triangle",.07),130);log("升級！Lv"+S.lv+"，自由點+2（行為成長為主、自由點為輔）");
@@ -495,8 +500,8 @@ let elemGain=0,equipGain=0,learnGain=0,matGain=0,woodGain=0,specialGain=0,coreGa
    不再舊版每分鐘0.3~2隻；經驗/遊戲幣/材料/屬性/裝備進度/技能學習一律在線一半，
    不吃商城加倍（加倍離線停表）。輔助補血/護盾維持與在線同頻率子步模擬。 */
 let tierType=currentTierType(),tm=rewardTierMul(tierType),gm=growthTierMul(tierType),defs0=monsterDefenses(avgLv,tierType),defs={physDef:defs0.physDef*autoScaleDef(),magDef:defs0.magDef*autoScaleDef()}; /* 離線同遇強則強縮放；掉落tm、成長gm（拿掉階級疊乘） */
-function offlineKpm(){let mobHp=monsterBaseHp(avgLv,tierType)*wle.hp*(1+wle.elite*.55+wle.mutant*.18)*evoHpMul()*autoScale();
-let hypo={tier:tierType,elem:S.mapElem,sub:null,physDef:defs.physDef,magDef:defs.magDef,defRed:evoDefRed()};
+function offlineKpm(){let hypo={tier:tierType,elem:S.mapElem,sub:null,physDef:defs.physDef,magDef:defs.magDef,defRed:evoDefRed()};
+let mobHp=Math.max(monsterBaseHp(avgLv,tierType)*wle.hp*(1+wle.elite*.55+wle.mutant*.18)*evoHpMul()*autoScale(),expectedPlayerDamage(hypo)*tierOf(tierType).hits*(1+wle.elite*.55+wle.mutant*.18));
 let _orot=rotationSkills(hypo),_oavg=_orot.reduce((a,sk)=>a+damageVsMonster(hypo,sk,1.025),0)/_orot.length;let hits=Math.max(1,mobHp/Math.max(1,_oavg)); /* 離線擊殺率含中/高階技能平均傷害 */
 let ap=adaptationProfile(),adaptMul=ap.overall<.9?1.04:1-.06*ap.intensity;return clamp(60/(2+.9*hits/(1+extraStrikeChance()*.6))*.89*.93*adaptMul,.3,tierType==='tower'?7:tierType==='cave'?10:15)} /* A案+隨機反制適應離線期望值 */ /* 走位2秒＋分級擊殺率上限，離線不比在線快 */
 let healPct=(typeof smartHealThreshold==="function"?smartHealThreshold().pct:((S.auto&&S.auto.healPct)||50)/100),shieldPct=((S.auto&&S.auto.shieldPct)!=null?S.auto.shieldPct:50)/100;

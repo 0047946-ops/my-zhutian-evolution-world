@@ -468,6 +468,7 @@ let bd=typeof activeBossDebuff==="function"?activeBossDebuff():null,md=typeof ac
 let pierce=pierceRate();let phys=Math.max(1,a*mix.phys-(m.physDef||0)*(1-pierce))*k,mag=Math.max(1,a*mix.mag-(m.magDef||0)*(1-pierce/2))*k,el=Math.max(0,a*mix.elem*(1-elemDefRate(m,es?es.elem:null))*(1-elemDown))*k; /* 全怪物A案/王降屬性傷害取較強者：屬性段再扣（降攻擊已含在atk()） */
 return{phys,mag,elem:el,total:Math.max(1,phys+mag+el)}}
 function damageVsMonster(m,skill,roll){return damagePartsVsMonster(m,skill,roll).total}
+function expectedPlayerDamage(m){let rot=rotationSkills(m);let avg=rot.reduce((a,sk)=>a+damageVsMonster(m,sk,1.025),0)/Math.max(1,rot.length);return avg*(1+extraStrikeChance()*.6)} /* 含技能輪替與連擊期望值，給怪物血量下限用 */
 /* 爆擊（Zhang 2026-12-23 拍板）：全怪通用、浮動區間（無法判定用浮動，判定標準標明）——
    一般怪爆擊率5%（精英+3%、變異+2%，上限10%），每隻怪出生時爆擊倍率×1.5–2.2浮動、傷害再乘0.85–1.15浮動，
    所以爆擊傷害不固定，可能大於固定補血量（補血能判定用固定區間）；護盾先擋一層。
